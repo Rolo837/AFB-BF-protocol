@@ -9,6 +9,7 @@
 ## Unreleased
 
 ### Added
+- afbws.account.journal.v2 (account channel): the owner's event journal over all accounts (request/response by market dates, push of account events not tied to a deal) and afbws.deal.events.v2 (deal channel): the whole event history of one deal
 
 ### Changed
 

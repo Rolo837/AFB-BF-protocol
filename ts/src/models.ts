@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: be126ce199ec501a034751773f2026d5cbe566e4ff6d16722193b86417e73d45
+ * source-hash: 42908a8dc2b216941033d4f26ba3fb13fa3ac635c397883e43381c8ad5e93e37
  */
 
 /**
@@ -93,7 +93,7 @@ export type AccessV1UsersSetItem1 = {
   [k: string]: unknown;
 };
 /**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`orders`, the server push (a message WITHOUT `request_id`). `events` has no push; `error` is the single typed error. Operations: list, orders, events, cash, set, delete, reconcile, ledger, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created and deleted together with the portfolio) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). A broker account of a connector is registered by the backend when the connector reports it; its number at the broker is `external_id` of the snapshot. Only the trading account of a connector is listed. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of a `virtual` account is `set` (open / rename / reopen) and `delete` (physical removal without history, otherwise closing); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed`): `suspended` and `closed` accounts stay in `list`; `closed` is read-only, a closed account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot/order/eventRecord are this file's own strict shapes, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself.
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`orders`, the server push (a message WITHOUT `request_id`). `events` has no push; `journal` has a push of account events not tied to a deal; `error` is the single typed error. Operations: list, orders, events, cash, set, delete, reconcile, ledger, journal, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created and deleted together with the portfolio) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). A broker account of a connector is registered by the backend when the connector reports it; its number at the broker is `external_id` of the snapshot. Only the trading account of a connector is listed. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of a `virtual` account is `set` (open / rename / reopen) and `delete` (physical removal without history, otherwise closing); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed`): `suspended` and `closed` accounts stay in `list`; `closed` is read-only, a closed account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot/order/eventRecord are this file's own strict shapes, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccountChannelV2Message".
@@ -107,6 +107,7 @@ export type AccountChannelV2Message =
   | AfbwsAccountChannelV2_Delete
   | AfbwsAccountChannelV2_Reconcile
   | AfbwsAccountChannelV2_Ledger
+  | AfbwsAccountChannelV2_Journal
   | AccountV2Error;
 /**
  * Request (`request_id`, no `items`): optional `bf_id` (only that connector's accounts; omitted = every account of every accessible connector), optional `account_id` (a single account; use together with `bf_id`), optional `force` (bypass the cached BfRuntimeState.accounts snapshot and re-fetch from BF). Response (same `request_id`, with `items`): only `request_id` + `items[]` (accountSnapshot, possibly empty; each carries `lifecycle`, closed and suspended accounts included). Push (no `request_id`, server-initiated): the full account list of ONE `bf_id` — `bf_id`, `items[]` (BF's broker.accounts is a full snapshot, never a delta; the virtual accounts are pushed the same way). Only the trading account of a connector is listed. For `bf_id: "bond"` (accounts of bond portfolios, `account_id` = `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced)): a request without `account_id` returns only the caller's own accounts; with `account_id` the caller's own or a readable public one (staff accounts are `visibility public`, read-only for others). A `bond` snapshot carries `owner` instead of `readonly`: `{}` for the caller's own account, `{name, tier}` of the owner (null when unknown) for somebody else's public one; broker and virtual snapshots carry `readonly` and no `owner`. The snapshot is filled from the account log: `cash[]` per currency, `equity` in the base currency (cash + market value), `tradable: true`, `status: ok`, positions carry `instrument_key` and `accrued_int`. The push for `bond` is event-driven (after `cash`, a quantity edit, an income credit, a composition change), like the virtual account. A request carrying `items` or a response/push carrying request-only fields is invalid.
@@ -321,6 +322,134 @@ export type AfbwsAccountChannelV2_Ledger = {
    */
   next?: string | null;
 };
+/**
+ * Composition of the journal: (a) deal events of `virtual` and `broker` accounts from the deal journal, all of them in order, as written (order created / partially filled / filled, position opened / changed / closed, deal status, ...), except `deal.orders_synced` and `deal.positions_synced`; (b) account events not tied to a deal: `virtual` — cash movements (`deposit` / `withdraw` / `futures_result`) and reconciliations; `bond` — the account operations (no deals). Deal executions are not separate journal rows. Request: `from`, `to` — market dates YYYY-MM-DD, inclusive, `from <= to` (the order is checked by the server: `validation_error` otherwise); `request_id` is required. Response (same `request_id`): `from`, `to`, `items[]` — journalItem, newest first (new -> old). Push (the same message WITHOUT `request_id`, `from`, `to`): `items[]` — just written account events of the owner NOT tied to a deal (`type: op`); deal events are not pushed here — they come as `afbws.deal.event.v2`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsAccountChannelV2_Journal".
+ */
+export type AfbwsAccountChannelV2_Journal = {
+  [k: string]: unknown;
+} & {
+  channel: 'account';
+  schema: 'afbws.account.journal.v2';
+  request_id?: AfbwsCommonV1_RequestId;
+  /**
+   * Market date YYYY-MM-DD, inclusive. Request and response.
+   */
+  from?: string;
+  /**
+   * Market date YYYY-MM-DD, inclusive; not before `from`. Request and response.
+   */
+  to?: string;
+  /**
+   * Response and push.
+   */
+  items?: AfbwsAccountChannelV2_JournalItem[];
+};
+/**
+ * `type: op` — an account event not tied to a deal (an accountOp); `type: deal` — a deal event (an eventItem of the deal channel).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsAccountChannelV2_JournalItem".
+ */
+export type AfbwsAccountChannelV2_JournalItem =
+  | {
+      type: 'op';
+      /**
+       * ISO 8601 UTC time of the event with milliseconds, same format as `ts` of accountOp.
+       */
+      ts: string;
+      account_id: AccountV2AccountId;
+      /**
+       * Connector id (broker `bf_id`) or the type of an AFB-side account: `virtual`, `bond`. Open string: new account types need no schema change.
+       */
+      bf_id: string;
+      op: AfbwsAccountChannelV2_AccountOp;
+    }
+  | {
+      type: 'deal';
+      /**
+       * ISO 8601 UTC time of the event with milliseconds, same format as `ts` of accountOp.
+       */
+      ts: string;
+      account_id: AccountV2AccountId;
+      /**
+       * Connector id (broker `bf_id`) or the type of an AFB-side account: `virtual`, `bond`. Open string: new account types need no schema change.
+       */
+      bf_id: string;
+      event: DealV2EventItem;
+    };
+/**
+ * A thin, allow-listed event for the event feed, the order/position patches and the chart markers — never a state snapshot (state: `afbws.deal.record.v2`) and never a raw BF payload: only the fields a consumer reads or that make up the meaning of the event are listed, everything else BF sends (`broker_instrument`, `validation`, `execution_legs`, `target_instrument_patch`, `binding`, `snapshot`, `observed`, `deal.snapshot` altogether) is dropped. `data` is determined by `event` within `category`; `category` is fixed per event.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventItem".
+ */
+export type DealV2EventItem =
+  | DealV2EventDealCreated
+  | DealV2EventDealAmended
+  | DealV2EventDealAccepted
+  | DealV2EventDealRejected
+  | DealV2EventDealStatusChanged
+  | DealV2EventDealDeleted
+  | DealV2EventDealReport
+  | DealV2EventDealOrdersSynced
+  | DealV2EventDealPositionsSynced
+  | DealV2EventOrderCreated
+  | DealV2EventOrderFilled
+  | DealV2EventOrderPartiallyFilled
+  | DealV2EventOrderCancelled
+  | DealV2EventOrderRejected
+  | DealV2EventPositionOpened
+  | DealV2EventPositionChanged
+  | DealV2EventPositionClosed
+  | DealV2EventConditionTriggered;
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2Id".
+ */
+export type DealV2Id = string;
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2BfId".
+ */
+export type DealV2BfId = string;
+/**
+ * Deal status — the single vocabulary of deal_state.v2.json `status` (kept equal by a test) used by the afbws deal/tradeplan channels. Deletion is not a status.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealStatus".
+ */
+export type DealStatus =
+  'draft' | 'publishing' | 'published' | 'active' | 'paused' | 'closed' | 'cancelled' | 'orphaned';
+/**
+ * Execution phase of a deal — the single vocabulary of deal_state.v2.json `execution_phase` (kept equal by a test).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealExecutionPhase".
+ */
+export type DealExecutionPhase = 'idle' | 'awaiting_entry' | 'entry_working' | 'holding' | 'exit_working';
+/**
+ * Role of an order / of the leg whose condition fired. Superset of deal_state.v2 order.role: `external_close` is the synthetic order BF records when the position was closed outside the deal (it emits order.* for it too).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2OrderRole".
+ */
+export type DealV2OrderRole = 'entry' | 'stop_loss' | 'take_profit' | 'cancel_close' | 'backstop' | 'external_close';
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2OrderSide".
+ */
+export type DealV2OrderSide = 'buy' | 'sell';
+/**
+ * Order status carried by an order.* event: deal_state.v2 order.status plus `unknown` (a broker answer BF could not map; BF then verifies the order against the broker).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2OrderEventStatus".
+ */
+export type DealV2OrderEventStatus =
+  'new' | 'partially_filled' | 'filled' | 'cancelled' | 'rejected' | 'watching' | 'expired' | 'unknown';
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsCommonV1_ErrorCode".
@@ -1312,13 +1441,9 @@ export type DealChannelV2Message =
   | DealV2Record
   | DealV2Outcome
   | DealV2Event
+  | AfbwsDealChannelV2_Events
   | DealV2Pnl
   | DealV2Triggered;
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2Id".
- */
-export type DealV2Id = string;
 /**
  * Id of an AFB tradeplan (state/tradeplans/<user_id>/<id>.yaml). Opaque, case-sensitive. Shared by tradeplan.v2.json, afbws/tradeplan.channel.v2.json and gp.v2.json (`tradeplan_id`, the owning plan of a primitive).
  *
@@ -1326,26 +1451,6 @@ export type DealV2Id = string;
  * via the `definition` "TradeplanId".
  */
 export type TradeplanId = string;
-/**
- * Deal status — the single vocabulary of deal_state.v2.json `status` (kept equal by a test) used by the afbws deal/tradeplan channels. Deletion is not a status.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealStatus".
- */
-export type DealStatus =
-  'draft' | 'publishing' | 'published' | 'active' | 'paused' | 'closed' | 'cancelled' | 'orphaned';
-/**
- * Execution phase of a deal — the single vocabulary of deal_state.v2.json `execution_phase` (kept equal by a test).
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealExecutionPhase".
- */
-export type DealExecutionPhase = 'idle' | 'awaiting_entry' | 'entry_working' | 'holding' | 'exit_working';
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2BfId".
- */
-export type DealV2BfId = string;
 /**
  * Stable identity of a tradeplan leg across edits — the key overrides/carry-over (tradeplan/deal separation Фаза B2) use to match a plan leg to its compiled deal leg, never array position. Assigned once when a leg is created and never reused/reassigned. Shared by tradeplan.v2.json (stored/channel legs) and afbws/deal.public.v1.json (the plan-leg identity projected onto deal legs). Legacy synthetic ids (`legacy:{role}:{index}`) are NOT part of the contract: a plan leg without `leg_id` exists only in an input message (the server assigns one on save) or in an old stored file (the server back-fills it on the next write).
  *
@@ -1466,51 +1571,6 @@ export type DealV2Ack = {
   events?: [DealV2AckEvent, ...DealV2AckEvent[]];
   results?: DealV2AckResultItem[];
 };
-/**
- * A thin, allow-listed event for the event feed, the order/position patches and the chart markers — never a state snapshot (state: `afbws.deal.record.v2`) and never a raw BF payload: only the fields a consumer reads or that make up the meaning of the event are listed, everything else BF sends (`broker_instrument`, `validation`, `execution_legs`, `target_instrument_patch`, `binding`, `snapshot`, `observed`, `deal.snapshot` altogether) is dropped. `data` is determined by `event` within `category`; `category` is fixed per event.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventItem".
- */
-export type DealV2EventItem =
-  | DealV2EventDealCreated
-  | DealV2EventDealAmended
-  | DealV2EventDealAccepted
-  | DealV2EventDealRejected
-  | DealV2EventDealStatusChanged
-  | DealV2EventDealDeleted
-  | DealV2EventDealReport
-  | DealV2EventDealOrdersSynced
-  | DealV2EventDealPositionsSynced
-  | DealV2EventOrderCreated
-  | DealV2EventOrderFilled
-  | DealV2EventOrderPartiallyFilled
-  | DealV2EventOrderCancelled
-  | DealV2EventOrderRejected
-  | DealV2EventPositionOpened
-  | DealV2EventPositionChanged
-  | DealV2EventPositionClosed
-  | DealV2EventConditionTriggered;
-/**
- * Role of an order / of the leg whose condition fired. Superset of deal_state.v2 order.role: `external_close` is the synthetic order BF records when the position was closed outside the deal (it emits order.* for it too).
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2OrderRole".
- */
-export type DealV2OrderRole = 'entry' | 'stop_loss' | 'take_profit' | 'cancel_close' | 'backstop' | 'external_close';
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2OrderSide".
- */
-export type DealV2OrderSide = 'buy' | 'sell';
-/**
- * Order status carried by an order.* event: deal_state.v2 order.status plus `unknown` (a broker answer BF could not map; BF then verifies the order against the broker).
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2OrderEventStatus".
- */
-export type DealV2OrderEventStatus =
-  'new' | 'partially_filled' | 'filled' | 'cancelled' | 'rejected' | 'watching' | 'expired' | 'unknown';
 /**
  * Schema analogue of the legacy TriggeredDealItem — not the MQTT notification.deal.v1 payload (different transport). `notification_id` is the idempotency key the client acks.
  *
@@ -3528,6 +3588,493 @@ export interface AfbwsAccountChannelV2_AccountOp {
    * What produced the row: `manual` (user cash movement or reconcile), `deal` (execution of a deal), `redemption` (bond redemption), `expiration` (expiration policy), `migration` (opening row written by the migration of an old account). Optional.
    */
   source?: 'manual' | 'deal' | 'redemption' | 'expiration' | 'migration';
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventDealCreated".
+ */
+export interface DealV2EventDealCreated {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'deal';
+  event: 'created';
+  logged_at: string;
+  data: DealV2CreatedData;
+}
+/**
+ * Light, no snapshot: the full state arrives as `afbws.deal.record.v2`. Produced by AFB (no `at`).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2CreatedData".
+ */
+export interface DealV2CreatedData {
+  revision: number;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventDealAmended".
+ */
+export interface DealV2EventDealAmended {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'deal';
+  event: 'amended';
+  logged_at: string;
+  data: DealV2AmendedData;
+}
+/**
+ * Light, no snapshot (state: `afbws.deal.record.v2`; BF confirmation: `accepted`/`rejected` events and `afbws.deal.outcome.v2`). Produced by AFB (no `at`).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2AmendedData".
+ */
+export interface DealV2AmendedData {
+  revision: number;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventDealAccepted".
+ */
+export interface DealV2EventDealAccepted {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'deal';
+  event: 'accepted';
+  logged_at: string;
+  data: DealV2AcceptedData;
+}
+/**
+ * BF-only fields (`broker_instrument`, `validation`, `broker_sizing`, `binding`, `target_instrument_patch`) are not forwarded.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2AcceptedData".
+ */
+export interface DealV2AcceptedData {
+  /**
+   * Type of the accepted AFB command (`deal.publish`, `deal.operation`, `deal.amend`, `deal.resync`, ...).
+   */
+  command_type: string;
+  revision?: number;
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventDealRejected".
+ */
+export interface DealV2EventDealRejected {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'deal';
+  event: 'rejected';
+  logged_at: string;
+  data: DealV2RejectedData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2RejectedData".
+ */
+export interface DealV2RejectedData {
+  /**
+   * Machine-readable rejection code (BF `deal.rejected.code`).
+   */
+  code: string;
+  /**
+   * Message exactly as received from BF.
+   */
+  message?: string;
+  /**
+   * Absent for rejections not caused by an AFB command (the broker rejected the entry order).
+   */
+  command_type?: string;
+  broker_error?: PayloadsDealRejected_BrokerError;
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+}
+/**
+ * Structured broker error behind the rejection. BF sends it only for USER-kind errors (those that must reach the user). Dictionary of `kind` is part of the contract: the frontend picks the user text by it. DAEMON-kind errors (unavailable, timeout, rate_limited, session_closed, trading_halted, auction_only, auth_expired) are handled by the BF daemon itself, never become a rejection and are never sent here. `native_code`/`native_message` are exactly as the broker returned them, unprocessed.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "PayloadsDealRejected_BrokerError".
+ */
+export interface PayloadsDealRejected_BrokerError {
+  /**
+   * BF error dictionary (USER kinds): `insufficient_funds`, `invalid_order`, `instrument_not_found`, `instrument_not_tradable`, `permission_denied`, `auth_failed`, `rejected` (broker refused for an unknown reason), `unknown`. The set may grow: a consumer MUST tolerate an unknown value (show native_message, fall back to `code`/`message`).
+   */
+  kind: string;
+  /**
+   * Broker's own error code as a string (e.g. `145`), null if the broker gave none.
+   */
+  native_code?: string | null;
+  /**
+   * Broker's own error text, unprocessed; null if none.
+   */
+  native_message?: string | null;
+  [k: string]: unknown;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventDealStatusChanged".
+ */
+export interface DealV2EventDealStatusChanged {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'deal';
+  event: 'status_changed';
+  logged_at: string;
+  data: DealV2StatusChangedData;
+}
+/**
+ * Deletion/archival is NOT a status: it is the `deleted` event.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2StatusChangedData".
+ */
+export interface DealV2StatusChangedData {
+  status: DealStatus;
+  execution_phase?: DealExecutionPhase;
+  /**
+   * Decimal string.
+   */
+  last_price?: string;
+  /**
+   * Why the deal was cancelled/paused (BF user-kind or `execution_error`, ...). Only with a cancelling status.
+   */
+  cancel_reason?: string;
+  /**
+   * Resolved order quantity (lots), fixed once by BF at entry-trigger time.
+   */
+  quantity?: number;
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventDealDeleted".
+ */
+export interface DealV2EventDealDeleted {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'deal';
+  event: 'deleted';
+  logged_at: string;
+  data: DealV2DeletedData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2DeletedData".
+ */
+export interface DealV2DeletedData {
+  /**
+   * Archive reason: `user_delete`, `instrument_delisted`, `no_binding`, ...
+   */
+  reason?: string;
+  archived_at?: string;
+  revision?: number;
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventDealReport".
+ */
+export interface DealV2EventDealReport {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'deal';
+  event: 'report';
+  logged_at: string;
+  data: DealV2ReportData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2ReportData".
+ */
+export interface DealV2ReportData {
+  status: DealStatus;
+  close_reason?: string;
+  /**
+   * The chart-marker source (one element per broker trade). The realized P&L is NOT here: it is `realized_pnl` of the deal record (AFB ledger).
+   */
+  fills?: DealV2ReportFill[];
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2ReportFill".
+ */
+export interface DealV2ReportFill {
+  trade_id?: string;
+  order_id: string;
+  role: DealV2OrderRole;
+  side: DealV2OrderSide;
+  /**
+   * Decimal string, null when unknown.
+   */
+  price?: string | null;
+  quantity?: number;
+  /**
+   * ISO-8601 fill time, null for legacy BF versions.
+   */
+  timestamp?: string | null;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventDealOrdersSynced".
+ */
+export interface DealV2EventDealOrdersSynced {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'deal';
+  event: 'orders_synced';
+  logged_at: string;
+  data: DealV2OrdersSyncedData;
+}
+/**
+ * Marker event: the changed orders arrive as separate order.* events and in the record.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2OrdersSyncedData".
+ */
+export interface DealV2OrdersSyncedData {
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventDealPositionsSynced".
+ */
+export interface DealV2EventDealPositionsSynced {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'deal';
+  event: 'positions_synced';
+  logged_at: string;
+  data: DealV2PositionsSyncedData;
+}
+/**
+ * Marker event (declared by the BF protocol; current BF versions do not emit it).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2PositionsSyncedData".
+ */
+export interface DealV2PositionsSyncedData {
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventOrderCreated".
+ */
+export interface DealV2EventOrderCreated {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'order';
+  event: 'created';
+  logged_at: string;
+  data: DealV2OrderCreatedData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2OrderCreatedData".
+ */
+export interface DealV2OrderCreatedData {
+  /**
+   * BF's own client_order_id — the identity to match orders by.
+   */
+  order_id: string;
+  side: DealV2OrderSide;
+  role: DealV2OrderRole;
+  quantity?: number;
+  /**
+   * Limit/stop price, or the average fill price once filled. Decimal string, null when unknown.
+   */
+  price?: string | null;
+  status: DealV2OrderEventStatus;
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+  /**
+   * The broker's own exchange order id, when known.
+   */
+  broker_order_id?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventOrderFilled".
+ */
+export interface DealV2EventOrderFilled {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'order';
+  event: 'filled';
+  logged_at: string;
+  data: DealV2OrderData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2OrderData".
+ */
+export interface DealV2OrderData {
+  /**
+   * BF's own client_order_id — the identity to match orders by.
+   */
+  order_id: string;
+  side: DealV2OrderSide;
+  role: DealV2OrderRole;
+  quantity?: number;
+  /**
+   * Limit/stop price, or the average fill price once filled. Decimal string, null when unknown.
+   */
+  price?: string | null;
+  status: DealV2OrderEventStatus;
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+  filled_quantity?: number;
+  leg_index?: number;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventOrderPartiallyFilled".
+ */
+export interface DealV2EventOrderPartiallyFilled {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'order';
+  event: 'partially_filled';
+  logged_at: string;
+  data: DealV2OrderData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventOrderCancelled".
+ */
+export interface DealV2EventOrderCancelled {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'order';
+  event: 'cancelled';
+  logged_at: string;
+  data: DealV2OrderData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventOrderRejected".
+ */
+export interface DealV2EventOrderRejected {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'order';
+  event: 'rejected';
+  logged_at: string;
+  data: DealV2OrderData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventPositionOpened".
+ */
+export interface DealV2EventPositionOpened {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'position';
+  event: 'opened';
+  logged_at: string;
+  data: DealV2PositionData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2PositionData".
+ */
+export interface DealV2PositionData {
+  /**
+   * Symbol of the position for display/matching (the key of the client's per-deal position map): the broker symbol (`TICKER@MIC`) for a broker account, the displayed instrument ticker for a virtual account. NOT an instrument identifier — the instrument is identified by the deal's `instrument_key`.
+   */
+  symbol: string;
+  /**
+   * Signed net quantity after the change; 0 on closed.
+   */
+  quantity: number;
+  /**
+   * Decimal string, null when unknown.
+   */
+  average_price?: string | null;
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventPositionChanged".
+ */
+export interface DealV2EventPositionChanged {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'position';
+  event: 'changed';
+  logged_at: string;
+  data: DealV2PositionData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventPositionClosed".
+ */
+export interface DealV2EventPositionClosed {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'position';
+  event: 'closed';
+  logged_at: string;
+  data: DealV2PositionData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2EventConditionTriggered".
+ */
+export interface DealV2EventConditionTriggered {
+  deal_id: DealV2Id;
+  bf_id: DealV2BfId;
+  category: 'condition';
+  event: 'triggered';
+  logged_at: string;
+  data: DealV2ConditionTriggeredData;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "DealV2ConditionTriggeredData".
+ */
+export interface DealV2ConditionTriggeredData {
+  condition_id: string;
+  /**
+   * Decimal string, null when unknown.
+   */
+  price?: string | null;
+  /**
+   * Role of an order / of the leg whose condition fired. Superset of deal_state.v2 order.role: `external_close` is the synthetic order BF records when the position was closed outside the deal (it emits order.* for it too).
+   */
+  phase: 'entry' | 'stop_loss' | 'take_profit' | 'cancel_close' | 'backstop' | 'external_close';
+  /**
+   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
+   */
+  at?: string;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -6495,27 +7042,6 @@ export interface DealV2OutcomeItem {
   broker_error?: PayloadsDealRejected_BrokerError;
 }
 /**
- * Structured broker error behind the rejection. BF sends it only for USER-kind errors (those that must reach the user). Dictionary of `kind` is part of the contract: the frontend picks the user text by it. DAEMON-kind errors (unavailable, timeout, rate_limited, session_closed, trading_halted, auction_only, auth_expired) are handled by the BF daemon itself, never become a rejection and are never sent here. `native_code`/`native_message` are exactly as the broker returned them, unprocessed.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "PayloadsDealRejected_BrokerError".
- */
-export interface PayloadsDealRejected_BrokerError {
-  /**
-   * BF error dictionary (USER kinds): `insufficient_funds`, `invalid_order`, `instrument_not_found`, `instrument_not_tradable`, `permission_denied`, `auth_failed`, `rejected` (broker refused for an unknown reason), `unknown`. The set may grow: a consumer MUST tolerate an unknown value (show native_message, fall back to `code`/`message`).
-   */
-  kind: string;
-  /**
-   * Broker's own error code as a string (e.g. `145`), null if the broker gave none.
-   */
-  native_code?: string | null;
-  /**
-   * Broker's own error text, unprocessed; null if none.
-   */
-  native_message?: string | null;
-  [k: string]: unknown;
-}
-/**
  * `events[]` (at least one) in order of occurrence, each a typed eventItem (a thin, allow-listed fact — never a state snapshot or a raw BF payload).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -6530,470 +7056,20 @@ export interface DealV2Event {
   events: [DealV2EventItem, ...DealV2EventItem[]];
 }
 /**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventDealCreated".
- */
-export interface DealV2EventDealCreated {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'deal';
-  event: 'created';
-  logged_at: string;
-  data: DealV2CreatedData;
-}
-/**
- * Light, no snapshot: the full state arrives as `afbws.deal.record.v2`. Produced by AFB (no `at`).
+ * Request: `deal_id`; `request_id` is required. Response (same `request_id`): `deal_id`, `events[]` in order of occurrence, each an eventItem. An unknown or foreign deal is `afbws.deal.error.v2` with `code: not_found`. Hidden deals of the owner are served too. No server push (live events come as `afbws.deal.event.v2`).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2CreatedData".
+ * via the `definition` "AfbwsDealChannelV2_Events".
  */
-export interface DealV2CreatedData {
-  revision: number;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventDealAmended".
- */
-export interface DealV2EventDealAmended {
+export interface AfbwsDealChannelV2_Events {
+  channel: 'deal';
+  schema: 'afbws.deal.events.v2';
+  request_id: AfbwsCommonV1_RequestId;
   deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'deal';
-  event: 'amended';
-  logged_at: string;
-  data: DealV2AmendedData;
-}
-/**
- * Light, no snapshot (state: `afbws.deal.record.v2`; BF confirmation: `accepted`/`rejected` events and `afbws.deal.outcome.v2`). Produced by AFB (no `at`).
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2AmendedData".
- */
-export interface DealV2AmendedData {
-  revision: number;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventDealAccepted".
- */
-export interface DealV2EventDealAccepted {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'deal';
-  event: 'accepted';
-  logged_at: string;
-  data: DealV2AcceptedData;
-}
-/**
- * BF-only fields (`broker_instrument`, `validation`, `broker_sizing`, `binding`, `target_instrument_patch`) are not forwarded.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2AcceptedData".
- */
-export interface DealV2AcceptedData {
   /**
-   * Type of the accepted AFB command (`deal.publish`, `deal.operation`, `deal.amend`, `deal.resync`, ...).
+   * Response only.
    */
-  command_type: string;
-  revision?: number;
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventDealRejected".
- */
-export interface DealV2EventDealRejected {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'deal';
-  event: 'rejected';
-  logged_at: string;
-  data: DealV2RejectedData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2RejectedData".
- */
-export interface DealV2RejectedData {
-  /**
-   * Machine-readable rejection code (BF `deal.rejected.code`).
-   */
-  code: string;
-  /**
-   * Message exactly as received from BF.
-   */
-  message?: string;
-  /**
-   * Absent for rejections not caused by an AFB command (the broker rejected the entry order).
-   */
-  command_type?: string;
-  broker_error?: PayloadsDealRejected_BrokerError;
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventDealStatusChanged".
- */
-export interface DealV2EventDealStatusChanged {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'deal';
-  event: 'status_changed';
-  logged_at: string;
-  data: DealV2StatusChangedData;
-}
-/**
- * Deletion/archival is NOT a status: it is the `deleted` event.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2StatusChangedData".
- */
-export interface DealV2StatusChangedData {
-  status: DealStatus;
-  execution_phase?: DealExecutionPhase;
-  /**
-   * Decimal string.
-   */
-  last_price?: string;
-  /**
-   * Why the deal was cancelled/paused (BF user-kind or `execution_error`, ...). Only with a cancelling status.
-   */
-  cancel_reason?: string;
-  /**
-   * Resolved order quantity (lots), fixed once by BF at entry-trigger time.
-   */
-  quantity?: number;
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventDealDeleted".
- */
-export interface DealV2EventDealDeleted {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'deal';
-  event: 'deleted';
-  logged_at: string;
-  data: DealV2DeletedData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2DeletedData".
- */
-export interface DealV2DeletedData {
-  /**
-   * Archive reason: `user_delete`, `instrument_delisted`, `no_binding`, ...
-   */
-  reason?: string;
-  archived_at?: string;
-  revision?: number;
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventDealReport".
- */
-export interface DealV2EventDealReport {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'deal';
-  event: 'report';
-  logged_at: string;
-  data: DealV2ReportData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2ReportData".
- */
-export interface DealV2ReportData {
-  status: DealStatus;
-  close_reason?: string;
-  /**
-   * The chart-marker source (one element per broker trade). The realized P&L is NOT here: it is `realized_pnl` of the deal record (AFB ledger).
-   */
-  fills?: DealV2ReportFill[];
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2ReportFill".
- */
-export interface DealV2ReportFill {
-  trade_id?: string;
-  order_id: string;
-  role: DealV2OrderRole;
-  side: DealV2OrderSide;
-  /**
-   * Decimal string, null when unknown.
-   */
-  price?: string | null;
-  quantity?: number;
-  /**
-   * ISO-8601 fill time, null for legacy BF versions.
-   */
-  timestamp?: string | null;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventDealOrdersSynced".
- */
-export interface DealV2EventDealOrdersSynced {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'deal';
-  event: 'orders_synced';
-  logged_at: string;
-  data: DealV2OrdersSyncedData;
-}
-/**
- * Marker event: the changed orders arrive as separate order.* events and in the record.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2OrdersSyncedData".
- */
-export interface DealV2OrdersSyncedData {
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventDealPositionsSynced".
- */
-export interface DealV2EventDealPositionsSynced {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'deal';
-  event: 'positions_synced';
-  logged_at: string;
-  data: DealV2PositionsSyncedData;
-}
-/**
- * Marker event (declared by the BF protocol; current BF versions do not emit it).
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2PositionsSyncedData".
- */
-export interface DealV2PositionsSyncedData {
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventOrderCreated".
- */
-export interface DealV2EventOrderCreated {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'order';
-  event: 'created';
-  logged_at: string;
-  data: DealV2OrderCreatedData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2OrderCreatedData".
- */
-export interface DealV2OrderCreatedData {
-  /**
-   * BF's own client_order_id — the identity to match orders by.
-   */
-  order_id: string;
-  side: DealV2OrderSide;
-  role: DealV2OrderRole;
-  quantity?: number;
-  /**
-   * Limit/stop price, or the average fill price once filled. Decimal string, null when unknown.
-   */
-  price?: string | null;
-  status: DealV2OrderEventStatus;
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-  /**
-   * The broker's own exchange order id, when known.
-   */
-  broker_order_id?: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventOrderFilled".
- */
-export interface DealV2EventOrderFilled {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'order';
-  event: 'filled';
-  logged_at: string;
-  data: DealV2OrderData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2OrderData".
- */
-export interface DealV2OrderData {
-  /**
-   * BF's own client_order_id — the identity to match orders by.
-   */
-  order_id: string;
-  side: DealV2OrderSide;
-  role: DealV2OrderRole;
-  quantity?: number;
-  /**
-   * Limit/stop price, or the average fill price once filled. Decimal string, null when unknown.
-   */
-  price?: string | null;
-  status: DealV2OrderEventStatus;
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-  filled_quantity?: number;
-  leg_index?: number;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventOrderPartiallyFilled".
- */
-export interface DealV2EventOrderPartiallyFilled {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'order';
-  event: 'partially_filled';
-  logged_at: string;
-  data: DealV2OrderData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventOrderCancelled".
- */
-export interface DealV2EventOrderCancelled {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'order';
-  event: 'cancelled';
-  logged_at: string;
-  data: DealV2OrderData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventOrderRejected".
- */
-export interface DealV2EventOrderRejected {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'order';
-  event: 'rejected';
-  logged_at: string;
-  data: DealV2OrderData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventPositionOpened".
- */
-export interface DealV2EventPositionOpened {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'position';
-  event: 'opened';
-  logged_at: string;
-  data: DealV2PositionData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2PositionData".
- */
-export interface DealV2PositionData {
-  /**
-   * Symbol of the position for display/matching (the key of the client's per-deal position map): the broker symbol (`TICKER@MIC`) for a broker account, the displayed instrument ticker for a virtual account. NOT an instrument identifier — the instrument is identified by the deal's `instrument_key`.
-   */
-  symbol: string;
-  /**
-   * Signed net quantity after the change; 0 on closed.
-   */
-  quantity: number;
-  /**
-   * Decimal string, null when unknown.
-   */
-  average_price?: string | null;
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventPositionChanged".
- */
-export interface DealV2EventPositionChanged {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'position';
-  event: 'changed';
-  logged_at: string;
-  data: DealV2PositionData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventPositionClosed".
- */
-export interface DealV2EventPositionClosed {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'position';
-  event: 'closed';
-  logged_at: string;
-  data: DealV2PositionData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2EventConditionTriggered".
- */
-export interface DealV2EventConditionTriggered {
-  deal_id: DealV2Id;
-  bf_id: DealV2BfId;
-  category: 'condition';
-  event: 'triggered';
-  logged_at: string;
-  data: DealV2ConditionTriggeredData;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "DealV2ConditionTriggeredData".
- */
-export interface DealV2ConditionTriggeredData {
-  condition_id: string;
-  /**
-   * Decimal string, null when unknown.
-   */
-  price?: string | null;
-  /**
-   * Role of an order / of the leg whose condition fired. Superset of deal_state.v2 order.role: `external_close` is the synthetic order BF records when the position was closed outside the deal (it emits order.* for it too).
-   */
-  phase: 'entry' | 'stop_loss' | 'take_profit' | 'cancel_close' | 'backstop' | 'external_close';
-  /**
-   * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
-   */
-  at?: string;
+  events?: DealV2EventItem[];
 }
 /**
  * Not persisted. ONE push per tick for all open deals of the user: `items[]` (at least one).

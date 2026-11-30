@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: be126ce199ec501a034751773f2026d5cbe566e4ff6d16722193b86417e73d45
+# source-hash: 42908a8dc2b216941033d4f26ba3fb13fa3ac635c397883e43381c8ad5e93e37
 
 from __future__ import annotations
 
@@ -678,6 +678,35 @@ class AfbwsAccountChannelV2Delete(TypedDict):
     account_id: AccountV2AccountId
 
 
+class AfbwsAccountChannelV2JournalItemDeal(TypedDict):
+    """
+    `type: op` — an account event not tied to a deal (an accountOp); `type: deal` — a deal event (an eventItem of the deal channel).
+    """
+
+    type: Literal["deal"]
+    ts: str
+    account_id: AccountV2AccountId
+    bf_id: AccountV2BfId
+    event: DealV2EventItem
+
+
+class AfbwsAccountChannelV2JournalItemOp(TypedDict):
+    """
+    `type: op` — an account event not tied to a deal (an accountOp); `type: deal` — a deal event (an eventItem of the deal channel).
+    """
+
+    type: Literal["op"]
+    ts: str
+    account_id: AccountV2AccountId
+    bf_id: AccountV2BfId
+    op: AfbwsAccountChannelV2AccountOp
+
+
+AfbwsAccountChannelV2JournalItem: TypeAlias = (
+    AfbwsAccountChannelV2JournalItemOp | AfbwsAccountChannelV2JournalItemDeal
+)
+
+
 class AfbwsAccountChannelV2Ledger(TypedDict):
     """
     Serves `virtual` and `bond` accounts (a broker account: `not_supported`). Request: `account_id`, optional `before` (opaque cursor string taken from a previous response `next`: return entries older than it), optional `limit` (1..200). Entries are returned newest first (new -> old). Response (same `request_id`, with `items`): `account_id`, `items[]` (accountOp), `next` — the opaque cursor to pass as `before` for the next page, or null at the end. The client must not parse or construct cursors. No server push.
@@ -732,19 +761,6 @@ class AfbwsAccountChannelV2Set(TypedDict):
     amount: NotRequired[str]
     lifecycle: NotRequired[Literal["active"]]
     item: NotRequired[AccountV2Snapshot]
-
-
-AccountChannelV2Message: TypeAlias = (
-    AccountV2List
-    | AccountV2Orders
-    | AccountV2Events
-    | AfbwsAccountChannelV2Cash
-    | AfbwsAccountChannelV2Set
-    | AfbwsAccountChannelV2Delete
-    | AfbwsAccountChannelV2Reconcile
-    | AfbwsAccountChannelV2Ledger
-    | AccountV2Error
-)
 
 
 class AfbwsBondsChannelV1Amortization(TypedDict):
@@ -1974,7 +1990,46 @@ AccessChannelV1Message: TypeAlias = (
 )
 
 
+AfbwsAccountChannelV2Journal = TypedDict(
+    "AfbwsAccountChannelV2Journal",
+    {
+        "channel": Literal["account"],
+        "schema": Literal["afbws.account.journal.v2"],
+        "request_id": NotRequired[AfbwsCommonV1RequestId],
+        "from": NotRequired[str],
+        "to": NotRequired[str],
+        "items": NotRequired[list[AfbwsAccountChannelV2JournalItem]],
+    },
+)
+
+
+AccountChannelV2Message: TypeAlias = (
+    AccountV2List
+    | AccountV2Orders
+    | AccountV2Events
+    | AfbwsAccountChannelV2Cash
+    | AfbwsAccountChannelV2Set
+    | AfbwsAccountChannelV2Delete
+    | AfbwsAccountChannelV2Reconcile
+    | AfbwsAccountChannelV2Ledger
+    | AfbwsAccountChannelV2Journal
+    | AccountV2Error
+)
+
+
 AfbwsCommonV1Root: TypeAlias = Any
+
+
+class AfbwsDealChannelV2Events(TypedDict):
+    """
+    Request: `deal_id`; `request_id` is required. Response (same `request_id`): `deal_id`, `events[]` in order of occurrence, each an eventItem. An unknown or foreign deal is `afbws.deal.error.v2` with `code: not_found`. Hidden deals of the owner are served too. No server push (live events come as `afbws.deal.event.v2`).
+    """
+
+    channel: Literal["deal"]
+    schema: Literal["afbws.deal.events.v2"]
+    request_id: AfbwsCommonV1RequestId
+    deal_id: DealV2Id
+    events: NotRequired[list[DealV2EventItem]]
 
 
 class AfbwsGpChannelV2DatasetDelete(TypedDict):
@@ -4735,6 +4790,7 @@ DealChannelV2Message: TypeAlias = (
     | DealV2Record
     | DealV2Outcome
     | DealV2Event
+    | AfbwsDealChannelV2Events
     | DealV2Pnl
     | DealV2Triggered
 )

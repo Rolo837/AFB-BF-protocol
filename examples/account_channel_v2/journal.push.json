@@ -1,0 +1,18 @@
+{
+  "channel": "account",
+  "schema": "afbws.account.journal.v2",
+  "items": [
+    {
+      "type": "op",
+      "ts": "2026-11-07T06:30:00.000Z",
+      "account_id": "account-6f2a-41c8-9b0e",
+      "bf_id": "virtual",
+      "op": {
+        "ts": "2026-11-07T06:30:00.000Z",
+        "kind": "deposit",
+        "amount": "200000.00",
+        "source": "manual"
+      }
+    }
+  ]
+}

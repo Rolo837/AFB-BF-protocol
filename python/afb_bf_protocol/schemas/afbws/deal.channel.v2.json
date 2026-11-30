@@ -37,6 +37,9 @@
       "$ref": "#/$defs/event"
     },
     {
+      "$ref": "#/$defs/events"
+    },
+    {
       "$ref": "#/$defs/pnl"
     },
     {
@@ -1674,6 +1677,24 @@
           "items": {
             "$ref": "#/$defs/eventItem"
           }
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "title": "afbws.deal.events.v2 — the whole event history of one deal (request / response).",
+      "description": "Request: `deal_id`; `request_id` is required. Response (same `request_id`): `deal_id`, `events[]` in order of occurrence, each an eventItem. An unknown or foreign deal is `afbws.deal.error.v2` with `code: not_found`. Hidden deals of the owner are served too. No server push (live events come as `afbws.deal.event.v2`).",
+      "required": ["channel", "schema", "request_id", "deal_id"],
+      "additionalProperties": false,
+      "properties": {
+        "channel": { "const": "deal" },
+        "schema": { "const": "afbws.deal.events.v2" },
+        "request_id": { "$ref": "common.v1.json#/$defs/requestId" },
+        "deal_id": { "$ref": "#/$defs/dealId" },
+        "events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/eventItem" },
+          "description": "Response only."
         }
       }
     },
