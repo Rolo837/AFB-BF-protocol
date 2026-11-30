@@ -49,7 +49,7 @@ def _invalid(validator, message):
 
 def test_account_v2_one_id_per_message():
     schema = json.loads((_ROOT / "spec" / "schemas" / "afbws" / "account.channel.v2.json").read_text())
-    ops = {"list", "orders", "events", "cash", "set", "delete", "reconcile", "ledger", "error"}
+    ops = {"list", "orders", "events", "cash", "set", "delete", "reconcile", "ledger", "journal", "error"}
     assert ops <= set(schema["$defs"])
     stale = {"getRequest", "getResponse", "listRequest", "listResponse", "ordersRequest", "ordersResponse",
              "eventsRequest", "eventsResponse", "errorResponse", "snapshotPush", "ordersPush"}
@@ -293,6 +293,29 @@ def test_account_v2_ledger(registry):
         _invalid(v, _m("ledger", request_id="r", account_id="a", items=[{**_OP, legacy: "x"}], next=None))
     _invalid(v, _m("ledger", request_id="r", account_id="a", items=[{**_OP, "amount": 5}], next=None))
     _invalid(v, _m("ledger", account_id="a"))
+
+
+_JOP = {"type": "op", "ts": "2026-11-07T09:30:00.000Z", "account_id": "a", "bf_id": "virtual", "op": _OP}
+_JDEAL = {"type": "deal", "ts": "2026-11-07T09:30:00.000Z", "account_id": "a", "bf_id": "virtual",
+          "event": {"deal_id": "d1", "bf_id": "virtual", "category": "deal", "event": "deleted",
+                    "logged_at": "2026-11-07T12:30:00+03:00", "data": {}}}
+
+
+def test_account_v2_journal(registry):
+    v = _v("journal", registry)
+    v.validate(_m("journal", request_id="r", **{"from": "2026-11-01", "to": "2026-11-07"}))
+    v.validate(_m("journal", request_id="r", items=[_JOP, _JDEAL], **{"from": "2026-11-01", "to": "2026-11-07"}))
+    v.validate(_m("journal", items=[_JOP]))  # push: op rows only
+    _invalid(v, _m("journal", items=[_JDEAL]))  # deal events are not pushed here
+    _invalid(v, _m("journal", items=[_JOP], **{"from": "2026-11-01", "to": "2026-11-07"}))
+    _invalid(v, _m("journal", request_id="r", **{"from": "2026-11-01"}))
+    _invalid(v, _m("journal", request_id="r", **{"from": "01.11.2026", "to": "2026-11-07"}))
+    _invalid(v, _m("journal", items=[{**_JOP, "type": "other"}]))
+    _invalid(v, _m("journal", request_id="r", items=[{**_JOP, "op": None}], **{"from": "2026-11-01", "to": "2026-11-07"}))
+    _invalid(v, _m("journal", request_id="r", items=[{k: x for k, x in _JDEAL.items() if k != "event"}],
+                   **{"from": "2026-11-01", "to": "2026-11-07"}))
+    for name in ("request", "response", "push"):
+        v.validate(json.loads((_EXAMPLES / f"journal.{name}.json").read_text()))
 
 
 def test_account_v2_settings_removed(registry):

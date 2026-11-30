@@ -19,7 +19,7 @@ _SPEC = _ROOT / "spec" / "schemas"
 _EXAMPLES = _ROOT / "examples" / "deal_channel_v2"
 _ID = "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/deal.channel.v2.json"
 _OPS = {"list", "publish", "rebind", "operation", "amend", "ack", "error",
-        "record", "outcome", "event", "pnl", "triggered"}
+        "record", "outcome", "event", "events", "pnl", "triggered"}
 _PUSHES = {"record", "outcome", "event", "pnl", "triggered"}
 _EVENTS = {
     ("deal", "created"), ("deal", "amended"), ("deal", "accepted"), ("deal", "rejected"),
@@ -524,6 +524,19 @@ def test_deal_v2_event_branches_cover_each_event_once():
     event = schema["$defs"]["event"]
     assert event["required"] == ["channel", "schema", "events"]
     assert event["properties"]["events"] == {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/eventItem"}}
+
+
+def test_deal_v2_events_history(registry):
+    v = _v("events", registry)
+    ev = json.loads((_EXAMPLES / "event.order.filled.push.json").read_text())["events"][0]
+    v.validate(_m("events", request_id="r", deal_id="d1"))
+    v.validate(_m("events", request_id="r", deal_id="d1", events=[]))
+    v.validate(_m("events", request_id="r", deal_id="d1", events=[ev]))
+    _invalid(v, _m("events", deal_id="d1"))
+    _invalid(v, _m("events", request_id="r"))
+    _invalid(v, _m("events", request_id="r", deal_id="d1", events=[{**ev, "event": "nope"}]))
+    for name in ("request", "response"):
+        v.validate(json.loads((_EXAMPLES / f"events.{name}.json").read_text()))
 
 
 def test_deal_v2_event_batch(registry):
