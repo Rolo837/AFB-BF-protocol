@@ -594,6 +594,7 @@ def test_deal_v2_event_data(registry):
         ("position", "opened", {"symbol": "SBER@MISX", "quantity": 1, "average_price": "10"}),
         ("position", "changed", {"symbol": "SBER", "quantity": -2, "average_price": None, "at": at}),
         ("position", "closed", {"symbol": "SBER", "quantity": 0}),
+        ("position", "closed", {"symbol": "SBER", "quantity": 0, "close_reason": "take_profit"}),
         ("condition", "triggered", {"condition_id": "c1", "phase": "entry"}),
         ("condition", "triggered", {"condition_id": "c1", "price": "10", "phase": "take_profit", "at": at}),
     ]

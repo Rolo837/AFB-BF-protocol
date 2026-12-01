@@ -16,6 +16,11 @@
 
 ### Removed
 
+## v2.12.6 — 2026-12-02
+
+### Added
+- account.journal: строка type: deal несёт необязательный instrument_key сделки (название инструмента без записи сделки); position.closed — необязательный close_reason (этап 3c.4)
+
 ## v2.12.5 — 2026-12-02
 
 ### Added
