@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 42908a8dc2b216941033d4f26ba3fb13fa3ac635c397883e43381c8ad5e93e37
+# source-hash: f687dbb1052d9417b3cc9422d67054d06f944d5648a772cf3e9da49a9108c13e
 
 from __future__ import annotations
 
@@ -2030,6 +2030,24 @@ class AfbwsDealChannelV2Events(TypedDict):
     request_id: AfbwsCommonV1RequestId
     deal_id: DealV2Id
     events: NotRequired[list[DealV2EventItem]]
+
+
+class AfbwsDealChannelV2OrderRejectedData(TypedDict):
+    """
+    A rejection may come before the order got an id (e.g. a virtual account posting refused for insufficient funds): then `order_id`, `side`, `role`, `quantity` are absent and `condition_id` names the leg. `order_id` keeps the form of the other order events (for a broker account, BF's client_order_id).
+    """
+
+    order_id: NotRequired[str]
+    side: NotRequired[DealV2OrderSide]
+    role: NotRequired[DealV2OrderRole]
+    quantity: NotRequired[int]
+    price: NotRequired[str | None]
+    status: DealV2OrderEventStatus
+    at: NotRequired[str]
+    leg_index: NotRequired[int]
+    condition_id: NotRequired[str]
+    code: NotRequired[str]
+    message: NotRequired[str]
 
 
 class AfbwsGpChannelV2DatasetDelete(TypedDict):
@@ -4306,7 +4324,7 @@ class DealV2EventOrderRejected(TypedDict):
     category: Literal["order"]
     event: Literal["rejected"]
     logged_at: str
-    data: DealV2OrderData
+    data: AfbwsDealChannelV2OrderRejectedData
 
 
 class DealV2EventPositionChanged(TypedDict):
@@ -4472,6 +4490,10 @@ class DealV2OrderCreatedData(TypedDict):
 
 
 class DealV2OrderData(TypedDict):
+    """
+    An order changed its status. For an execution (order.filled / order.partially_filled) AFB builds the item from its execution row (trade), not from the deal event journal: `price` (the execution price) and `filled_quantity` (the order's total executed quantity up to and including this execution) are taken from that row, `quantity` is the order's quantity, and `amount` / `fee` / `currency` are added. `order_id` keeps the earlier form (for a broker account, BF's client_order_id).
+    """
+
     order_id: str
     side: DealV2OrderSide
     role: DealV2OrderRole
@@ -4481,6 +4503,10 @@ class DealV2OrderData(TypedDict):
     at: NotRequired[str]
     filled_quantity: NotRequired[int]
     leg_index: NotRequired[int]
+    amount: NotRequired[str]
+    fee: NotRequired[str]
+    currency: NotRequired[str]
+    reason: NotRequired[str]
 
 
 DealV2OrderEventStatus: TypeAlias = Literal[

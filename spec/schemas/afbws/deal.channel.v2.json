@@ -936,6 +936,7 @@
     "orderData": {
       "type": "object",
       "title": "order.filled / order.partially_filled / order.cancelled / order.rejected — an order changed its status.",
+      "description": "An order changed its status. For an execution (order.filled / order.partially_filled) AFB builds the item from its execution row (trade), not from the deal event journal: `price` (the execution price) and `filled_quantity` (the order's total executed quantity up to and including this execution) are taken from that row, `quantity` is the order's quantity, and `amount` / `fee` / `currency` are added. `order_id` keeps the earlier form (for a broker account, BF's client_order_id).",
       "required": [
         "order_id",
         "side",
@@ -978,7 +979,43 @@
         "leg_index": {
           "type": "integer",
           "minimum": 0
+        },
+        "amount": {
+          "type": "string",
+          "description": "Executions only (order.filled / order.partially_filled). Cash movement of this execution in the account BASE currency (`currency`), signed decimal string, the fee INCLUDED (a buy: −(cost + fee), a sell: proceeds − fee); for a futures execution it is −fee (the result moves through variation margin). Absent on other order events and on events of older AFB."
+        },
+        "fee": {
+          "type": "string",
+          "description": "Executions only. Commission of this execution in the account base currency (`currency`), non-negative decimal string. Absent on other order events and on events of older AFB."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Executions only. Base currency of the account (ISO code) in which `amount` and `fee` are expressed. Present together with `amount` / `fee`."
+        },
+        "reason": {
+          "type": "string",
+          "description": "order.cancelled only. Why the order was cancelled (free text or a code from the source), when known. Absent on other order events and on events of older AFB."
         }
+      }
+    },
+    "orderRejectedData": {
+      "type": "object",
+      "title": "order.rejected — an order (or an order attempt) was rejected.",
+      "description": "A rejection may come before the order got an id (e.g. a virtual account posting refused for insufficient funds): then `order_id`, `side`, `role`, `quantity` are absent and `condition_id` names the leg. `order_id` keeps the form of the other order events (for a broker account, BF's client_order_id).",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "order_id": { "type": "string", "minLength": 1, "description": "Order id, when the order had one." },
+        "side": { "$ref": "#/$defs/orderSide" },
+        "role": { "$ref": "#/$defs/orderRole" },
+        "quantity": { "type": "integer" },
+        "price": { "type": ["string", "null"], "description": "Limit/stop price of the rejected order, decimal string, when known." },
+        "status": { "$ref": "#/$defs/orderEventStatus" },
+        "at": { "type": "string", "description": "ISO-8601 time of the rejection." },
+        "leg_index": { "type": "integer", "minimum": 0 },
+        "condition_id": { "type": "string", "minLength": 1, "description": "The leg (condition id of the deal) the rejected order belonged to, when known." },
+        "code": { "type": "string", "description": "Rejection code from the source (broker code, or AFB virtual posting code such as insufficient_funds / short_not_allowed / no_fx), when known." },
+        "message": { "type": "string", "description": "Human-readable rejection text from the source, when known." }
       }
     },
     "positionData": {
@@ -1514,7 +1551,7 @@
           "minLength": 1
         },
         "data": {
-          "$ref": "#/$defs/orderData"
+          "$ref": "#/$defs/orderRejectedData"
         }
       }
     },

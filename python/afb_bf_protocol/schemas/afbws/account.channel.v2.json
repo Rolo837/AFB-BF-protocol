@@ -84,7 +84,7 @@
         },
         "kind": {
           "enum": ["deposit", "withdraw", "buy", "sell", "coupon", "amortization", "redemption", "reconcile", "futures_result"],
-          "description": "Operation kind. `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it."
+          "description": "Operation kind. `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it. In the journal (`afbws.account.journal.v2`) `buy` / `sell` also describes an execution WITHOUT a deal of any account (`source`: `expiration`, `redemption`, `manual`, `migration`): `instrument_key`, `quantity`, `price` and `amount` (signed, base currency) come from the execution row."
         },
         "amount": {
           "type": "string",
@@ -1105,7 +1105,7 @@
             "type": { "const": "op" },
             "ts": { "type": "string", "description": "ISO 8601 UTC time of the event with milliseconds, same format as `ts` of accountOp." },
             "account_id": { "$ref": "#/$defs/accountId" },
-            "bf_id": { "$ref": "#/$defs/bfId", "description": "Account type or connector: `virtual`, a connector id or `bond`." },
+            "bf_id": { "$ref": "#/$defs/bfId", "description": "Account type or connector: `virtual` or a connector id." },
             "op": { "$ref": "#/$defs/accountOp" }
           }
         },
@@ -1127,7 +1127,7 @@
     "journal": {
       "type": "object",
       "title": "afbws.account.journal.v2 — event journal over all accounts of the owner (request / response / push).",
-      "description": "Composition of the journal: (a) deal events of `virtual` and `broker` accounts from the deal journal, all of them in order, as written (order created / partially filled / filled, position opened / changed / closed, deal status, ...), except `deal.orders_synced` and `deal.positions_synced`; (b) account events not tied to a deal: `virtual` — cash movements (`deposit` / `withdraw` / `futures_result`) and reconciliations; `bond` — the account operations (no deals). Deal executions are not separate journal rows. Request: `from`, `to` — market dates YYYY-MM-DD, inclusive, `from <= to` (the order is checked by the server: `validation_error` otherwise); `request_id` is required. Response (same `request_id`): `from`, `to`, `items[]` — journalItem, newest first (new -> old). Push (the same message WITHOUT `request_id`, `from`, `to`): `items[]` — just written account events of the owner NOT tied to a deal (`type: op`); deal events are not pushed here — they come as `afbws.deal.event.v2`.",
+      "description": "Composition of the journal: every fact once, from three sources: (a) deal process events of `virtual` and `broker` accounts (condition triggered, order created / cancelled / rejected, position opened / changed / closed, deal report, deal status), except `deal.orders_synced` and `deal.positions_synced`; (b) executions: every execution row of the account (a trade) — the executions of deals (a `type: deal` row with an order.filled / order.partially_filled eventItem assembled by AFB from the execution row, not from the deal event journal) and executions without a deal (expiration, redemption, manual; a `type: op` row, an accountOp with `kind: buy | sell` and `source`); (c) money and reconciliations of `virtual` accounts: cash movements (`deposit` / `withdraw` / `futures_result`) and reconciliations. Request: `from`, `to` — market dates YYYY-MM-DD, inclusive, `from <= to` (the order is checked by the server: `validation_error` otherwise); `request_id` is required. Response (same `request_id`): `from`, `to`, `items[]` — journalItem, newest first (new -> old). Push (the same message WITHOUT `request_id`, `from`, `to`): `items[]` — just written account events of the owner NOT tied to a deal (`type: op`); deal events are not pushed here — they come as `afbws.deal.event.v2`.",
       "required": ["channel", "schema"],
       "additionalProperties": false,
       "properties": {
