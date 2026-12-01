@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 4de618acdc2dd819dc8d3ff295f7e119fcafd07096a09247a4f13f520fc8ddd7
+# source-hash: e13bf858d301ddb8aac255d278af9d83260e6eced008bfee8fb50061c59ae978
 
 from __future__ import annotations
 
@@ -4572,8 +4572,6 @@ class DealV2PositionData(TypedDict):
     quantity: int
     average_price: NotRequired[str | None]
     at: NotRequired[str]
-    realized: NotRequired[str]
-    currency: NotRequired[str]
 
 
 class DealV2PositionsSyncedData(TypedDict):

@@ -12,9 +12,7 @@
         "symbol": "SBER@MISX",
         "quantity": 0,
         "average_price": null,
-        "at": "2026-10-21T11:42:07.331+03:00",
-        "realized": "1234.50",
-        "currency": "RUB"
+        "at": "2026-10-21T11:42:07.331+03:00"
       }
     }
   ]

@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 4de618acdc2dd819dc8d3ff295f7e119fcafd07096a09247a4f13f520fc8ddd7
+ * source-hash: e13bf858d301ddb8aac255d278af9d83260e6eced008bfee8fb50061c59ae978
  */
 
 /**
@@ -4034,14 +4034,6 @@ export interface DealV2PositionData {
    * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
    */
   at?: string;
-  /**
-   * position.closed only. Realized P&L of the deal in the account base currency (`currency`), signed decimal string (profit positive), as calculated by AFB from the deal's executions — the same for a virtual and a broker account. Absent on other position events and on events of older AFB.
-   */
-  realized?: string;
-  /**
-   * position.closed only. Base currency of the account (ISO code) in which `realized` is expressed. Present together with `realized`.
-   */
-  currency?: string;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema

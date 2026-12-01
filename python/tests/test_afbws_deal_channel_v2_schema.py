@@ -591,7 +591,6 @@ def test_deal_v2_event_data(registry):
         ("position", "opened", {"symbol": "SBER@MISX", "quantity": 1, "average_price": "10"}),
         ("position", "changed", {"symbol": "SBER", "quantity": -2, "average_price": None, "at": at}),
         ("position", "closed", {"symbol": "SBER", "quantity": 0}),
-        ("position", "closed", {"symbol": "SBER", "quantity": 0, "realized": "-12.5", "currency": "RUB"}),
         ("condition", "triggered", {"condition_id": "c1", "phase": "entry"}),
         ("condition", "triggered", {"condition_id": "c1", "price": "10", "phase": "take_profit", "at": at}),
     ]
@@ -635,7 +634,6 @@ def test_deal_v2_event_data(registry):
         ("order", "filled", {**order, "price": 10}),
         ("order", "filled", {**order, "amount": 10}),  # decimal strings only
         ("order", "filled", {**order, "fee": 0.1}),
-        ("position", "closed", {"symbol": "S", "quantity": 0, "realized": 5}),
         ("order", "filled", {k: x for k, x in order.items() if k != "order_id"}),
         ("order", "unknown", order),
         ("position", "opened", {"quantity": 1}),
