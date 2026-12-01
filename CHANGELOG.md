@@ -10,6 +10,7 @@
 
 ### Added
 - deal: eventItem исполнения (order.filled / order.partially_filled) получает необязательные amount, fee, currency (деньги и комиссия исполнения в базовой валюте счёта); account.journal: источники журнала (события сделок, исполнения, деньги и сверки), строка op описывает и исполнение без сделки (accountOp buy/sell), упоминание bond убрано (этап 3c.0)
+- deal: order.rejected — своя схема данных orderRejectedData (order_id/side/role необязательны для отказа до выдачи id; condition_id, code, message), order.cancelled — необязательный reason (этап 3c.3)
 
 ### Changed
 

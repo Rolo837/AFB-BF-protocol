@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: e13bf858d301ddb8aac255d278af9d83260e6eced008bfee8fb50061c59ae978
+ * source-hash: f687dbb1052d9417b3cc9422d67054d06f944d5648a772cf3e9da49a9108c13e
  */
 
 /**
@@ -3964,6 +3964,10 @@ export interface DealV2OrderData {
    * Executions only. Base currency of the account (ISO code) in which `amount` and `fee` are expressed. Present together with `amount` / `fee`.
    */
   currency?: string;
+  /**
+   * order.cancelled only. Why the order was cancelled (free text or a code from the source), when known. Absent on other order events and on events of older AFB.
+   */
+  reason?: string;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -3999,7 +4003,44 @@ export interface DealV2EventOrderRejected {
   category: 'order';
   event: 'rejected';
   logged_at: string;
-  data: DealV2OrderData;
+  data: AfbwsDealChannelV2_OrderRejectedData;
+}
+/**
+ * A rejection may come before the order got an id (e.g. a virtual account posting refused for insufficient funds): then `order_id`, `side`, `role`, `quantity` are absent and `condition_id` names the leg. `order_id` keeps the form of the other order events (for a broker account, BF's client_order_id).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsDealChannelV2_OrderRejectedData".
+ */
+export interface AfbwsDealChannelV2_OrderRejectedData {
+  /**
+   * Order id, when the order had one.
+   */
+  order_id?: string;
+  side?: DealV2OrderSide;
+  role?: DealV2OrderRole;
+  quantity?: number;
+  /**
+   * Limit/stop price of the rejected order, decimal string, when known.
+   */
+  price?: string | null;
+  status: DealV2OrderEventStatus;
+  /**
+   * ISO-8601 time of the rejection.
+   */
+  at?: string;
+  leg_index?: number;
+  /**
+   * The leg (condition id of the deal) the rejected order belonged to, when known.
+   */
+  condition_id?: string;
+  /**
+   * Rejection code from the source (broker code, or AFB virtual posting code such as insufficient_funds / short_not_allowed / no_fx), when known.
+   */
+  code?: string;
+  /**
+   * Human-readable rejection text from the source, when known.
+   */
+  message?: string;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema

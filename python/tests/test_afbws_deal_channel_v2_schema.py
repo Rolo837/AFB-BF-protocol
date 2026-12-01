@@ -588,6 +588,9 @@ def test_deal_v2_event_data(registry):
         ("order", "filled", {**order, "amount": "0", "fee": "0", "currency": "RUB"}),  # futures execution
         ("order", "cancelled", {**order, "status": "expired", "role": "external_close"}),
         ("order", "rejected", {"order_id": "o1", "side": "sell", "role": "stop_loss", "status": "rejected"}),
+        ("order", "rejected", {"status": "rejected", "condition_id": "entry_1", "code": "insufficient_funds",
+                               "message": "not enough cash"}),  # virtual rejection before an order id
+        ("order", "cancelled", {**order, "status": "cancelled", "reason": "expired"}),
         ("position", "opened", {"symbol": "SBER@MISX", "quantity": 1, "average_price": "10"}),
         ("position", "changed", {"symbol": "SBER", "quantity": -2, "average_price": None, "at": at}),
         ("position", "closed", {"symbol": "SBER", "quantity": 0}),
@@ -636,6 +639,7 @@ def test_deal_v2_event_data(registry):
         ("order", "filled", {**order, "fee": 0.1}),
         ("order", "filled", {k: x for k, x in order.items() if k != "order_id"}),
         ("order", "unknown", order),
+        ("order", "rejected", {"status": "rejected", "code": 1}),  # code is a string
         ("position", "opened", {"quantity": 1}),
         ("position", "opened", {"symbol": "S", "quantity": 1, "instrument": {"ticker": "S"}}),
         ("position", "closed", {"symbol": "S", "quantity": 0, "broker_ref": {"symbol": "S"}}),
