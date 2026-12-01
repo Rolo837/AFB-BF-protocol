@@ -17,7 +17,10 @@
         "status": "partially_filled",
         "filled_quantity": 4,
         "leg_index": 0,
-        "at": "2026-10-21T11:42:07.331+03:00"
+        "at": "2026-10-21T11:42:07.331+03:00",
+        "amount": "1319.34",
+        "fee": "0.66",
+        "currency": "RUB"
       }
     }
   ]

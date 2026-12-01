@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 42908a8dc2b216941033d4f26ba3fb13fa3ac635c397883e43381c8ad5e93e37
+# source-hash: 4de618acdc2dd819dc8d3ff295f7e119fcafd07096a09247a4f13f520fc8ddd7
 
 from __future__ import annotations
 
@@ -4472,6 +4472,10 @@ class DealV2OrderCreatedData(TypedDict):
 
 
 class DealV2OrderData(TypedDict):
+    """
+    An order changed its status. For an execution (order.filled / order.partially_filled) AFB builds the item from its execution row (trade), not from the deal event journal: `price` (the execution price) and `filled_quantity` (the order's total executed quantity up to and including this execution) are taken from that row, `quantity` is the order's quantity, and `amount` / `fee` / `currency` are added. `order_id` keeps the earlier form (for a broker account, BF's client_order_id).
+    """
+
     order_id: str
     side: DealV2OrderSide
     role: DealV2OrderRole
@@ -4481,6 +4485,9 @@ class DealV2OrderData(TypedDict):
     at: NotRequired[str]
     filled_quantity: NotRequired[int]
     leg_index: NotRequired[int]
+    amount: NotRequired[str]
+    fee: NotRequired[str]
+    currency: NotRequired[str]
 
 
 DealV2OrderEventStatus: TypeAlias = Literal[
@@ -4565,6 +4572,8 @@ class DealV2PositionData(TypedDict):
     quantity: int
     average_price: NotRequired[str | None]
     at: NotRequired[str]
+    realized: NotRequired[str]
+    currency: NotRequired[str]
 
 
 class DealV2PositionsSyncedData(TypedDict):

@@ -9,6 +9,7 @@
 ## Unreleased
 
 ### Added
+- deal: eventItem исполнения (order.filled / order.partially_filled) получает необязательные amount, fee, currency (деньги и комиссия исполнения в базовой валюте счёта); position.closed — необязательные realized, currency; account.journal: источники журнала (события сделок, исполнения, деньги и сверки), строка op описывает и исполнение без сделки (accountOp buy/sell), упоминание bond убрано (этап 3c.0)
 
 ### Changed
 

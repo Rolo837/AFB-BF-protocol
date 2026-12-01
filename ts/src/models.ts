@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 42908a8dc2b216941033d4f26ba3fb13fa3ac635c397883e43381c8ad5e93e37
+ * source-hash: 4de618acdc2dd819dc8d3ff295f7e119fcafd07096a09247a4f13f520fc8ddd7
  */
 
 /**
@@ -323,7 +323,7 @@ export type AfbwsAccountChannelV2_Ledger = {
   next?: string | null;
 };
 /**
- * Composition of the journal: (a) deal events of `virtual` and `broker` accounts from the deal journal, all of them in order, as written (order created / partially filled / filled, position opened / changed / closed, deal status, ...), except `deal.orders_synced` and `deal.positions_synced`; (b) account events not tied to a deal: `virtual` — cash movements (`deposit` / `withdraw` / `futures_result`) and reconciliations; `bond` — the account operations (no deals). Deal executions are not separate journal rows. Request: `from`, `to` — market dates YYYY-MM-DD, inclusive, `from <= to` (the order is checked by the server: `validation_error` otherwise); `request_id` is required. Response (same `request_id`): `from`, `to`, `items[]` — journalItem, newest first (new -> old). Push (the same message WITHOUT `request_id`, `from`, `to`): `items[]` — just written account events of the owner NOT tied to a deal (`type: op`); deal events are not pushed here — they come as `afbws.deal.event.v2`.
+ * Composition of the journal: every fact once, from three sources: (a) deal process events of `virtual` and `broker` accounts (condition triggered, order created / cancelled / rejected, position opened / changed / closed, deal report, deal status), except `deal.orders_synced` and `deal.positions_synced`; (b) executions: every execution row of the account (a trade) — the executions of deals (a `type: deal` row with an order.filled / order.partially_filled eventItem assembled by AFB from the execution row, not from the deal event journal) and executions without a deal (expiration, redemption, manual; a `type: op` row, an accountOp with `kind: buy | sell` and `source`); (c) money and reconciliations of `virtual` accounts: cash movements (`deposit` / `withdraw` / `futures_result`) and reconciliations. Request: `from`, `to` — market dates YYYY-MM-DD, inclusive, `from <= to` (the order is checked by the server: `validation_error` otherwise); `request_id` is required. Response (same `request_id`): `from`, `to`, `items[]` — journalItem, newest first (new -> old). Push (the same message WITHOUT `request_id`, `from`, `to`): `items[]` — just written account events of the owner NOT tied to a deal (`type: op`); deal events are not pushed here — they come as `afbws.deal.event.v2`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsAccountChannelV2_Journal".
@@ -3544,7 +3544,7 @@ export interface AfbwsAccountChannelV2_AccountOp {
    */
   ts: string;
   /**
-   * Operation kind. `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it.
+   * Operation kind. `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it. In the journal (`afbws.account.journal.v2`) `buy` / `sell` also describes an execution WITHOUT a deal of any account (`source`: `expiration`, `redemption`, `manual`, `migration`): `instrument_key`, `quantity`, `price` and `amount` (signed, base currency) come from the execution row.
    */
   kind:
     'deposit' | 'withdraw' | 'buy' | 'sell' | 'coupon' | 'amortization' | 'redemption' | 'reconcile' | 'futures_result';
@@ -3928,6 +3928,8 @@ export interface DealV2EventOrderFilled {
   data: DealV2OrderData;
 }
 /**
+ * An order changed its status. For an execution (order.filled / order.partially_filled) AFB builds the item from its execution row (trade), not from the deal event journal: `price` (the execution price) and `filled_quantity` (the order's total executed quantity up to and including this execution) are taken from that row, `quantity` is the order's quantity, and `amount` / `fee` / `currency` are added. `order_id` keeps the earlier form (for a broker account, BF's client_order_id).
+ *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "DealV2OrderData".
  */
@@ -3950,6 +3952,18 @@ export interface DealV2OrderData {
   at?: string;
   filled_quantity?: number;
   leg_index?: number;
+  /**
+   * Executions only (order.filled / order.partially_filled). Cash movement of this execution in the account BASE currency (`currency`), signed decimal string, the fee INCLUDED (a buy: −(cost + fee), a sell: proceeds − fee); for a futures execution it is −fee (the result moves through variation margin). Absent on other order events and on events of older AFB.
+   */
+  amount?: string;
+  /**
+   * Executions only. Commission of this execution in the account base currency (`currency`), non-negative decimal string. Absent on other order events and on events of older AFB.
+   */
+  fee?: string;
+  /**
+   * Executions only. Base currency of the account (ISO code) in which `amount` and `fee` are expressed. Present together with `amount` / `fee`.
+   */
+  currency?: string;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -4020,6 +4034,14 @@ export interface DealV2PositionData {
    * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
    */
   at?: string;
+  /**
+   * position.closed only. Realized P&L of the deal in the account base currency (`currency`), signed decimal string (profit positive), as calculated by AFB from the deal's executions — the same for a virtual and a broker account. Absent on other position events and on events of older AFB.
+   */
+  realized?: string;
+  /**
+   * position.closed only. Base currency of the account (ISO code) in which `realized` is expressed. Present together with `realized`.
+   */
+  currency?: string;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema

@@ -306,6 +306,9 @@ def test_account_v2_journal(registry):
     v.validate(_m("journal", request_id="r", **{"from": "2026-11-01", "to": "2026-11-07"}))
     v.validate(_m("journal", request_id="r", items=[_JOP, _JDEAL], **{"from": "2026-11-01", "to": "2026-11-07"}))
     v.validate(_m("journal", items=[_JOP]))  # push: op rows only
+    sell = {**_JOP, "op": {"ts": "2026-11-07T09:30:00Z", "kind": "sell", "amount": "100", "instrument_key": "MISX:TQOB:X",
+                           "quantity": 1, "price": "100", "source": "expiration"}}
+    v.validate(_m("journal", items=[sell]))  # execution without a deal
     _invalid(v, _m("journal", items=[_JDEAL]))  # deal events are not pushed here
     _invalid(v, _m("journal", items=[_JOP], **{"from": "2026-11-01", "to": "2026-11-07"}))
     _invalid(v, _m("journal", request_id="r", **{"from": "2026-11-01"}))

@@ -25,7 +25,10 @@
           "status": "filled",
           "filled_quantity": 10,
           "leg_index": 0,
-          "at": "2026-11-07T11:42:07.331+03:00"
+          "at": "2026-11-07T11:42:07.331+03:00",
+          "amount": "3300.00",
+          "fee": "1.65",
+          "currency": "RUB"
         }
       }
     },
@@ -39,6 +42,21 @@
         "kind": "deposit",
         "amount": "200000.00",
         "source": "manual"
+      }
+    },
+    {
+      "type": "op",
+      "ts": "2026-11-06T15:50:00.000Z",
+      "account_id": "account-6f2a-41c8-9b0e",
+      "bf_id": "virtual",
+      "op": {
+        "ts": "2026-11-06T15:50:00.000Z",
+        "kind": "sell",
+        "amount": "10000.00",
+        "instrument_key": "MISX:TQOB:SU26238RMFS4",
+        "quantity": 10,
+        "price": "100",
+        "source": "redemption"
       }
     }
   ]
