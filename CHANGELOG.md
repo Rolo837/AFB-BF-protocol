@@ -9,6 +9,7 @@
 ## Unreleased
 
 ### Added
+- account.journal: строка type: deal несёт необязательный instrument_key сделки (название инструмента без записи сделки); position.closed — необязательный close_reason (этап 3c.4)
 
 ### Changed
 

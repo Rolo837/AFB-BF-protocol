@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: f687dbb1052d9417b3cc9422d67054d06f944d5648a772cf3e9da49a9108c13e
+ * source-hash: fe003d0a5ca52176c190ebad87b731a8a3089604c37b6d0ffee73699d8ffa728
  */
 
 /**
@@ -378,6 +378,10 @@ export type AfbwsAccountChannelV2_JournalItem =
        * Connector id (broker `bf_id`) or the type of an AFB-side account: `virtual`, `bond`. Open string: new account types need no schema change.
        */
       bf_id: string;
+      /**
+       * Instrument of the deal (the deal's `instrument_key`), so the client can show the instrument name without the deal record (e.g. a hidden or not loaded deal). Not for display as is. Absent on rows of older AFB.
+       */
+      instrument_key?: string;
       event: DealV2EventItem;
     };
 /**
@@ -4075,6 +4079,10 @@ export interface DealV2PositionData {
    * ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself.
    */
   at?: string;
+  /**
+   * position.closed only. Why the position was closed (the deal's close reason, e.g. take_profit / stop_loss / manual / external_close), when known. Absent on other position events and on events of older AFB.
+   */
+  close_reason?: string;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema

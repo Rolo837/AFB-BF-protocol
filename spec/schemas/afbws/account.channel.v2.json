@@ -1119,6 +1119,7 @@
             "ts": { "type": "string", "description": "ISO 8601 UTC time of the event with milliseconds, same format as `ts` of accountOp." },
             "account_id": { "$ref": "#/$defs/accountId" },
             "bf_id": { "$ref": "#/$defs/bfId", "description": "Account type or connector: `virtual` or a connector id." },
+            "instrument_key": { "type": "string", "minLength": 1, "description": "Instrument of the deal (the deal's `instrument_key`), so the client can show the instrument name without the deal record (e.g. a hidden or not loaded deal). Not for display as is. Absent on rows of older AFB." },
             "event": { "$ref": "deal.channel.v2.json#/$defs/eventItem" }
           }
         }

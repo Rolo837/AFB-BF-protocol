@@ -10,6 +10,7 @@
       "ts": "2026-11-07T08:42:07.331Z",
       "account_id": "account-6f2a-41c8-9b0e",
       "bf_id": "virtual",
+      "instrument_key": "SBER@MISX",
       "event": {
         "deal_id": "deal-71a4-4d3e-8f56",
         "bf_id": "virtual",

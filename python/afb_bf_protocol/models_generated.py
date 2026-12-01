@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: f687dbb1052d9417b3cc9422d67054d06f944d5648a772cf3e9da49a9108c13e
+# source-hash: fe003d0a5ca52176c190ebad87b731a8a3089604c37b6d0ffee73699d8ffa728
 
 from __future__ import annotations
 
@@ -687,6 +687,7 @@ class AfbwsAccountChannelV2JournalItemDeal(TypedDict):
     ts: str
     account_id: AccountV2AccountId
     bf_id: AccountV2BfId
+    instrument_key: NotRequired[str]
     event: DealV2EventItem
 
 
@@ -4591,6 +4592,7 @@ class DealV2PositionData(TypedDict):
     quantity: int
     average_price: NotRequired[str | None]
     at: NotRequired[str]
+    close_reason: NotRequired[str]
 
 
 class DealV2PositionsSyncedData(TypedDict):

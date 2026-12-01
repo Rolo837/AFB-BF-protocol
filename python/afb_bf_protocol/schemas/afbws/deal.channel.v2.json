@@ -1046,6 +1046,10 @@
         "at": {
           "type": "string",
           "description": "ISO-8601 BF event-occurrence time (BF `at`). Absent on events produced by AFB itself."
+        },
+        "close_reason": {
+          "type": "string",
+          "description": "position.closed only. Why the position was closed (the deal's close reason, e.g. take_profit / stop_loss / manual / external_close), when known. Absent on other position events and on events of older AFB."
         }
       }
     },
