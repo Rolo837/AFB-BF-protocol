@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: fe003d0a5ca52176c190ebad87b731a8a3089604c37b6d0ffee73699d8ffa728
+# source-hash: 7d4a9dbb111be3eef7d0d5719849a283b8fa82afa0eaf6831522168b9feae92b
 
 from __future__ import annotations
 
@@ -4993,7 +4993,7 @@ class Fill(TypedDict):
 
 class GpV2(TypedDict):
     """
-    The AFB graphic-primitive entity (the only one; afb.gp.v1 was removed). Notable points: (1) the instrument is identified by the full composite `instrument_key` (afbws/common.v1.json#/$defs/instrumentKey) instead of the short `ticker`; (2) new kinds `trendline` and `fibonacci` — both two-anchor primitives; their rendering is not specified yet; (3) the primitive's own parameters (`start`, `stop`, `text`) live in the `settings` dictionary, not at the root, so a kind can gain parameters without touching the envelope. ROOT = identity and server-side ownership: `schema`, `id`, `instrument_key`, `kind`, `tradeplan_id` (all other parameters go to `settings`). `settings` is REQUIRED and strictly typed by `kind` (enforced by the `allOf` below, each branch is additionalProperties:false): line/line_enter/line_sl/line_tp → `primitiveSettingsLine` {start}; note → `primitiveSettingsNote` {start, text? (≤160)}; zone/ruler/trendline/fibonacci → `primitiveSettingsTwoPoint` {start, stop}. The former v1 (`afb.gp.v1`, flat start/stop/text) has been removed. Promotes the parked settings.primitives[secid][] draft (draft/primitive.v1.json) into a strict canonical entity. Whether a primitive is REFERENCED BY a tradeplan's condition is still derived fresh from the tradeplans themselves on every read, never persisted here. OWNERSHIP is different and is persisted — see `tradeplan_id`.
+    The AFB graphic-primitive entity (the only one; afb.gp.v1 was removed). Notable points: (1) the instrument is identified by the full composite `instrument_key` (afbws/common.v1.json#/$defs/instrumentKey) instead of the short `ticker`; (2) new kinds `trendline` and `fibonacci` — both two-anchor primitives; `trendline` is a sloped level: a straight line through start and stop, extended to the right beyond stop; undefined to the left of start; (3) the primitive's own parameters (`start`, `stop`, `text`) live in the `settings` dictionary, not at the root, so a kind can gain parameters without touching the envelope. ROOT = identity and server-side ownership: `schema`, `id`, `instrument_key`, `kind`, `tradeplan_id` (all other parameters go to `settings`). `settings` is REQUIRED and strictly typed by `kind` (enforced by the `allOf` below, each branch is additionalProperties:false): line/line_enter/line_sl/line_tp → `primitiveSettingsLine` {start}; note → `primitiveSettingsNote` {start, text? (≤160)}; rectangle → `primitiveSettingsRect` {start, stop, text? (≤160)}; arrow_up/arrow_down → `primitiveSettingsLine` {start}; zone/ruler/trendline/fibonacci → `primitiveSettingsTwoPoint` {start, stop}. The former v1 (`afb.gp.v1`, flat start/stop/text) has been removed. Promotes the parked settings.primitives[secid][] draft (draft/primitive.v1.json) into a strict canonical entity. Whether a primitive is REFERENCED BY a tradeplan's condition is still derived fresh from the tradeplans themselves on every read, never persisted here. OWNERSHIP is different and is persisted — see `tradeplan_id`. `rectangle` is drawn strictly between its two corners (unlike zone, which extends to the right edge); `arrow_up`/`arrow_down` are single-point arrows with the tip at the price.
     """
 
     schema: Literal["afb.gp.v2"]
@@ -5009,10 +5009,14 @@ class GpV2(TypedDict):
         "ruler",
         "trendline",
         "fibonacci",
+        "arrow_up",
+        "arrow_down",
+        "rectangle",
     ]
     settings: (
         GpV2PrimitiveSettingsLine
         | GpV2PrimitiveSettingsNote
+        | GpV2PrimitiveSettingsRect
         | GpV2PrimitiveSettingsTwoPoint
     )
     tradeplan_id: NotRequired[TradeplanId]
@@ -5218,7 +5222,7 @@ class GpV2PresetItem(TypedDict):
 
 class GpV2PrimitiveSettingsLine(TypedDict):
     """
-    line, line_enter, line_sl, line_tp.
+    line, line_enter, line_sl, line_tp, arrow_up, arrow_down.
     """
 
     start: GpV2Point
@@ -5230,6 +5234,16 @@ class GpV2PrimitiveSettingsNote(TypedDict):
     """
 
     start: GpV2Point
+    text: NotRequired[str]
+
+
+class GpV2PrimitiveSettingsRect(TypedDict):
+    """
+    rectangle: box strictly between the two corner points, optional text inside (<=160).
+    """
+
+    start: GpV2Point
+    stop: GpV2Point
     text: NotRequired[str]
 
 
@@ -5256,6 +5270,9 @@ class GpV2PrimitiveStyles(TypedDict):
     ruler: NotRequired[GpV2LineObjectStyle]
     trendline: NotRequired[GpV2LineObjectStyle]
     fibonacci: NotRequired[GpV2LineObjectStyle]
+    arrow_up: NotRequired[GpV2LineObjectStyle]
+    arrow_down: NotRequired[GpV2LineObjectStyle]
+    rectangle: NotRequired[GpV2LineObjectStyle]
 
 
 class GpV2Rejection(TypedDict):

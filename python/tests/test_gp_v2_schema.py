@@ -16,7 +16,7 @@ _KEY = "MISX:TQBR:SBER"
 def _item(kind="line", **settings):
     """Valid item for `kind`; `settings` overrides the default settings dict."""
     default = {"start": dict(_POINT)}
-    if kind in ("zone", "ruler", "trendline", "fibonacci"):
+    if kind in ("zone", "ruler", "trendline", "fibonacci", "rectangle"):
         default["stop"] = dict(_POINT)
     return {
         "schema": "afb.gp.v2", "id": "gp-1", "instrument_key": _KEY, "kind": kind,
@@ -30,12 +30,12 @@ def _validator(registry, fragment=""):
     return Draft202012Validator({"$ref": GP_V2_ID + fragment}, registry=registry)
 
 
-@pytest.mark.parametrize("kind", ["line", "line_enter", "line_sl", "line_tp", "note"])
+@pytest.mark.parametrize("kind", ["line", "line_enter", "line_sl", "line_tp", "note", "arrow_up", "arrow_down"])
 def test_single_anchor_kinds_valid(kind, registry):
     _validator(registry).validate(_item(kind))
 
 
-@pytest.mark.parametrize("kind", ["zone", "ruler", "trendline", "fibonacci"])
+@pytest.mark.parametrize("kind", ["zone", "ruler", "trendline", "fibonacci", "rectangle"])
 def test_two_anchor_kinds_require_stop(kind, registry):
     from jsonschema import ValidationError
 
@@ -44,8 +44,8 @@ def test_two_anchor_kinds_require_stop(kind, registry):
         _validator(registry).validate(_item(kind, start=dict(_POINT)))
 
 
-@pytest.mark.parametrize("kind", ["trendline", "fibonacci", "zone", "ruler", "line", "line_sl"])
-def test_only_note_accepts_text(kind, registry):
+@pytest.mark.parametrize("kind", ["trendline", "fibonacci", "zone", "ruler", "line", "line_sl", "arrow_up", "arrow_down"])
+def test_only_note_and_rectangle_accept_text(kind, registry):
     from jsonschema import ValidationError
 
     settings = {"start": dict(_POINT), "text": "x"}
@@ -53,6 +53,29 @@ def test_only_note_accepts_text(kind, registry):
         settings["stop"] = dict(_POINT)
     with pytest.raises(ValidationError):
         _validator(registry).validate(_item(kind, **settings))
+
+
+def test_rectangle_text_optional_and_bounded(registry):
+    from jsonschema import ValidationError
+
+    base = {"start": dict(_POINT), "stop": dict(_POINT)}
+    _validator(registry).validate(_item("rectangle", **base, text="hello"))
+    with pytest.raises(ValidationError):
+        _validator(registry).validate(_item("rectangle", **base, text="x" * 161))
+
+
+@pytest.mark.parametrize("kind", ["arrow_up", "arrow_down"])
+def test_arrow_rejects_stop(kind, registry):
+    from jsonschema import ValidationError
+
+    with pytest.raises(ValidationError):
+        _validator(registry).validate(_item(kind, start=dict(_POINT), stop=dict(_POINT)))
+
+
+def test_new_kinds_have_style_keys(registry):
+    for kind in ("arrow_up", "arrow_down", "rectangle"):
+        style = {kind: {"color": "#112233ff", "lineWidth": 2, "lineStyle": 0}}
+        _validator(registry, "#/$defs/primitiveStyles").validate(style)
 
 
 def test_note_text_optional_and_bounded(registry):
