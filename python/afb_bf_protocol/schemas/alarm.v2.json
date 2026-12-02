@@ -59,6 +59,22 @@
     }
   },
   "$defs": {
+    "alarmPrimitiveRef": {
+      "type": "object",
+      "required": ["primitive_id"],
+      "additionalProperties": false,
+      "description": "Right side of an alarm PRICE condition referencing a chart primitive (kinds line_enter, line_sl, line_tp, zone, trendline, plus plain line). AFB resolves it live on every tick: line* -> start.price; zone -> the border chosen by `edge`; trendline -> level_at(now) in trading time (condition_semantics.level_at). `edge` is REQUIRED when the referenced primitive is a zone (an alarm has no leg role to derive it from) and meaningless otherwise; the schema cannot see the primitive's kind, so AFB validates this. Deleting a primitive deletes the alarms that reference it (cascade, done by AFB on gp.delete).",
+      "properties": {
+        "primitive_id": {"type": "string", "minLength": 1},
+        "edge": {"enum": ["upper", "lower"]}
+      }
+    },
+    "alarmPriceRight": {
+      "oneOf": [
+        {"$ref": "condition.v1.json#/$defs/rightConst"},
+        {"$ref": "#/$defs/alarmPrimitiveRef"}
+      ]
+    },
     "alarmIndicatorExpr": {
       "type": "object",
       "required": [
@@ -108,7 +124,7 @@
               "$ref": "condition.v1.json#/$defs/priceExpr"
             },
             "right": {
-              "$ref": "condition.v1.json#/$defs/rightConst"
+              "$ref": "#/$defs/alarmPriceRight"
             },
             "op": {
               "const": "touch"
@@ -126,7 +142,7 @@
               "$ref": "condition.v1.json#/$defs/priceExpr"
             },
             "right": {
-              "$ref": "condition.v1.json#/$defs/rightConst"
+              "$ref": "#/$defs/alarmPriceRight"
             },
             "op": {
               "enum": [
@@ -155,7 +171,7 @@
               "$ref": "condition.v1.json#/$defs/priceExpr"
             },
             "right": {
-              "$ref": "condition.v1.json#/$defs/rightConst"
+              "$ref": "#/$defs/alarmPriceRight"
             },
             "op": {
               "$ref": "condition.v1.json#/$defs/priceLevelOp"

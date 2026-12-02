@@ -122,3 +122,23 @@ def test_valid_condition_nodes(node, registry):
 )
 def test_invalid_condition_nodes(node, registry):
     assert not _validates(registry, node)
+
+
+TREND = {"trend": {"start": {"time": 1000, "price": 100}, "stop": {"time": 2000, "price": 110.5}}}
+
+
+@pytest.mark.parametrize(
+    "node, ok",
+    [
+        ({"left": PRICE, "right": TREND, "op": "above"}, True),
+        ({"left": PRICE, "right": TREND, "op": "below", "duration": 30}, True),
+        ({"left": PRICE, "right": TREND, "op": "breakout", "timeframe": "5min"}, True),
+        ({"left": PRICE, "right": TREND, "op": "crossing", "timeframe": "1h"}, True),
+        ({"left": PRICE, "right": TREND, "op": "touch"}, False),  # LIMIT order: const only
+        ({"left": PRICE, "right": TREND}, False),  # touch by omission
+        ({"left": INDICATOR_WMA, "right": TREND, "op": "above"}, False),
+        ({"left": PRICE, "right": {"trend": {"start": {"time": 1, "price": 1}}}, "op": "above"}, False),
+    ],
+)
+def test_right_trend(registry, node, ok):
+    assert _validates(registry, node) is ok

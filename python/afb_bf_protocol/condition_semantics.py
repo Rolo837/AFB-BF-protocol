@@ -38,7 +38,7 @@ boundary (this module's and hence the wire's semantics) is non-strict on the
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Optional, Union
+from typing import Mapping, Optional, Sequence, Union
 
 __all__ = [
     "TIMEFRAMES",
@@ -53,6 +53,8 @@ __all__ = [
     "evaluate_scalar_op",
     "evaluate_candle_op",
     "evaluate_immediate",
+    "trading_seconds_between",
+    "level_at",
 ]
 
 Number = Union[str, int, float, Decimal]
@@ -223,3 +225,52 @@ def evaluate_immediate(cur: Optional[Number]) -> bool:
     sentinel this shape replaces."""
     cur_d = _dec(cur)
     return cur_d is not None and cur_d > 0
+
+
+def trading_seconds_between(
+    a: int, b: int, sessions: Sequence[tuple[int, int]]
+) -> int:
+    """Trading seconds between ``a`` and ``b``: the total overlap of the
+    half-open window ``[a, b)`` with the trading intervals ``sessions``
+    (each ``(start, end)`` in unix seconds, half-open, sorted or not; the
+    caller supplies only trading phases of the instrument's section — auctions
+    are not trading). Intervals are assumed non-overlapping. ``a > b`` returns
+    the negated value of ``trading_seconds_between(b, a, sessions)``."""
+    if a > b:
+        return -trading_seconds_between(b, a, sessions)
+    total = 0
+    for s_start, s_end in sessions:
+        lo = max(a, s_start)
+        hi = min(b, s_end)
+        if hi > lo:
+            total += hi - lo
+    return total
+
+
+def level_at(
+    right: Mapping,
+    t: int,
+    sessions: Optional[Sequence[tuple[int, int]]],
+) -> Optional[Decimal]:
+    """Price level of a condition's right side at moment ``t`` (unix seconds).
+
+    ``{"const": x}`` -> ``Decimal(x)``. ``{"trend": {"start", "stop"}}`` ->
+    ``start.price + (stop.price - start.price) * TT(start.time, t) /
+    TT(start.time, stop.time)`` with ``TT = trading_seconds_between`` (see
+    ``condition.v1.json#/$defs/rightTrend``). Returns ``None`` (condition
+    false) when ``t < start.time``, when ``TT(start, stop) == 0`` or when
+    ``sessions`` is ``None`` (no calendar for the section)."""
+    if "const" in right:
+        return _dec(right["const"])
+    trend = right.get("trend")
+    if trend is None or sessions is None:
+        return None
+    start, stop = trend["start"], trend["stop"]
+    t0, t1 = int(start["time"]), int(stop["time"])
+    if t < t0:
+        return None
+    denom = trading_seconds_between(t0, t1, sessions)
+    if denom == 0:
+        return None
+    p0, p1 = _dec(start["price"]), _dec(stop["price"])
+    return p0 + (p1 - p0) * Decimal(trading_seconds_between(t0, t, sessions)) / Decimal(denom)

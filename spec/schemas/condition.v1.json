@@ -27,6 +27,23 @@
       "required": ["const"],
       "properties": {"const": {"$ref": "common.v1.json#/$defs/decimalString"}}
     },
+    "rightTrend": {
+      "type": "object",
+      "required": ["trend"],
+      "additionalProperties": false,
+      "description": "Right side of a PRICE condition: a trend-line level, valid only with price above/below (+duration) and breakout/breakdown/crossing; NOT valid with touch in deals/tradeplans (touch executes as a LIMIT order at a fixed price) — the touch branch below accepts only rightConst. The level at moment t is L(t) = start.price + (stop.price - start.price) * TT(start.time, t) / TT(start.time, stop.time), where TT(a, b) is the number of TRADING seconds between a and b according to the MOEX calendar of the instrument's section (condition_semantics.trading_seconds_between): only trading phases count (auctions/booking are not trading), nights/weekends/clearings do not; the future is taken from the calendar projection. For t beyond stop.time L(t) extrapolates the same slope. The condition is FALSE when t < start.time, when TT(start.time, stop.time) == 0, or when no calendar is available for the section. Candle operators use L at the candle close time. Reference implementation: condition_semantics.level_at.",
+      "properties": {
+        "trend": {
+          "type": "object",
+          "required": ["start", "stop"],
+          "additionalProperties": false,
+          "properties": {
+            "start": {"$ref": "gp.v2.json#/$defs/point"},
+            "stop": {"$ref": "gp.v2.json#/$defs/point"}
+          }
+        }
+      }
+    },
     "priceExpr": {
       "type": "object",
       "required": ["source"],
@@ -87,7 +104,7 @@
           "required": ["op", "timeframe"],
           "properties": {
             "left": {"$ref": "#/$defs/priceExpr"},
-            "right": {"$ref": "#/$defs/rightConst"},
+            "right": {"oneOf": [{"$ref": "#/$defs/rightConst"}, {"$ref": "#/$defs/rightTrend"}]},
             "op": {"enum": ["breakout", "breakdown", "crossing"]},
             "timeframe": {"$ref": "#/$defs/timeframe"}
           }
@@ -99,7 +116,7 @@
           "not": {"required": ["timeframe"]},
           "properties": {
             "left": {"$ref": "#/$defs/priceExpr"},
-            "right": {"$ref": "#/$defs/rightConst"},
+            "right": {"oneOf": [{"$ref": "#/$defs/rightConst"}, {"$ref": "#/$defs/rightTrend"}]},
             "op": {"$ref": "#/$defs/priceLevelOp"},
             "duration": {"$ref": "#/$defs/duration"}
           }
