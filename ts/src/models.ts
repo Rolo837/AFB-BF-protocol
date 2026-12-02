@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 7d4a9dbb111be3eef7d0d5719849a283b8fa82afa0eaf6831522168b9feae92b
+ * source-hash: e8b666671644ab91c36440693a45e4fcbcd19398ab77f703076b072cbb221d23
  */
 
 /**
@@ -487,18 +487,18 @@ export type AlarmChannelV2Message =
 export type AlarmV2_AlarmConditionNode =
   | {
       left?: ConditionV1_PriceExpr;
-      right?: ConditionV1_RightConst;
+      right?: AlarmV2_AlarmPriceRight;
       op?: 'touch';
     }
   | {
       left?: ConditionV1_PriceExpr;
-      right?: ConditionV1_RightConst;
+      right?: AlarmV2_AlarmPriceRight;
       op: 'breakout' | 'breakdown' | 'crossing';
       timeframe: ConditionV1_Timeframe;
     }
   | {
       left?: ConditionV1_PriceExpr;
-      right?: ConditionV1_RightConst;
+      right?: AlarmV2_AlarmPriceRight;
       op: ConditionV1_PriceLevelOp;
     }
   | {
@@ -511,6 +511,11 @@ export type AlarmV2_AlarmConditionNode =
       right?: ConditionV1_RightConst | ConditionV1_DatasetExpr;
       op: ConditionV1_ScalarOp;
     };
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AlarmV2_AlarmPriceRight".
+ */
+export type AlarmV2_AlarmPriceRight = ConditionV1_RightConst | AlarmV2_AlarmPrimitiveRef;
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "DecimalString".
@@ -1494,13 +1499,13 @@ export type ConditionNode1 =
     }
   | {
       left?: ConditionV1_PriceExpr;
-      right?: ConditionV1_RightConst;
+      right?: ConditionV1_RightConst | ConditionV1_RightTrend;
       op: 'breakout' | 'breakdown' | 'crossing';
       timeframe: ConditionV1_Timeframe;
     }
   | {
       left?: ConditionV1_PriceExpr;
-      right?: ConditionV1_RightConst;
+      right?: ConditionV1_RightConst | ConditionV1_RightTrend;
       op: ConditionV1_PriceLevelOp;
       duration?: ConditionV1_Duration;
     }
@@ -4222,6 +4227,16 @@ export interface ConditionV1_RightConst {
   const: DecimalString;
 }
 /**
+ * Right side of an alarm PRICE condition referencing a chart primitive (kinds line_enter, line_sl, line_tp, zone, trendline, plus plain line). AFB resolves it live on every tick: line* -> start.price; zone -> the border chosen by `edge`; trendline -> level_at(now) in trading time (condition_semantics.level_at). `edge` is REQUIRED when the referenced primitive is a zone (an alarm has no leg role to derive it from) and meaningless otherwise; the schema cannot see the primitive's kind, so AFB validates this. Deleting a primitive deletes the alarms that reference it (cascade, done by AFB on gp.delete).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AlarmV2_AlarmPrimitiveRef".
+ */
+export interface AlarmV2_AlarmPrimitiveRef {
+  primitive_id: string;
+  edge?: 'upper' | 'lower';
+}
+/**
  * Unlike condition.v1.json#/$defs/indicatorExpr, only `source`+`id` are required: AFB resolves `type`/`field`/`params` from the user's saved indicator settings by `id` rather than carrying them inline.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -6769,6 +6784,29 @@ export interface DealInstrument {
   step_price?: DecimalString;
 }
 /**
+ * Right side of a PRICE condition: a trend-line level, valid only with price above/below (+duration) and breakout/breakdown/crossing; NOT valid with touch in deals/tradeplans (touch executes as a LIMIT order at a fixed price) — the touch branch below accepts only rightConst. The level at moment t is L(t) = start.price + (stop.price - start.price) * TT(start.time, t) / TT(start.time, stop.time), where TT(a, b) is the number of TRADING seconds between a and b according to the MOEX calendar of the instrument's section (condition_semantics.trading_seconds_between): only trading phases count (auctions/booking are not trading), nights/weekends/clearings do not; the future is taken from the calendar projection. For t beyond stop.time L(t) extrapolates the same slope. The condition is FALSE when t < start.time, when TT(start.time, stop.time) == 0, or when no calendar is available for the section. Candle operators use L at the candle close time. Reference implementation: condition_semantics.level_at.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "ConditionV1_RightTrend".
+ */
+export interface ConditionV1_RightTrend {
+  trend: {
+    start: GpV2Point;
+    stop: GpV2Point;
+  };
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "GpV2Point".
+ */
+export interface GpV2Point {
+  /**
+   * Unix seconds, as in klines.
+   */
+  time: number;
+  price: number;
+}
+/**
  * AFB resolves alarm indicators by `id`, BF by `type`+`params`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -7387,17 +7425,6 @@ export interface GpV2List {
  */
 export interface GpV2PrimitiveSettingsLine {
   start: GpV2Point;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "GpV2Point".
- */
-export interface GpV2Point {
-  /**
-   * Unix seconds, as in klines.
-   */
-  time: number;
-  price: number;
 }
 /**
  * note.
@@ -9221,11 +9248,17 @@ export interface TradeplanV2Condition {
   right: TradeplanV2_ConditionRight;
 }
 /**
+ * Reference to a chart primitive used as a price level. Allowed primitive kinds: line_enter, line_sl, line_tp, zone, trendline (and plain `line`, only for backward compatibility with already stored plans). AFB resolves it at compile time: line* -> const start.price; zone -> const of the border chosen by `edge`; trendline -> a `rightTrend` with the primitive's points (see condition.v1.json#/$defs/rightTrend; not allowed with op touch). `edge` is meaningful only for zone; when omitted the border is derived from the leg role and plan direction: long - entry/take_profit `upper`, stop_loss `lower`; short - entry/take_profit `lower`, stop_loss `upper`.
+ *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "TradeplanV2_PrimitiveRef".
  */
 export interface TradeplanV2_PrimitiveRef {
   primitive_id: string;
+  /**
+   * Zone border (max / min of start.price and stop.price). Only for zone primitives.
+   */
+  edge?: 'upper' | 'lower';
 }
 /**
  * Request: `items[]` (at least one) of `planInput` — create or update by `item.id`, batched. Response (same `request_id`): `items[]` the applied authoritative `planItem`s (possibly empty), `rejected[]` for plans that were not applied (a stale/conflicting plan carries its current `planItem` in `rejected[].item`), and `amend_results[]` — the per-deal outcome of re-amending the live deals of every applied plan (empty for creates only; each row names its `tradeplan_id`). Distinguished by `amend_results`: present => response, absent => request. A failing plan never fails the batch. There is no push on set.

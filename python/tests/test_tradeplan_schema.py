@@ -249,3 +249,17 @@ def test_v2_leg_id_rejects_empty_string(registry):
     }
     with pytest.raises(ValidationError):
         _validator(TRADEPLAN_V2_ID, registry).validate(v2)
+
+
+def test_primitive_ref_edge(registry):
+    from jsonschema import ValidationError
+
+    def plan(right):
+        p = _v2_plan(instrument_key="MISX:TQBR:SBER")
+        p["entries"][0]["condition"]["right"] = right
+        return p
+
+    v = _validator(TRADEPLAN_V2_ID, registry)
+    v.validate(plan({"primitive_id": "gp-1", "edge": "lower"}))
+    with pytest.raises(ValidationError):
+        v.validate(plan({"primitive_id": "gp-1", "edge": "mid"}))

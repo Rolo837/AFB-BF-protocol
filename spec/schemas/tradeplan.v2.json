@@ -64,7 +64,11 @@
     "primitiveRef": {
       "type": "object",
       "required": ["primitive_id"],
-      "properties": {"primitive_id": {"type": "string", "minLength": 1}},
+      "description": "Reference to a chart primitive used as a price level. Allowed primitive kinds: line_enter, line_sl, line_tp, zone, trendline (and plain `line`, only for backward compatibility with already stored plans). AFB resolves it at compile time: line* -> const start.price; zone -> const of the border chosen by `edge`; trendline -> a `rightTrend` with the primitive's points (see condition.v1.json#/$defs/rightTrend; not allowed with op touch). `edge` is meaningful only for zone; when omitted the border is derived from the leg role and plan direction: long - entry/take_profit `upper`, stop_loss `lower`; short - entry/take_profit `lower`, stop_loss `upper`.",
+      "properties": {
+        "primitive_id": {"type": "string", "minLength": 1},
+        "edge": {"enum": ["upper", "lower"], "description": "Zone border (max / min of start.price and stop.price). Only for zone primitives."}
+      },
       "additionalProperties": false
     },
     "conditionOp": {

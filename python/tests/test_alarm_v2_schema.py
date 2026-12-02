@@ -86,3 +86,24 @@ def test_indicator_condition_does_not_require_type_or_params(registry):
     plan = _load("alarm.indicator_crossing.json")
     assert "type" not in plan["condition"]["left"]
     _validator(registry).validate(plan)  # does not raise
+
+
+@pytest.mark.parametrize(
+    "right, ok",
+    [
+        ({"primitive_id": "gp-1"}, True),
+        ({"primitive_id": "gp-1", "edge": "upper"}, True),
+        ({"primitive_id": "gp-1", "edge": "middle"}, False),
+        ({"primitive_id": ""}, False),
+    ],
+)
+def test_primitive_ref_right(registry, right, ok):
+    from jsonschema import ValidationError
+
+    data = _load("alarm.touch.json")
+    data["condition"]["right"] = right
+    if ok:
+        _validator(registry).validate(data)
+    else:
+        with pytest.raises(ValidationError):
+            _validator(registry).validate(data)

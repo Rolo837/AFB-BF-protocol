@@ -187,3 +187,57 @@ def test_candle_op_missing_data_is_false():
 def test_candle_op_unknown_raises():
     with pytest.raises(ValueError):
         evaluate_candle_op("sideways", open_="99", close="101", level="100")
+
+
+# --- trading-time trend level ---------------------------------------------
+from decimal import Decimal  # noqa: E402
+
+from afb_bf_protocol.condition_semantics import (  # noqa: E402
+    level_at,
+    trading_seconds_between,
+)
+
+_DAY1 = (1000, 1100)   # 100 trading seconds
+_DAY2 = (5000, 5100)   # after a long night gap
+_SESS = [_DAY2, _DAY1]  # unsorted on purpose
+
+
+def _trend(t0, p0, t1, p1):
+    return {"trend": {"start": {"time": t0, "price": p0}, "stop": {"time": t1, "price": p1}}}
+
+
+def test_trading_seconds_between_basic():
+    assert trading_seconds_between(1000, 1100, _SESS) == 100
+    assert trading_seconds_between(1050, 5050, _SESS) == 100  # 50 + 50, gap excluded
+    assert trading_seconds_between(1100, 5000, _SESS) == 0
+    assert trading_seconds_between(5050, 1050, _SESS) == -100
+
+
+def test_level_at_const():
+    assert level_at({"const": "12.5"}, 1, None) == Decimal("12.5")
+
+
+def test_level_at_trend_inside_session():
+    r = _trend(1000, 100, 1100, 110)
+    assert level_at(r, 1050, _SESS) == Decimal("105")
+    assert level_at(r, 1000, _SESS) == Decimal("100")
+
+
+def test_level_at_trend_across_gap_not_counted():
+    r = _trend(1000, 100, 5100, 120)  # TT = 200
+    assert level_at(r, 1100, _SESS) == Decimal("110")
+    assert level_at(r, 3000, _SESS) == Decimal("110")  # inside the gap: flat
+    assert level_at(r, 5050, _SESS) == Decimal("115")
+    assert level_at(r, 5100, _SESS) == Decimal("120")
+
+
+def test_level_at_before_start_none():
+    assert level_at(_trend(1050, 100, 1100, 110), 1000, _SESS) is None
+
+
+def test_level_at_zero_denominator_none():
+    assert level_at(_trend(1100, 100, 5000, 110), 1100, _SESS) is None
+
+
+def test_level_at_no_sessions_none():
+    assert level_at(_trend(1000, 100, 1100, 110), 1050, None) is None

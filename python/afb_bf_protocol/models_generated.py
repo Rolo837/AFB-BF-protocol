@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 7d4a9dbb111be3eef7d0d5719849a283b8fa82afa0eaf6831522168b9feae92b
+# source-hash: e8b666671644ab91c36440693a45e4fcbcd19398ab77f703076b072cbb221d23
 
 from __future__ import annotations
 
@@ -2702,20 +2702,20 @@ class AlarmV2AckResultItem(TypedDict):
 
 class AlarmV2AlarmConditionNode1(TypedDict):
     left: ConditionV1PriceExpr
-    right: ConditionV1RightConst
+    right: AlarmV2AlarmPriceRight
     op: NotRequired[Literal["touch"]]
 
 
 class AlarmV2AlarmConditionNode2(TypedDict):
     left: ConditionV1PriceExpr
-    right: ConditionV1RightConst
+    right: AlarmV2AlarmPriceRight
     op: Literal["breakout", "breakdown", "crossing"]
     timeframe: ConditionV1Timeframe
 
 
 class AlarmV2AlarmConditionNode3(TypedDict):
     left: ConditionV1PriceExpr
-    right: ConditionV1RightConst
+    right: AlarmV2AlarmPriceRight
     op: ConditionV1PriceLevelOp
 
 
@@ -2750,6 +2750,15 @@ class AlarmV2AlarmIndicatorExpr(TypedDict):
     type: NotRequired[Literal["wma", "kama", "psar"]]
     field: NotRequired[str]
     params: NotRequired[dict[str, Any]]
+
+
+class AlarmV2AlarmPrimitiveRef(TypedDict):
+    """
+    Right side of an alarm PRICE condition referencing a chart primitive (kinds line_enter, line_sl, line_tp, zone, trendline, plus plain line). AFB resolves it live on every tick: line* -> start.price; zone -> the border chosen by `edge`; trendline -> level_at(now) in trading time (condition_semantics.level_at). `edge` is REQUIRED when the referenced primitive is a zone (an alarm has no leg role to derive it from) and meaningless otherwise; the schema cannot see the primitive's kind, so AFB validates this. Deleting a primitive deletes the alarms that reference it (cascade, done by AFB on gp.delete).
+    """
+
+    primitive_id: str
+    edge: NotRequired[Literal["upper", "lower"]]
 
 
 class AlarmV2Delete(TypedDict):
@@ -3138,7 +3147,7 @@ class ConditionNode2(TypedDict):
     node_type: NotRequired[Literal["event"]]
     id: NotRequired[str]
     left: ConditionV1PriceExpr
-    right: ConditionV1RightConst
+    right: ConditionV1RightConst | ConditionV1RightTrend
     op: Literal["breakout", "breakdown", "crossing"]
     timeframe: ConditionV1Timeframe
 
@@ -3151,7 +3160,7 @@ class ConditionNode3(TypedDict):
     node_type: NotRequired[Literal["event"]]
     id: NotRequired[str]
     left: ConditionV1PriceExpr
-    right: ConditionV1RightConst
+    right: ConditionV1RightConst | ConditionV1RightTrend
     op: ConditionV1PriceLevelOp
     duration: NotRequired[ConditionV1Duration]
 
@@ -3250,6 +3259,17 @@ ConditionV1PriceLevelOp: TypeAlias = Literal["above", "below"]
 
 class ConditionV1RightConst(TypedDict):
     const: DecimalString
+
+
+AlarmV2AlarmPriceRight: TypeAlias = ConditionV1RightConst | AlarmV2AlarmPrimitiveRef
+
+
+class ConditionV1RightTrend(TypedDict):
+    """
+    Right side of a PRICE condition: a trend-line level, valid only with price above/below (+duration) and breakout/breakdown/crossing; NOT valid with touch in deals/tradeplans (touch executes as a LIMIT order at a fixed price) — the touch branch below accepts only rightConst. The level at moment t is L(t) = start.price + (stop.price - start.price) * TT(start.time, t) / TT(start.time, stop.time), where TT(a, b) is the number of TRADING seconds between a and b according to the MOEX calendar of the instrument's section (condition_semantics.trading_seconds_between): only trading phases count (auctions/booking are not trading), nights/weekends/clearings do not; the future is taken from the calendar projection. For t beyond stop.time L(t) extrapolates the same slope. The condition is FALSE when t < start.time, when TT(start.time, stop.time) == 0, or when no calendar is available for the section. Candle operators use L at the candle close time. Reference implementation: condition_semantics.level_at.
+    """
+
+    trend: Trend
 
 
 ConditionV1ScalarOp: TypeAlias = Literal[
@@ -4001,7 +4021,7 @@ class DealV2ConditionNode2(TypedDict):
     node_type: NotRequired[Literal["event"]]
     id: NotRequired[str]
     left: ConditionV1PriceExpr
-    right: ConditionV1RightConst
+    right: ConditionV1RightConst | ConditionV1RightTrend
     op: Literal["breakout", "breakdown", "crossing"]
     timeframe: ConditionV1Timeframe
 
@@ -4014,7 +4034,7 @@ class DealV2ConditionNode3(TypedDict):
     node_type: NotRequired[Literal["event"]]
     id: NotRequired[str]
     left: ConditionV1PriceExpr
-    right: ConditionV1RightConst
+    right: ConditionV1RightConst | ConditionV1RightTrend
     op: ConditionV1PriceLevelOp
     duration: NotRequired[ConditionV1Duration]
 
@@ -6862,7 +6882,12 @@ class TradeplanV2PlanItem(TypedDict):
 
 
 class TradeplanV2PrimitiveRef(TypedDict):
+    """
+    Reference to a chart primitive used as a price level. Allowed primitive kinds: line_enter, line_sl, line_tp, zone, trendline (and plain `line`, only for backward compatibility with already stored plans). AFB resolves it at compile time: line* -> const start.price; zone -> const of the border chosen by `edge`; trendline -> a `rightTrend` with the primitive's points (see condition.v1.json#/$defs/rightTrend; not allowed with op touch). `edge` is meaningful only for zone; when omitted the border is derived from the leg role and plan direction: long - entry/take_profit `upper`, stop_loss `lower`; short - entry/take_profit `lower`, stop_loss `upper`.
+    """
+
     primitive_id: str
+    edge: NotRequired[Literal["upper", "lower"]]
 
 
 TradeplanV2ConditionRight: TypeAlias = (
@@ -6934,6 +6959,11 @@ class TradeplanV2TpLeg(TypedDict):
 
 
 TradeplanV2TpExitList: TypeAlias = list[TradeplanV2TpLeg]
+
+
+class Trend(TypedDict):
+    start: GpV2Point
+    stop: GpV2Point
 
 
 class Usage(TypedDict):
