@@ -682,13 +682,18 @@ Top-level `period` — общий таймфрейм вычисления ала
     допустим суффикс `@window(N)` — окно N баров периода графика, N в 2..`window_max_bars`
     (например `positions.willco@window(180)`); колонка ответа — `<field>@window(N)`.
 - `afb.gp.v2` добавляет категории `trendline` и `fibonacci`: обе двухточечные
-  (`start` и `stop` обязательны, `text` запрещён). Вид примитивов не специфицирован.
+  (`start` и `stop` обязательны, `text` запрещён). `trendline` — наклонный уровень: прямая
+  через `start` и `stop`, продлевается вправо за `stop`; левее `start` не определён.
+  Также добавлены `arrow_up`/`arrow_down` (одна точка, остриё на цене) и `rectangle`
+  (прямоугольник строго между двумя углами, необязательный `text` ≤160).
 - Параметры самого примитива (`start`, `stop`, `text`) в `afb.gp.v2` лежат не на корне,
   а в словаре `settings` (обязателен). Корень — только идентичность и серверное
   владение: `schema`, `id`, `instrument_key`, `kind`, `tradeplan_id`. `settings` строго
   типизирован по `kind` (каждая ветка `additionalProperties: false`):
   `line`/`line_enter`/`line_sl`/`line_tp` → `{start}` (`$defs/primitiveSettingsLine`),
+  `arrow_up`/`arrow_down` → `{start}` (`primitiveSettingsLine`),
   `note` → `{start, text?}` (`primitiveSettingsNote`, `text` ≤160),
+  `rectangle` → `{start, stop, text?}` (`primitiveSettingsRect`, `text` ≤160),
   `zone`/`ruler`/`trendline`/`fibonacci` → `{start, stop}`
   (`primitiveSettingsTwoPoint`). Новые параметры вида добавляются в `settings`, не
   затрагивая конверт. `set` заменяет `settings` целиком; `tradeplan_id` от клиента

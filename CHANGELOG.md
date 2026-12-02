@@ -9,6 +9,7 @@
 ## Unreleased
 
 ### Added
+- gp.v2: новые виды примитивов arrow_up, arrow_down (стрелки), rectangle (прямоугольник с необязательным текстом, ветка primitiveSettingsRect), ключи стилей для них; уточнено описание trendline (наклонный уровень с продолжением вправо)
 
 ### Changed
 
