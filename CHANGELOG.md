@@ -9,13 +9,17 @@
 ## Unreleased
 
 ### Added
-- Условие: правая часть rightTrend (уровень тренда в торговом времени) для price above/below/breakout/breakdown/crossing; primitiveRef.edge (граница зоны) в tradeplan.v2; alarm.v2 right = const | ссылка на примитив; condition_semantics.trading_seconds_between и level_at
 
 ### Changed
 
 ### Fixed
 
 ### Removed
+
+## v2.12.8 — 2026-12-02
+
+### Added
+- Условие: правая часть rightTrend (уровень тренда в торговом времени) для price above/below/breakout/breakdown/crossing; primitiveRef.edge (граница зоны) в tradeplan.v2; alarm.v2 right = const | ссылка на примитив; condition_semantics.trading_seconds_between и level_at
 
 ## v2.12.7 — 2026-12-02
 
