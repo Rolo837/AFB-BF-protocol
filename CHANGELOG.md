@@ -11,6 +11,7 @@
 ### Added
 
 ### Changed
+- Описания канала account v2: облигационный счёт закрывается системой при удалении портфеля (остаётся в list, только чтение; cash/reconcile → conflict), name закрытого bond, list для bond, облигационные счета владельца в account.journal
 
 ### Fixed
 
