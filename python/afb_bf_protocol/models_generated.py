@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 7e044afecad6c001340a1718b7759acac39d56923da54de81620a6cac8bcdfc3
+# source-hash: 5944689ca3e062992844cbd4afa6cbfdbdb3e0e639397830c324e2704e198339
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ class AccessV1Denied(TypedDict):
 
 class AccessV1Error(TypedDict):
     """
-    `code` is a closed subset of common errorCode: `forbidden` (the operation is not allowed for the connection's tier: not staff / not admin), `validation_error`, `not_found` (unknown user / tier), `invalid_channel`, `invalid_schema`, `internal_error`.
+    `code` is a closed subset of common errorCode: `forbidden` (the operation is not allowed for the connection's tier: not staff / not admin), `validation_error`, `conflict` (`users.delete`: есть сделки не в терминальном статусе; `users.transfer`: конфликт имён у получателя), `not_found` (unknown user / tier), `invalid_channel`, `invalid_schema`, `internal_error`.
     """
 
     channel: Literal["access"]
@@ -114,6 +114,7 @@ class AccessV1Error(TypedDict):
     code: Literal[
         "forbidden",
         "validation_error",
+        "conflict",
         "not_found",
         "invalid_channel",
         "invalid_schema",
@@ -354,6 +355,8 @@ class AccessV1UserRow(TypedDict):
     subscription_status: (
         Literal["active", "grace", "trial", "ended", "trial_ended"] | None
     )
+    status: Literal["active", "blocked"]
+    status_at: str | None
 
 
 class AccessV1UsersAdd(TypedDict):
@@ -382,7 +385,7 @@ class AccessV1UsersAddItem(TypedDict):
 
 class AccessV1UsersDelete(TypedDict):
     """
-    Запрос: `items[]` — `{user_id}`. Ответ: `items[]` — `{user_id}` удалённых. Удаляются запись реестра, личное членство в tier и добавленные capabilities; периоды подписки и журнал действий персонала остаются; у `local` удаляется и учётная запись входа (вход невозможен). Пользователь внешнего провайдера после удаления может снова войти и появится заново по общим правилам. Объекты пользователя (настройки, алармы, планы) не трогаются. Нельзя удалить себя и последнего `admin` → `validation_error`. Пакет — всё или ничего; неизвестный `user_id` / повтор в `items` → `validation_error`.
+    Запрос: `items[]` — `{user_id}`. Ответ: `items[]` — `{user_id}` удалённых. Удаляются только пользователи в статусе `blocked` и не персонал, иначе `validation_error` с причиной. Удаляются запись реестра, личное членство в tier, добавленные capabilities и ВСЕ данные пользователя каскадом (счета с журналом, планы, сделки, алармы, примитивы, наборы данных, личные настройки); периоды подписки удаляются вместе с пользователем (статистика конверсии его больше не учитывает); журнал действий (событие `delete`) остаётся; у `local` удаляется и учётная запись входа (вход невозможен). Если у пользователя есть сделки не в терминальном статусе (закрытие при блокировке ещё не исполнено в BF) → error `conflict`, количество сделок в `message`; операцию можно повторить позже. Пользователь внешнего провайдера после удаления может снова войти и появится заново по общим правилам. Нельзя удалить себя и последнего `admin` → `validation_error`. Пакет — всё или ничего; неизвестный `user_id` / повтор в `items` → `validation_error`.
     """
 
     channel: Literal["access"]
@@ -415,7 +418,7 @@ class AccessV1UsersList(TypedDict):
 
 class AccessV1UsersSet(TypedDict):
     """
-    Запрос: `items[]` — `{user_id, name?, tier?, capabilities?, grace_until?, reset_password?}` (хотя бы одно поле кроме `user_id`; `reset_password: true` — сброс пароля `local`, staff). Поле `tier` хотя бы в одном элементе от не-admin → error `forbidden`; неизвестный tier / снятие последнего `admin` → `validation_error`. Ответ: `items[]` — обновлённые строки userRow. Пакет — всё или ничего: все элементы проверяются до записи, одна транзакция; ошибка → error с перечнем `user_id` и причин в `message`; повтор `user_id` в `items` → `validation_error`. `user_id` — только из реестра пользователей.
+    Запрос: `items[]` — `{user_id, name?, tier?, capabilities?, grace_until?, reset_password?}` (хотя бы одно поле кроме `user_id`; `reset_password: true` — сброс пароля `local`, staff). Поле `tier` хотя бы в одном элементе от не-admin → error `forbidden`; неизвестный tier / снятие последнего `admin` → `validation_error`. Ответ: `items[]` — обновлённые строки userRow. Пакет — всё или ничего: все элементы проверяются до записи, одна транзакция; ошибка → error с перечнем `user_id` и причин в `message`; повтор `user_id` в `items` → `validation_error`. Понижение персонала до не-персонала (`tier`), у которого есть публичные строки, → `validation_error` «сначала передайте публичные сущности» (см. `users.transfer`). `user_id` — только из реестра пользователей.
     """
 
     channel: Literal["access"]
@@ -610,7 +613,7 @@ class AccountV2Snapshot(TypedDict):
     kind: Literal["virtual", "bond", "broker"]
     name: str | None
     external_id: str | None
-    lifecycle: Literal["active", "suspended", "closed"]
+    lifecycle: Literal["active", "suspended", "closed", "blocked"]
     tradable: bool
     readonly: NotRequired[bool]
     owner: NotRequired[Owner]
@@ -619,6 +622,39 @@ class AccountV2Snapshot(TypedDict):
     cash: list[PayloadsBrokerAccountsCashBalance]
     positions: list[AfbwsAccountChannelV2Position]
     as_of: NotRequired[str]
+
+
+class AfbwsAccessChannelV1UsersBlock(TypedDict):
+    """
+    Запрос: `items[]` — `{user_id, blocked}`. Ответ: `items[]` — обновлённые строки userRow. Права: операция доступна персоналу (admin и manager); manager блокирует и разблокирует только не-персонал, admin — не-персонал и manager; admin не блокирует никто. Нарушение прав (manager → manager) → error `forbidden`; цель admin, повтор `user_id` в `items` или неизвестный `user_id` → `validation_error`. Пакет — всё или ничего: все элементы проверяются до записи, одна транзакция. `blocked: true`: `status = blocked`, счета пользователя (кроме `closed`) переходят в `blocked` (см. afbws.account.channel.v2), записывается событие `block`, сессии пользователя удаляются и его открытые WS закрываются кодом 4001 (`unauthorized`), затем для каждой живой сделки (`published | active | paused`) подаётся та же команда закрытия, что и «Закрыть» пользователя (виртуальная — по последней цене, реальная — команда в BF); ответ не ждёт исполнения в BF. Вход по HTTP (`/auth/login`, `/auth/link`) заблокированному отвечает 403, `afbws.auth.v1` не меняется. `blocked: false`: `status = active`, записывается событие `unblock`; счета остаются `blocked` — пользователь разблокирует их сам (`afbws.account.set.v2`). Повторная блокировка заблокированного и разблокировка активного — без ошибки и без события (идемпотентно).
+    """
+
+    channel: Literal["access"]
+    schema: Literal["afbws.access.users.block.v1"]
+    request_id: AfbwsCommonV1RequestId
+    items: list[AfbwsAccessChannelV1UsersBlockItem] | list[AccessV1UserRow]
+
+
+class AfbwsAccessChannelV1UsersBlockItem(TypedDict):
+    """
+    Элемент запроса users.block: `blocked: true` — заблокировать, `false` — разблокировать.
+    """
+
+    user_id: str
+    blocked: bool
+
+
+class AfbwsAccessChannelV1UsersTransfer(TypedDict):
+    """
+    Запрос: `from_user_id`, `to_user_id`. Ответ: те же поля + `count` — число переданных строк. Только admin (иначе error `forbidden`). Получатель — персонал (admin или manager), `status = active`, не тот же пользователь; иначе `validation_error`; неизвестный `user_id` → `validation_error`. Передаются все публичные строки `from_user_id`: подборки (`user_set` global) и публичные портфели (вместе со своим облигационным счётом), общие индикаторы, наборы данных, пресеты и стили примитивов. Одна транзакция. Конфликт имён у получателя (там, где имя уникально в пределах владельца) → error `conflict` с перечнем имён в `message`, ничего не передано. Используется диалогом понижения персонала: сначала `users.transfer`, затем `users.set` с `tier`.
+    """
+
+    channel: Literal["access"]
+    schema: Literal["afbws.access.users.transfer.v1"]
+    request_id: AfbwsCommonV1RequestId
+    from_user_id: str
+    to_user_id: str
+    count: NotRequired[int]
 
 
 class AfbwsAccountChannelV2AccountOp(TypedDict):
@@ -669,7 +705,7 @@ class AfbwsAccountChannelV2Cash(TypedDict):
 
 class AfbwsAccountChannelV2Delete(TypedDict):
     """
-    Request: `account_id` of a `virtual` account. An account without history (no deals, trades, cash flows or adjustments; hidden deals count) is deleted physically. An account with history is CLOSED instead (`lifecycle: closed`; read-only, the history stays available, the user may reopen it with `account.set`). Closing while the account has live deals (`published | active | paused`) is `conflict`. The last virtual account can be deleted too. Response (same `request_id`): `account_id` of the deleted or closed account (the shape does not tell which; a closed account stays in `afbws.account.list.v2` with `lifecycle: closed`). Errors (`afbws.account.error.v2`): `not_found` (unknown or foreign), `not_supported` (the account is not a `virtual` one), `conflict` (the account has live deals). No server push (the owner receives `afbws.account.list.v2`).
+    Request: `account_id` of the caller's own account. An `active` or `suspended` `virtual` account without history (no deals, trades, cash flows or adjustments; hidden deals count) is deleted physically. An `active` or `suspended` `virtual` account with history is CLOSED instead (`lifecycle: closed`; read-only, the history stays available, the user may reopen it with `account.set`). Closing while the account has live deals (`published | active | paused`) is `conflict`. The last virtual account can be deleted too. A `closed` or `blocked` account (ANY kind) is deleted PHYSICALLY together with its whole history (deals and the account log; plans are not tied to an account and stay); the frontend asks the user to confirm; live deals (`published | active | paused`) of the account: `conflict`; a `bond` account whose portfolio still exists: `conflict` (delete the portfolio instead — that closes its account, which can then be deleted). Response (same `request_id`): `account_id` of the deleted or closed account (the shape does not tell which; a closed account stays in `afbws.account.list.v2` with `lifecycle: closed`). Errors (`afbws.account.error.v2`): `not_found` (unknown or foreign), `not_supported` (an `active` / `suspended` account that is not a `virtual` one), `conflict` (the account has live deals). No server push (the owner receives `afbws.account.list.v2`).
     """
 
     channel: Literal["account"]
@@ -751,7 +787,7 @@ class AfbwsAccountChannelV2Reconcile(TypedDict):
 
 class AfbwsAccountChannelV2Set(TypedDict):
     """
-    Lifecycle of a `virtual` account. Request: `name` (1..64 characters, unique among the owner's NOT closed virtual accounts, case-insensitive) and, optionally, `account_id`. WITHOUT `account_id` the request opens a new virtual account: `amount` is required (starting capital in rubles, a positive decimal string, no upper bound); `lifecycle` is forbidden. WITH `account_id` it renames that account: `amount` is forbidden. WITH `account_id` and `lifecycle: active` it REOPENS the caller's own closed account (`closed -> active`); `amount` is forbidden, `name` is then optional (omitted = keep the name; the name must stay unique among the owner's not closed accounts, otherwise `validation_error`). The limit of virtual accounts counts only not closed accounts (reopening over the limit is `limit_exceeded`). Renaming a closed account is not allowed (`conflict`: reopen it first); reopening an account that is not closed is `conflict`. An account closed by the system (a portfolio account) is not reopened by the user: `forbidden`. Opening writes the initial `deposit` of `amount` into the account log (a row of the `ledger`, `source: manual`). The maximum number of virtual accounts is a server setting. Response (same `request_id`): `item` — the account snapshot after the change. Errors (`afbws.account.error.v2`): `validation_error` (bad or duplicate `name`, bad `amount`), `not_found` (unknown or foreign `account_id`), `conflict` (rename of a closed account / reopen of a not closed one), `forbidden` (reopen of an account closed by the system), `limit_exceeded` (the limit of virtual accounts is reached), `not_supported` (the account is not a `virtual` one). No server push (the owner receives `afbws.account.list.v2`).
+    Lifecycle of a `virtual` account. Request: `name` (1..64 characters, unique among the owner's NOT closed virtual accounts, case-insensitive) and, optionally, `account_id`. WITHOUT `account_id` the request opens a new virtual account: `amount` is required (starting capital in rubles, a positive decimal string, no upper bound); `lifecycle` is forbidden. WITH `account_id` it renames that account: `amount` is forbidden. WITH `account_id` and `lifecycle: active` it REOPENS the caller's own closed account (`closed -> active`); `amount` is forbidden, `name` is then optional (omitted = keep the name; the name must stay unique among the owner's not closed accounts, otherwise `validation_error`). The limit of virtual accounts counts only not closed accounts (reopening over the limit is `limit_exceeded`). Renaming a closed account is not allowed (`conflict`: reopen it first); reopening an account that is not closed is `conflict`. An account closed by the system (a portfolio account) is not reopened by the user: `forbidden`. Opening writes the initial `deposit` of `amount` into the account log (a row of the `ledger`, `source: manual`). The maximum number of virtual accounts is a server setting. WITH `account_id` and `lifecycle: active` for the caller's own `blocked` account of ANY kind (`virtual`, `bond`, broker) it UNBLOCKS it (`blocked -> active`); `name` and `amount` are forbidden; a `bond` account whose portfolio no longer exists: `conflict`; a broker account that the connector's report no longer contains is moved to `suspended` by the next synchronization (as usual); unblocking an account that is not `blocked` is `conflict`. Response (same `request_id`): `item` — the account snapshot after the change. Errors (`afbws.account.error.v2`): `validation_error` (bad or duplicate `name`, bad `amount`), `not_found` (unknown or foreign `account_id`), `conflict` (rename of a closed account / reopen of a not closed one), `forbidden` (reopen of an account closed by the system), `conflict` also for unblocking an account that is not `blocked` or a `bond` account without a portfolio, `limit_exceeded` (the limit of virtual accounts is reached), `not_supported` (the account is not a `virtual` one). No server push (the owner receives `afbws.account.list.v2`).
     """
 
     channel: Literal["account"]
@@ -1978,6 +2014,8 @@ AccessChannelV1Message: TypeAlias = (
     | AccessV1UsersAdd
     | AccessV1UsersSet
     | AccessV1UsersDelete
+    | AfbwsAccessChannelV1UsersBlock
+    | AfbwsAccessChannelV1UsersTransfer
     | AccessV1TrialStart
     | AccessV1PolicyGet
     | AccessV1PolicySet

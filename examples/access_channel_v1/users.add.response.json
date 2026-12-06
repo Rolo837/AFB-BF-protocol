@@ -17,7 +17,9 @@
       ],
       "last_seen_at": null,
       "grace_until": null,
-      "subscription_status": null
+      "subscription_status": null,
+      "status": "active",
+      "status_at": null
     }
   ]
 }

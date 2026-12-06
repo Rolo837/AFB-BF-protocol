@@ -1,0 +1,7 @@
+{
+  "channel": "access",
+  "schema": "afbws.access.error.v1",
+  "request_id": "r-12",
+  "code": "conflict",
+  "message": "У пользователей есть незавершённые сделки: 2; повторите позже"
+}

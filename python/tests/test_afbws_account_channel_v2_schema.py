@@ -236,7 +236,7 @@ def test_account_v2_set(registry):
     _invalid(v, _m("set", name="A", amount="1"))  # request_id is mandatory
     _invalid(v, _m("set", request_id="r", item=_SNAP, name="A"))  # request field in a response
     _invalid(v, _m("set", request_id="r", name="A", amount="1", targets=[]))  # bond semantics are gone
-    for name in ("request", "request.rename", "request.reopen", "response"):
+    for name in ("request", "request.rename", "request.reopen", "request.unblock", "response"):
         v.validate(json.loads((_EXAMPLES / f"set.{name}.json").read_text()))
 
 
