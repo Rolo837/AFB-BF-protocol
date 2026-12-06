@@ -11,6 +11,7 @@
 ### Added
 
 ### Changed
+- access.channel.v1: `usersAddItem.external_id` необязателен (обязателен по смыслу для getcourse/xl, у local — логин); в `userRow` новое обязательное поле `external_id` (id у провайдера, у local null); `user_id` непрозрачен (`user-xxxx-xxxx-xxxx` или логин local)
 
 ### Fixed
 

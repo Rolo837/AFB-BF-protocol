@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 5944689ca3e062992844cbd4afa6cbfdbdb3e0e639397830c324e2704e198339
+# source-hash: 6a2d751ed060c98db950f266b7c82d4dc2f534b6f844b78daad19c103e3aab47
 
 from __future__ import annotations
 
@@ -344,6 +344,7 @@ class AccessV1UserRow(TypedDict):
     """
 
     user_id: str
+    external_id: str | None
     provider: AccessV1Provider
     name: str | None
     display_name: str | None
@@ -361,7 +362,7 @@ class AccessV1UserRow(TypedDict):
 
 class AccessV1UsersAdd(TypedDict):
     """
-    Запрос: `items[]` — `{provider, external_id, name?, tier, capabilities?, password?}`. Ответ: `items[]` — строки userRow созданных пользователей (`last_seen_at` = null до первого входа; при входе пользователь получает назначенный tier). Пакет — всё или ничего: сначала все элементы проверяются у провайдера (нет пользователя у провайдера / ошибка API / нет пароля у `local` → `validation_error` с причиной), затем одна транзакция; ошибка → error с перечнем элементов и причин в `message`; неизвестный провайдер / tier, пользователь уже есть в реестре, повтор в `items` → `validation_error`. `password` в ответе и логах не появляется.
+    Запрос: `items[]` — `{provider, external_id?, name?, tier, capabilities?, password?}`. Ответ: `items[]` — строки userRow созданных пользователей (`last_seen_at` = null до первого входа; при входе пользователь получает назначенный tier). Пакет — всё или ничего: сначала все элементы проверяются у провайдера (нет пользователя у провайдера / ошибка API / нет пароля у `local` → `validation_error` с причиной), затем одна транзакция; ошибка → error с перечнем элементов и причин в `message`; неизвестный провайдер / tier, пользователь уже есть в реестре, повтор в `items` → `validation_error`. `password` в ответе и логах не появляется.
     """
 
     channel: Literal["access"]
@@ -372,11 +373,11 @@ class AccessV1UsersAdd(TypedDict):
 
 class AccessV1UsersAddItem(TypedDict):
     """
-    Элемент запроса users.add: пользователь провайдера `provider` с id `external_id` (`user_id` строит адаптер провайдера: `getcourse` — `gc_<id>`, `local` — `id_<логин>`).
+    Элемент запроса users.add: пользователь провайдера `provider` с id `external_id` (`user_id` нового пользователя присваивает бэкенд, не клиент).
     """
 
     provider: AccessV1Provider
-    external_id: str
+    external_id: NotRequired[str]
     name: NotRequired[str]
     tier: AccessTier
     capabilities: NotRequired[list[AccessV1Capability]]

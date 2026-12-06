@@ -328,6 +328,7 @@
       "description": "Пользователь реестра (входил хотя бы раз или создан admin через users.add): строка `users` + вычисленные tier/capabilities и статус подписки. Только то, что показывается персоналу; даты пробного периода, первого входа, опоздания и периоды подписки остаются в базе (их использует статистика). Показываемое имя = `name` ?? `display_name` ?? `user_id`.",
       "required": [
         "user_id",
+        "external_id",
         "provider",
         "name",
         "display_name",
@@ -344,7 +345,15 @@
       "properties": {
         "user_id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Непрозрачный id пользователя: `user-xxxx-xxxx-xxxx` (hex) или логин `local` (1–13 символов `[A-Za-z0-9_-]`); старые `local` `id_*` сохраняются как есть."
+        },
+        "external_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id пользователя у провайдера (GetCourse id, XL lead) — показывается персоналу вместо непрозрачного `user_id`; у `local` — null (логин = `user_id`)."
         },
         "provider": {
           "$ref": "#/$defs/provider"
@@ -672,10 +681,9 @@
     },
     "usersAddItem": {
       "type": "object",
-      "description": "Элемент запроса users.add: пользователь провайдера `provider` с id `external_id` (`user_id` строит адаптер провайдера: `getcourse` — `gc_<id>`, `local` — `id_<логин>`).",
+      "description": "Элемент запроса users.add: пользователь провайдера `provider` с id `external_id` (`user_id` нового пользователя присваивает бэкенд, не клиент).",
       "required": [
         "provider",
-        "external_id",
         "tier"
       ],
       "additionalProperties": false,
@@ -687,7 +695,7 @@
         "external_id": {
           "type": "string",
           "minLength": 1,
-          "description": "Id пользователя у провайдера: `getcourse` — id в GetCourse (проверяется через API, имя берётся оттуда); `local` — логин."
+          "description": "Для `getcourse`/`xl` обязателен (нет → `validation_error` бэкенда): id пользователя у провайдера (`getcourse` — id в GetCourse, проверяется через API, имя берётся оттуда). Для `local` — логин (необязателен): 1–13 символов `[A-Za-z0-9_-]`, регистр значим; занятый `user_id` → `validation_error`; не задан — `user_id` = `user-xxxx-xxxx-xxxx`, он же логин входа."
         },
         "name": {
           "type": "string",
@@ -714,7 +722,7 @@
     "usersAdd": {
       "type": "object",
       "title": "afbws.access.users.add.v1 — создать пользователей пакетом (запрос / ответ), только admin.",
-      "description": "Запрос: `items[]` — `{provider, external_id, name?, tier, capabilities?, password?}`. Ответ: `items[]` — строки userRow созданных пользователей (`last_seen_at` = null до первого входа; при входе пользователь получает назначенный tier). Пакет — всё или ничего: сначала все элементы проверяются у провайдера (нет пользователя у провайдера / ошибка API / нет пароля у `local` → `validation_error` с причиной), затем одна транзакция; ошибка → error с перечнем элементов и причин в `message`; неизвестный провайдер / tier, пользователь уже есть в реестре, повтор в `items` → `validation_error`. `password` в ответе и логах не появляется.",
+      "description": "Запрос: `items[]` — `{provider, external_id?, name?, tier, capabilities?, password?}`. Ответ: `items[]` — строки userRow созданных пользователей (`last_seen_at` = null до первого входа; при входе пользователь получает назначенный tier). Пакет — всё или ничего: сначала все элементы проверяются у провайдера (нет пользователя у провайдера / ошибка API / нет пароля у `local` → `validation_error` с причиной), затем одна транзакция; ошибка → error с перечнем элементов и причин в `message`; неизвестный провайдер / tier, пользователь уже есть в реестре, повтор в `items` → `validation_error`. `password` в ответе и логах не появляется.",
       "required": [
         "channel",
         "schema",

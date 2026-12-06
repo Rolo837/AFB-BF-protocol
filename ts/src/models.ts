@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 5944689ca3e062992844cbd4afa6cbfdbdb3e0e639397830c324e2704e198339
+ * source-hash: 6a2d751ed060c98db950f266b7c82d4dc2f534b6f844b78daad19c103e3aab47
  */
 
 /**
@@ -2657,7 +2657,14 @@ export interface AccessV1UsersList {
  * via the `definition` "AccessV1UserRow".
  */
 export interface AccessV1UserRow {
+  /**
+   * Непрозрачный id пользователя: `user-xxxx-xxxx-xxxx` (hex) или логин `local` (1–13 символов `[A-Za-z0-9_-]`); старые `local` `id_*` сохраняются как есть.
+   */
   user_id: string;
+  /**
+   * Id пользователя у провайдера (GetCourse id, XL lead) — показывается персоналу вместо непрозрачного `user_id`; у `local` — null (логин = `user_id`).
+   */
+  external_id: string | null;
   provider: AccessV1Provider;
   /**
    * Имя, заданное персоналом; приоритетнее `display_name`; у `local` — единственное имя. null — не задано.
@@ -2731,7 +2738,7 @@ export interface AccessV1ProviderLabel {
   title: string;
 }
 /**
- * Запрос: `items[]` — `{provider, external_id, name?, tier, capabilities?, password?}`. Ответ: `items[]` — строки userRow созданных пользователей (`last_seen_at` = null до первого входа; при входе пользователь получает назначенный tier). Пакет — всё или ничего: сначала все элементы проверяются у провайдера (нет пользователя у провайдера / ошибка API / нет пароля у `local` → `validation_error` с причиной), затем одна транзакция; ошибка → error с перечнем элементов и причин в `message`; неизвестный провайдер / tier, пользователь уже есть в реестре, повтор в `items` → `validation_error`. `password` в ответе и логах не появляется.
+ * Запрос: `items[]` — `{provider, external_id?, name?, tier, capabilities?, password?}`. Ответ: `items[]` — строки userRow созданных пользователей (`last_seen_at` = null до первого входа; при входе пользователь получает назначенный tier). Пакет — всё или ничего: сначала все элементы проверяются у провайдера (нет пользователя у провайдера / ошибка API / нет пароля у `local` → `validation_error` с причиной), затем одна транзакция; ошибка → error с перечнем элементов и причин в `message`; неизвестный провайдер / tier, пользователь уже есть в реестре, повтор в `items` → `validation_error`. `password` в ответе и логах не появляется.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccessV1UsersAdd".
@@ -2746,7 +2753,7 @@ export interface AccessV1UsersAdd {
   items: [AccessV1UsersAddItem, ...AccessV1UsersAddItem[]] | [AccessV1UserRow, ...AccessV1UserRow[]];
 }
 /**
- * Элемент запроса users.add: пользователь провайдера `provider` с id `external_id` (`user_id` строит адаптер провайдера: `getcourse` — `gc_<id>`, `local` — `id_<логин>`).
+ * Элемент запроса users.add: пользователь провайдера `provider` с id `external_id` (`user_id` нового пользователя присваивает бэкенд, не клиент).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccessV1UsersAddItem".
@@ -2757,9 +2764,9 @@ export interface AccessV1UsersAddItem {
    */
   provider: string;
   /**
-   * Id пользователя у провайдера: `getcourse` — id в GetCourse (проверяется через API, имя берётся оттуда); `local` — логин.
+   * Для `getcourse`/`xl` обязателен (нет → `validation_error` бэкенда): id пользователя у провайдера (`getcourse` — id в GetCourse, проверяется через API, имя берётся оттуда). Для `local` — логин (необязателен): 1–13 символов `[A-Za-z0-9_-]`, регистр значим; занятый `user_id` → `validation_error`; не задан — `user_id` = `user-xxxx-xxxx-xxxx`, он же логин входа.
    */
-  external_id: string;
+  external_id?: string;
   /**
    * Имя, заданное персоналом (приоритетнее имени от провайдера); нет ключа — не задано.
    */
