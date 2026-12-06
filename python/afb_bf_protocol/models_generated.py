@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: f5a0961f6b17a1e26a21892e29ca6b4a984069bbad6435c4583b870033a1a79e
+# source-hash: 5944689ca3e062992844cbd4afa6cbfdbdb3e0e639397830c324e2704e198339
 
 from __future__ import annotations
 
@@ -385,7 +385,7 @@ class AccessV1UsersAddItem(TypedDict):
 
 class AccessV1UsersDelete(TypedDict):
     """
-    Запрос: `items[]` — `{user_id}`. Ответ: `items[]` — `{user_id}` удалённых. Удаляются только пользователи в статусе `blocked` и не персонал, иначе `validation_error` с причиной. Удаляются запись реестра, личное членство в tier, добавленные capabilities и ВСЕ данные пользователя каскадом (счета с журналом, планы, сделки, алармы, примитивы, наборы данных, личные настройки); периоды подписки и журнал действий (событие `delete`) остаются; у `local` удаляется и учётная запись входа (вход невозможен). Если у пользователя есть сделки не в терминальном статусе (закрытие при блокировке ещё не исполнено в BF) → error `conflict`, количество сделок в `message`; операцию можно повторить позже. Пользователь внешнего провайдера после удаления может снова войти и появится заново по общим правилам. Нельзя удалить себя и последнего `admin` → `validation_error`. Пакет — всё или ничего; неизвестный `user_id` / повтор в `items` → `validation_error`.
+    Запрос: `items[]` — `{user_id}`. Ответ: `items[]` — `{user_id}` удалённых. Удаляются только пользователи в статусе `blocked` и не персонал, иначе `validation_error` с причиной. Удаляются запись реестра, личное членство в tier, добавленные capabilities и ВСЕ данные пользователя каскадом (счета с журналом, планы, сделки, алармы, примитивы, наборы данных, личные настройки); периоды подписки удаляются вместе с пользователем (статистика конверсии его больше не учитывает); журнал действий (событие `delete`) остаётся; у `local` удаляется и учётная запись входа (вход невозможен). Если у пользователя есть сделки не в терминальном статусе (закрытие при блокировке ещё не исполнено в BF) → error `conflict`, количество сделок в `message`; операцию можно повторить позже. Пользователь внешнего провайдера после удаления может снова войти и появится заново по общим правилам. Нельзя удалить себя и последнего `admin` → `validation_error`. Пакет — всё или ничего; неизвестный `user_id` / повтор в `items` → `validation_error`.
     """
 
     channel: Literal["access"]
@@ -705,7 +705,7 @@ class AfbwsAccountChannelV2Cash(TypedDict):
 
 class AfbwsAccountChannelV2Delete(TypedDict):
     """
-    Request: `account_id` of the caller's own account. An `active` or `suspended` `virtual` account without history (no deals, trades, cash flows or adjustments; hidden deals count) is deleted physically. An `active` or `suspended` `virtual` account with history is CLOSED instead (`lifecycle: closed`; read-only, the history stays available, the user may reopen it with `account.set`). Closing while the account has live deals (`published | active | paused`) is `conflict`. The last virtual account can be deleted too. A `closed` or `blocked` account (ANY kind) is deleted PHYSICALLY together with its whole history (deals, plans on this account, the account log); the frontend asks the user to confirm; live deals (`published | active | paused`) of the account: `conflict`. Response (same `request_id`): `account_id` of the deleted or closed account (the shape does not tell which; a closed account stays in `afbws.account.list.v2` with `lifecycle: closed`). Errors (`afbws.account.error.v2`): `not_found` (unknown or foreign), `not_supported` (an `active` / `suspended` account that is not a `virtual` one), `conflict` (the account has live deals). No server push (the owner receives `afbws.account.list.v2`).
+    Request: `account_id` of the caller's own account. An `active` or `suspended` `virtual` account without history (no deals, trades, cash flows or adjustments; hidden deals count) is deleted physically. An `active` or `suspended` `virtual` account with history is CLOSED instead (`lifecycle: closed`; read-only, the history stays available, the user may reopen it with `account.set`). Closing while the account has live deals (`published | active | paused`) is `conflict`. The last virtual account can be deleted too. A `closed` or `blocked` account (ANY kind) is deleted PHYSICALLY together with its whole history (deals and the account log; plans are not tied to an account and stay); the frontend asks the user to confirm; live deals (`published | active | paused`) of the account: `conflict`; a `bond` account whose portfolio still exists: `conflict` (delete the portfolio instead — that closes its account, which can then be deleted). Response (same `request_id`): `account_id` of the deleted or closed account (the shape does not tell which; a closed account stays in `afbws.account.list.v2` with `lifecycle: closed`). Errors (`afbws.account.error.v2`): `not_found` (unknown or foreign), `not_supported` (an `active` / `suspended` account that is not a `virtual` one), `conflict` (the account has live deals). No server push (the owner receives `afbws.account.list.v2`).
     """
 
     channel: Literal["account"]
