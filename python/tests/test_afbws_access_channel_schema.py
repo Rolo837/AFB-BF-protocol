@@ -20,7 +20,7 @@ _AUTH_ID = "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/auth.v
 _COMMON_ID = "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/common.v1.json"
 
 _ACCESS_OPS = {
-    "users.list", "users.add", "users.set", "users.delete", "trial.start", "policy.get", "policy.set", "tiers.get", "tiers.set",
+    "users.list", "users.add", "users.set", "users.delete", "users.block", "users.transfer", "trial.start", "policy.get", "policy.set", "tiers.get", "tiers.set",
     "groups.get", "groups.set", "stats", "denied", "error",
 }
 
@@ -81,7 +81,7 @@ def test_access_error_codes_are_subset_of_common():
     common = json.loads((_SCHEMAS / "common.v1.json").read_text())
     codes = set(access["$defs"]["error"]["properties"]["code"]["enum"])
     assert codes <= set(common["$defs"]["errorCode"]["enum"])
-    assert {"forbidden", "validation_error", "not_found", "invalid_channel", "invalid_schema", "internal_error"} == codes
+    assert {"forbidden", "validation_error", "conflict", "not_found", "invalid_channel", "invalid_schema", "internal_error"} == codes
 
 
 def test_requests_require_request_id():
@@ -485,7 +485,7 @@ def test_users_list_labels_shape(registry):
 
 _USER_ROW_KEYS = {
     "user_id", "provider", "name", "display_name", "tier", "capabilities", "personal_capabilities",
-    "last_seen_at", "grace_until", "subscription_status",
+    "last_seen_at", "grace_until", "subscription_status", "status", "status_at",
 }
 
 
@@ -502,6 +502,9 @@ def test_user_row_shape(registry):
     for status in ("active", "grace", "trial", "ended", "trial_ended", None):
         _ok(v, {**row, "subscription_status": status})
     _bad(v, {**row, "subscription_status": "trialing"})
+    for status in ("active", "blocked"):
+        _ok(v, {**row, "status": status})
+    _bad(v, {**row, "status": "deleted"})
     _ok(v, {**row, "last_seen_at": None})  # created by admin, never logged in
     _ok(v, {**row, "name": "Иван", "display_name": None})
     _bad(v, {**row, "name": 1})
@@ -557,6 +560,34 @@ def test_users_delete_request_vs_response(registry):
     _bad(v, {**req, "items": [{"user_id": ""}]})
     _bad(v, {**req, "items": [{"user_id": "gc_1", "provider": "getcourse"}]})
     _bad(v, {**req, "items": ["gc_1"]})
+
+
+def test_users_block_request_vs_response(registry):
+    v = _v(_ACCESS_ID, "usersBlock", registry)
+    req = _example("access_channel_v1", "users.block.request.json")
+    resp = _example("access_channel_v1", "users.block.response.json")
+    _ok(v, req)
+    _ok(v, resp)
+    _bad(v, {**req, "items": []})
+    _bad(v, {**req, "items": [{"user_id": "gc_1"}]})  # blocked is mandatory
+    _bad(v, {**req, "items": [{"user_id": "gc_1", "blocked": "yes"}]})
+    _bad(v, {**resp, "items": [{k: x for k, x in resp["items"][0].items() if k != "status"}]})
+    _bad(v, {**resp, "items": [{**resp["items"][0], "status": "deleted"}]})
+
+
+def test_users_transfer_request_vs_response(registry):
+    v = _v(_ACCESS_ID, "usersTransfer", registry)
+    req = _example("access_channel_v1", "users.transfer.request.json")
+    resp = _example("access_channel_v1", "users.transfer.response.json")
+    _ok(v, req)
+    _ok(v, resp)
+    _bad(v, {k: x for k, x in req.items() if k != "to_user_id"})
+    _bad(v, {**resp, "count": -1})
+    _bad(v, {**req, "items": []})
+
+
+def test_access_error_conflict(registry):
+    _ok(_v(_ACCESS_ID, "error", registry), _example("access_channel_v1", "error.conflict.json"))
 
 
 def test_users_set_reset_password(registry):
@@ -688,6 +719,7 @@ def test_error_codes(registry):
     v = _v(_ACCESS_ID, "error", registry)
     msg = _example("access_channel_v1", "error.json")
     _ok(v, {**msg, "code": "invalid_channel"})
-    _bad(v, {**msg, "code": "conflict"})
+    _ok(v, {**msg, "code": "conflict"})
+    _bad(v, {**msg, "code": "limit_exceeded"})
     _bad(v, {**msg, "code": "bf_offline"})
     _bad(v, {**msg, "item": {}})

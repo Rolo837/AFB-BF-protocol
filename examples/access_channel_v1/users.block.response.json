@@ -1,0 +1,25 @@
+{
+  "channel": "access",
+  "schema": "afbws.access.users.block.v1",
+  "request_id": "r-14",
+  "items": [
+    {
+      "user_id": "gc_282811500",
+      "provider": "getcourse",
+      "name": null,
+      "display_name": "Иван Петров",
+      "tier": "guest",
+      "capabilities": [
+        "virtual"
+      ],
+      "personal_capabilities": [
+        "virtual"
+      ],
+      "last_seen_at": "2026-10-28T12:40:00Z",
+      "grace_until": "2026-10-03",
+      "subscription_status": "ended",
+      "status": "blocked",
+      "status_at": "2026-12-05T10:15:00Z"
+    }
+  ]
+}

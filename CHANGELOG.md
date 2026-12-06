@@ -9,8 +9,10 @@
 ## Unreleased
 
 ### Added
+- Канал access: операции users.block (блокировка/разблокировка пакетом, staff) и users.transfer (передача публичных сущностей, admin); userRow получил status и status_at; код ошибки conflict в error канала; описания users.delete (только blocked, каскад всех данных) и users.set (понижение персонала с публичными сущностями)
 
 ### Changed
+- Канал account v2: lifecycle получил значение blocked (блокировка владельца), account.set разблокирует свой blocked-счёт, account.delete физически удаляет closed/blocked счёт любого вида со всей историей (conflict при живых сделках)
 
 ### Fixed
 

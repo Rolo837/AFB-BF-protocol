@@ -3,7 +3,7 @@
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/access.channel.v1.json",
   "x-afbws-support-id": "afbws.access.channel.v1",
   "title": "access channel — schema-first (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Согласуется через auth.support (capability id afbws.access.channel.v1). Модель доступа freemium: tier (кто) × capabilities (что доступно сейчас — результат политики; фронт определяет функционал только по capabilities и limits; `mode` — deprecated), см. common.v1.json#/$defs/access. Сообщения повторяют таблицы базы доступа бэкенда (`tiers`, `tier_members`, `user_capabilities`, `users`, `subscriptions`); модель не знает конкретного провайдера авторизации — внешние группы адресуются парой (`provider`, `group_id`), пользователи заводятся через адаптер провайдера. Конвенция как у afbws.link/afbws.screener: ОДИН schema id на операцию (`afbws.access.<op>.v1`, без суффиксов .request/.response); одна схема — запрос и ответ (эхо `request_id`); ответные поля в запросе запрещены; `request_id` обязателен в каждом запросе. Персонал — два tier, зарезервированных кодом: `admin` и `manager` (staff = admin + manager). Операции персонала (staff, admin и manager): `users.list`, `users.set` (имя, добавленные capabilities, льготный период — пакетом; поле `tier` — только admin), `policy.get`/`policy.set`, `stats`. Только admin (admin-only): `users.add` (создать пользователей), `users.delete` (удалить пользователей), `tiers.get`/`tiers.set`, `groups.get`/`groups.set` (группы провайдера в составе tier). Любой пользователь: `trial.start`. Чужая операция → error `forbidden`. Даты — YYYY-MM-DD в поясе сервера, действуют до конца указанного дня. Сервер шлёт сам: `afbws.access.denied.v1` — отказ гейта на запрос ЛЮБОГО канала (на канале отказанного запроса, с его `request_id`). Смена собственного доступа соединения приходит пушем afbws.auth.v1. Отказ запроса канала целиком: `afbws.access.error.v1`. См. AFB/docs/ws/access.md.",
+  "description": "Согласуется через auth.support (capability id afbws.access.channel.v1). Модель доступа freemium: tier (кто) × capabilities (что доступно сейчас — результат политики; фронт определяет функционал только по capabilities и limits; `mode` — deprecated), см. common.v1.json#/$defs/access. Сообщения повторяют таблицы базы доступа бэкенда (`tiers`, `tier_members`, `user_capabilities`, `users`, `subscriptions`); модель не знает конкретного провайдера авторизации — внешние группы адресуются парой (`provider`, `group_id`), пользователи заводятся через адаптер провайдера. Конвенция как у afbws.link/afbws.screener: ОДИН schema id на операцию (`afbws.access.<op>.v1`, без суффиксов .request/.response); одна схема — запрос и ответ (эхо `request_id`); ответные поля в запросе запрещены; `request_id` обязателен в каждом запросе. Персонал — два tier, зарезервированных кодом: `admin` и `manager` (staff = admin + manager). Операции персонала (staff, admin и manager): `users.list`, `users.set` (имя, добавленные capabilities, льготный период — пакетом; поле `tier` — только admin), `users.block` (блокировка и разблокировка пакетом: manager — только не-персонал, admin — не-персонал и manager), `policy.get`/`policy.set`, `stats`. Только admin (admin-only): `users.add` (создать пользователей), `users.delete` (удалить заблокированных пользователей со всеми их данными), `users.transfer` (передать публичные сущности пользователя другому), `tiers.get`/`tiers.set`, `groups.get`/`groups.set` (группы провайдера в составе tier). Любой пользователь: `trial.start`. Чужая операция → error `forbidden`. Даты — YYYY-MM-DD в поясе сервера, действуют до конца указанного дня. Сервер шлёт сам: `afbws.access.denied.v1` — отказ гейта на запрос ЛЮБОГО канала (на канале отказанного запроса, с его `request_id`). Смена собственного доступа соединения приходит пушем afbws.auth.v1. Отказ запроса канала целиком: `afbws.access.error.v1`. См. AFB/docs/ws/access.md.",
   "type": "object",
   "oneOf": [
     {
@@ -17,6 +17,12 @@
     },
     {
       "$ref": "#/$defs/usersDelete"
+    },
+    {
+      "$ref": "#/$defs/usersBlock"
+    },
+    {
+      "$ref": "#/$defs/usersTransfer"
     },
     {
       "$ref": "#/$defs/trialStart"
@@ -330,7 +336,9 @@
         "personal_capabilities",
         "last_seen_at",
         "grace_until",
-        "subscription_status"
+        "subscription_status",
+        "status",
+        "status_at"
       ],
       "additionalProperties": false,
       "properties": {
@@ -408,6 +416,22 @@
             null
           ],
           "description": "Статус подписки (вычисляет бэкенд), первое сработавшее в порядке active → grace → trial → ended → trial_ended → null: `active` — открыт период подписки; `grace` — идёт льготный период (`grace_until` ≥ сегодня); `trial` — идёт пробный период (этап 2ж); `ended` — периоды подписки были, открытого нет, льготы нет; `trial_ended` — пробный период был и закончился, подписки не было (этап 2ж); null — ничего из перечисленного. Фронт неизвестный статус не рисует."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "blocked"
+          ],
+          "description": "Статус учётной записи: `active` — обычная; `blocked` — заблокирована персоналом (`users.block`): вход запрещён, сессии удалены, счета пользователя заблокированы. Показывается бейджем в списке; удалить (`users.delete`) можно только `blocked`. Фронт неизвестный статус не рисует."
+        },
+        "status_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Когда статус сменился (подпись к бейджу); null — статус не менялся."
         }
       }
     },
@@ -807,7 +831,7 @@
     "usersSet": {
       "type": "object",
       "title": "afbws.access.users.set.v1 — имя, tier, добавленные capabilities и льготный период пользователей пакетом (запрос / ответ), staff; поле `tier` — только admin.",
-      "description": "Запрос: `items[]` — `{user_id, name?, tier?, capabilities?, grace_until?, reset_password?}` (хотя бы одно поле кроме `user_id`; `reset_password: true` — сброс пароля `local`, staff). Поле `tier` хотя бы в одном элементе от не-admin → error `forbidden`; неизвестный tier / снятие последнего `admin` → `validation_error`. Ответ: `items[]` — обновлённые строки userRow. Пакет — всё или ничего: все элементы проверяются до записи, одна транзакция; ошибка → error с перечнем `user_id` и причин в `message`; повтор `user_id` в `items` → `validation_error`. `user_id` — только из реестра пользователей.",
+      "description": "Запрос: `items[]` — `{user_id, name?, tier?, capabilities?, grace_until?, reset_password?}` (хотя бы одно поле кроме `user_id`; `reset_password: true` — сброс пароля `local`, staff). Поле `tier` хотя бы в одном элементе от не-admin → error `forbidden`; неизвестный tier / снятие последнего `admin` → `validation_error`. Ответ: `items[]` — обновлённые строки userRow. Пакет — всё или ничего: все элементы проверяются до записи, одна транзакция; ошибка → error с перечнем `user_id` и причин в `message`; повтор `user_id` в `items` → `validation_error`. Понижение персонала до не-персонала (`tier`), у которого есть публичные строки, → `validation_error` «сначала передайте публичные сущности» (см. `users.transfer`). `user_id` — только из реестра пользователей.",
       "required": [
         "channel",
         "schema",
@@ -862,8 +886,8 @@
     },
     "usersDelete": {
       "type": "object",
-      "title": "afbws.access.users.delete.v1 — удалить пользователей пакетом (запрос / ответ), только admin.",
-      "description": "Запрос: `items[]` — `{user_id}`. Ответ: `items[]` — `{user_id}` удалённых. Удаляются запись реестра, личное членство в tier и добавленные capabilities; периоды подписки и журнал действий персонала остаются; у `local` удаляется и учётная запись входа (вход невозможен). Пользователь внешнего провайдера после удаления может снова войти и появится заново по общим правилам. Объекты пользователя (настройки, алармы, планы) не трогаются. Нельзя удалить себя и последнего `admin` → `validation_error`. Пакет — всё или ничего; неизвестный `user_id` / повтор в `items` → `validation_error`.",
+      "title": "afbws.access.users.delete.v1 — удалить заблокированных пользователей пакетом (запрос / ответ), только admin.",
+      "description": "Запрос: `items[]` — `{user_id}`. Ответ: `items[]` — `{user_id}` удалённых. Удаляются только пользователи в статусе `blocked` и не персонал, иначе `validation_error` с причиной. Удаляются запись реестра, личное членство в tier, добавленные capabilities и ВСЕ данные пользователя каскадом (счета с журналом, планы, сделки, алармы, примитивы, наборы данных, личные настройки); периоды подписки и журнал действий (событие `delete`) остаются; у `local` удаляется и учётная запись входа (вход невозможен). Если у пользователя есть сделки не в терминальном статусе (закрытие при блокировке ещё не исполнено в BF) → error `conflict`, количество сделок в `message`; операцию можно повторить позже. Пользователь внешнего провайдера после удаления может снова войти и появится заново по общим правилам. Нельзя удалить себя и последнего `admin` → `validation_error`. Пакет — всё или ничего; неизвестный `user_id` / повтор в `items` → `validation_error`.",
       "required": [
         "channel",
         "schema",
@@ -888,6 +912,105 @@
             "$ref": "#/$defs/usersDeleteItem"
           },
           "description": "Запрос: кого удалить; ответ: удалённые."
+        }
+      }
+    },
+    "usersBlockItem": {
+      "type": "object",
+      "description": "Элемент запроса users.block: `blocked: true` — заблокировать, `false` — разблокировать.",
+      "required": [
+        "user_id",
+        "blocked"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "blocked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "usersBlock": {
+      "type": "object",
+      "title": "afbws.access.users.block.v1 — заблокировать / разблокировать пользователей пакетом (запрос / ответ), staff.",
+      "description": "Запрос: `items[]` — `{user_id, blocked}`. Ответ: `items[]` — обновлённые строки userRow. Права: операция доступна персоналу (admin и manager); manager блокирует и разблокирует только не-персонал, admin — не-персонал и manager; admin не блокирует никто. Нарушение прав (manager → manager) → error `forbidden`; цель admin, повтор `user_id` в `items` или неизвестный `user_id` → `validation_error`. Пакет — всё или ничего: все элементы проверяются до записи, одна транзакция. `blocked: true`: `status = blocked`, счета пользователя (кроме `closed`) переходят в `blocked` (см. afbws.account.channel.v2), записывается событие `block`, сессии пользователя удаляются и его открытые WS закрываются кодом 4001 (`unauthorized`), затем для каждой живой сделки (`published | active | paused`) подаётся та же команда закрытия, что и «Закрыть» пользователя (виртуальная — по последней цене, реальная — команда в BF); ответ не ждёт исполнения в BF. Вход по HTTP (`/auth/login`, `/auth/link`) заблокированному отвечает 403, `afbws.auth.v1` не меняется. `blocked: false`: `status = active`, записывается событие `unblock`; счета остаются `blocked` — пользователь разблокирует их сам (`afbws.account.set.v2`). Повторная блокировка заблокированного и разблокировка активного — без ошибки и без события (идемпотентно).",
+      "required": [
+        "channel",
+        "schema",
+        "request_id",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "access"
+        },
+        "schema": {
+          "const": "afbws.access.users.block.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "items": {
+          "description": "Запрос: элементы usersBlockItem; ответ: строки userRow.",
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/usersBlockItem"
+              }
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/userRow"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "usersTransfer": {
+      "type": "object",
+      "title": "afbws.access.users.transfer.v1 — передать публичные сущности пользователя другому (запрос / ответ), только admin.",
+      "description": "Запрос: `from_user_id`, `to_user_id`. Ответ: те же поля + `count` — число переданных строк. Только admin (иначе error `forbidden`). Получатель — персонал (admin или manager), `status = active`, не тот же пользователь; иначе `validation_error`; неизвестный `user_id` → `validation_error`. Передаются все публичные строки `from_user_id`: подборки (`user_set` global) и публичные портфели (вместе со своим облигационным счётом), общие индикаторы, наборы данных, пресеты и стили примитивов. Одна транзакция. Конфликт имён у получателя (там, где имя уникально в пределах владельца) → error `conflict` с перечнем имён в `message`, ничего не передано. Используется диалогом понижения персонала: сначала `users.transfer`, затем `users.set` с `tier`.",
+      "required": [
+        "channel",
+        "schema",
+        "request_id",
+        "from_user_id",
+        "to_user_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "access"
+        },
+        "schema": {
+          "const": "afbws.access.users.transfer.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "from_user_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Чьи публичные сущности передаются."
+        },
+        "to_user_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Кому передаются."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Только в ответе: число переданных строк."
         }
       }
     },
@@ -1332,7 +1455,7 @@
     "error": {
       "type": "object",
       "title": "afbws.access.error.v1 — typed error for a whole request (server -> client).",
-      "description": "`code` is a closed subset of common errorCode: `forbidden` (the operation is not allowed for the connection's tier: not staff / not admin), `validation_error`, `not_found` (unknown user / tier), `invalid_channel`, `invalid_schema`, `internal_error`.",
+      "description": "`code` is a closed subset of common errorCode: `forbidden` (the operation is not allowed for the connection's tier: not staff / not admin), `validation_error`, `conflict` (`users.delete`: есть сделки не в терминальном статусе; `users.transfer`: конфликт имён у получателя), `not_found` (unknown user / tier), `invalid_channel`, `invalid_schema`, `internal_error`.",
       "required": [
         "channel",
         "schema",
@@ -1356,6 +1479,7 @@
           "enum": [
             "forbidden",
             "validation_error",
+            "conflict",
             "not_found",
             "invalid_channel",
             "invalid_schema",

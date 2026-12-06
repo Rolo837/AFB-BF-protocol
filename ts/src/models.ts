@@ -1,11 +1,11 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 7e044afecad6c001340a1718b7759acac39d56923da54de81620a6cac8bcdfc3
+ * source-hash: f5a0961f6b17a1e26a21892e29ca6b4a984069bbad6435c4583b870033a1a79e
  */
 
 /**
- * Согласуется через auth.support (capability id afbws.access.channel.v1). Модель доступа freemium: tier (кто) × capabilities (что доступно сейчас — результат политики; фронт определяет функционал только по capabilities и limits; `mode` — deprecated), см. common.v1.json#/$defs/access. Сообщения повторяют таблицы базы доступа бэкенда (`tiers`, `tier_members`, `user_capabilities`, `users`, `subscriptions`); модель не знает конкретного провайдера авторизации — внешние группы адресуются парой (`provider`, `group_id`), пользователи заводятся через адаптер провайдера. Конвенция как у afbws.link/afbws.screener: ОДИН schema id на операцию (`afbws.access.<op>.v1`, без суффиксов .request/.response); одна схема — запрос и ответ (эхо `request_id`); ответные поля в запросе запрещены; `request_id` обязателен в каждом запросе. Персонал — два tier, зарезервированных кодом: `admin` и `manager` (staff = admin + manager). Операции персонала (staff, admin и manager): `users.list`, `users.set` (имя, добавленные capabilities, льготный период — пакетом; поле `tier` — только admin), `policy.get`/`policy.set`, `stats`. Только admin (admin-only): `users.add` (создать пользователей), `users.delete` (удалить пользователей), `tiers.get`/`tiers.set`, `groups.get`/`groups.set` (группы провайдера в составе tier). Любой пользователь: `trial.start`. Чужая операция → error `forbidden`. Даты — YYYY-MM-DD в поясе сервера, действуют до конца указанного дня. Сервер шлёт сам: `afbws.access.denied.v1` — отказ гейта на запрос ЛЮБОГО канала (на канале отказанного запроса, с его `request_id`). Смена собственного доступа соединения приходит пушем afbws.auth.v1. Отказ запроса канала целиком: `afbws.access.error.v1`. См. AFB/docs/ws/access.md.
+ * Согласуется через auth.support (capability id afbws.access.channel.v1). Модель доступа freemium: tier (кто) × capabilities (что доступно сейчас — результат политики; фронт определяет функционал только по capabilities и limits; `mode` — deprecated), см. common.v1.json#/$defs/access. Сообщения повторяют таблицы базы доступа бэкенда (`tiers`, `tier_members`, `user_capabilities`, `users`, `subscriptions`); модель не знает конкретного провайдера авторизации — внешние группы адресуются парой (`provider`, `group_id`), пользователи заводятся через адаптер провайдера. Конвенция как у afbws.link/afbws.screener: ОДИН schema id на операцию (`afbws.access.<op>.v1`, без суффиксов .request/.response); одна схема — запрос и ответ (эхо `request_id`); ответные поля в запросе запрещены; `request_id` обязателен в каждом запросе. Персонал — два tier, зарезервированных кодом: `admin` и `manager` (staff = admin + manager). Операции персонала (staff, admin и manager): `users.list`, `users.set` (имя, добавленные capabilities, льготный период — пакетом; поле `tier` — только admin), `users.block` (блокировка и разблокировка пакетом: manager — только не-персонал, admin — не-персонал и manager), `policy.get`/`policy.set`, `stats`. Только admin (admin-only): `users.add` (создать пользователей), `users.delete` (удалить заблокированных пользователей со всеми их данными), `users.transfer` (передать публичные сущности пользователя другому), `tiers.get`/`tiers.set`, `groups.get`/`groups.set` (группы провайдера в составе tier). Любой пользователь: `trial.start`. Чужая операция → error `forbidden`. Даты — YYYY-MM-DD в поясе сервера, действуют до конца указанного дня. Сервер шлёт сам: `afbws.access.denied.v1` — отказ гейта на запрос ЛЮБОГО канала (на канале отказанного запроса, с его `request_id`). Смена собственного доступа соединения приходит пушем afbws.auth.v1. Отказ запроса канала целиком: `afbws.access.error.v1`. См. AFB/docs/ws/access.md.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccessChannelV1Message".
@@ -15,6 +15,8 @@ export type AccessChannelV1Message =
   | AccessV1UsersAdd
   | AccessV1UsersSet
   | AccessV1UsersDelete
+  | AfbwsAccessChannelV1_UsersBlock
+  | AfbwsAccessChannelV1_UsersTransfer
   | AccessV1TrialStart
   | AccessV1PolicyGet
   | AccessV1PolicySet
@@ -93,7 +95,7 @@ export type AccessV1UsersSetItem1 = {
   [k: string]: unknown;
 };
 /**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`orders`, the server push (a message WITHOUT `request_id`). `events` has no push; `journal` has a push of account events not tied to a deal; `error` is the single typed error. Operations: list, orders, events, cash, set, delete, reconcile, ledger, journal, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created together with the portfolio and CLOSED by the system when the portfolio is deleted: `lifecycle: closed`, it stays in `list`, read-only) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). A broker account of a connector is registered by the backend when the connector reports it; its number at the broker is `external_id` of the snapshot. Only the trading account of a connector is listed. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of a `virtual` account is `set` (open / rename / reopen) and `delete` (physical removal without history, otherwise closing); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it and a closed one is never reopened; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed`): `suspended` and `closed` accounts stay in `list`; `closed` is read-only (`cash` / `reconcile` of a closed `virtual` or `bond` account: `conflict`; `ledger` stays available), a closed `virtual` account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot/order/eventRecord are this file's own strict shapes, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself.
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`orders`, the server push (a message WITHOUT `request_id`). `events` has no push; `journal` has a push of account events not tied to a deal; `error` is the single typed error. Operations: list, orders, events, cash, set, delete, reconcile, ledger, journal, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created together with the portfolio and CLOSED by the system when the portfolio is deleted: `lifecycle: closed`, it stays in `list`, read-only) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). A broker account of a connector is registered by the backend when the connector reports it; its number at the broker is `external_id` of the snapshot. Only the trading account of a connector is listed. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of an account is `set` (open / rename / reopen / unblock) and `delete` (a `virtual` account: physical removal without history, otherwise closing; a `closed` or `blocked` account of any kind: physical removal with the whole history); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it and a closed one is never reopened; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed | blocked`): `suspended`, `closed` and `blocked` accounts stay in `list`; `blocked` — the owner was blocked by staff, the account is read-only like a closed one and is unblocked by the owner with `set` + `lifecycle: active`; `closed` is read-only (`cash` / `reconcile` of a closed `virtual` or `bond` account: `conflict`; `ledger` stays available), a closed `virtual` account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot/order/eventRecord are this file's own strict shapes, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccountChannelV2Message".
@@ -207,7 +209,7 @@ export type AfbwsAccountChannelV2_Cash = {
   item?: AccountV2Snapshot1;
 };
 /**
- * Lifecycle of a `virtual` account. Request: `name` (1..64 characters, unique among the owner's NOT closed virtual accounts, case-insensitive) and, optionally, `account_id`. WITHOUT `account_id` the request opens a new virtual account: `amount` is required (starting capital in rubles, a positive decimal string, no upper bound); `lifecycle` is forbidden. WITH `account_id` it renames that account: `amount` is forbidden. WITH `account_id` and `lifecycle: active` it REOPENS the caller's own closed account (`closed -> active`); `amount` is forbidden, `name` is then optional (omitted = keep the name; the name must stay unique among the owner's not closed accounts, otherwise `validation_error`). The limit of virtual accounts counts only not closed accounts (reopening over the limit is `limit_exceeded`). Renaming a closed account is not allowed (`conflict`: reopen it first); reopening an account that is not closed is `conflict`. An account closed by the system (a portfolio account) is not reopened by the user: `forbidden`. Opening writes the initial `deposit` of `amount` into the account log (a row of the `ledger`, `source: manual`). The maximum number of virtual accounts is a server setting. Response (same `request_id`): `item` — the account snapshot after the change. Errors (`afbws.account.error.v2`): `validation_error` (bad or duplicate `name`, bad `amount`), `not_found` (unknown or foreign `account_id`), `conflict` (rename of a closed account / reopen of a not closed one), `forbidden` (reopen of an account closed by the system), `limit_exceeded` (the limit of virtual accounts is reached), `not_supported` (the account is not a `virtual` one). No server push (the owner receives `afbws.account.list.v2`).
+ * Lifecycle of a `virtual` account. Request: `name` (1..64 characters, unique among the owner's NOT closed virtual accounts, case-insensitive) and, optionally, `account_id`. WITHOUT `account_id` the request opens a new virtual account: `amount` is required (starting capital in rubles, a positive decimal string, no upper bound); `lifecycle` is forbidden. WITH `account_id` it renames that account: `amount` is forbidden. WITH `account_id` and `lifecycle: active` it REOPENS the caller's own closed account (`closed -> active`); `amount` is forbidden, `name` is then optional (omitted = keep the name; the name must stay unique among the owner's not closed accounts, otherwise `validation_error`). The limit of virtual accounts counts only not closed accounts (reopening over the limit is `limit_exceeded`). Renaming a closed account is not allowed (`conflict`: reopen it first); reopening an account that is not closed is `conflict`. An account closed by the system (a portfolio account) is not reopened by the user: `forbidden`. Opening writes the initial `deposit` of `amount` into the account log (a row of the `ledger`, `source: manual`). The maximum number of virtual accounts is a server setting. WITH `account_id` and `lifecycle: active` for the caller's own `blocked` account of ANY kind (`virtual`, `bond`, broker) it UNBLOCKS it (`blocked -> active`); `name` and `amount` are forbidden; a `bond` account whose portfolio no longer exists: `conflict`; a broker account that the connector's report no longer contains is moved to `suspended` by the next synchronization (as usual); unblocking an account that is not `blocked` is `conflict`. Response (same `request_id`): `item` — the account snapshot after the change. Errors (`afbws.account.error.v2`): `validation_error` (bad or duplicate `name`, bad `amount`), `not_found` (unknown or foreign `account_id`), `conflict` (rename of a closed account / reopen of a not closed one), `forbidden` (reopen of an account closed by the system), `conflict` also for unblocking an account that is not `blocked` or a `bond` account without a portfolio, `limit_exceeded` (the limit of virtual accounts is reached), `not_supported` (the account is not a `virtual` one). No server push (the owner receives `afbws.account.list.v2`).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsAccountChannelV2_Set".
@@ -231,7 +233,7 @@ export type AfbwsAccountChannelV2_Set = {
    */
   amount?: string;
   /**
-   * Request only: reopen the caller's own closed account (`closed -> active`). Allowed only together with `account_id`; forbidden when opening a new account and together with `amount`.
+   * Request only: reopen the caller's own closed account (`closed -> active`). Allowed only together with `account_id`; forbidden when opening a new account and together with `amount`. Also unblocks the caller's own `blocked` account (`blocked -> active`, any kind); `name` and `amount` are forbidden.
    */
   lifecycle?: 'active';
   item?: AccountV2Snapshot2;
@@ -2689,6 +2691,14 @@ export interface AccessV1UserRow {
    * Статус подписки (вычисляет бэкенд), первое сработавшее в порядке active → grace → trial → ended → trial_ended → null: `active` — открыт период подписки; `grace` — идёт льготный период (`grace_until` ≥ сегодня); `trial` — идёт пробный период (этап 2ж); `ended` — периоды подписки были, открытого нет, льготы нет; `trial_ended` — пробный период был и закончился, подписки не было (этап 2ж); null — ничего из перечисленного. Фронт неизвестный статус не рисует.
    */
   subscription_status: 'active' | 'grace' | 'trial' | 'ended' | 'trial_ended' | null;
+  /**
+   * Статус учётной записи: `active` — обычная; `blocked` — заблокирована персоналом (`users.block`): вход запрещён, сессии удалены, счета пользователя заблокированы. Показывается бейджем в списке; удалить (`users.delete`) можно только `blocked`. Фронт неизвестный статус не рисует.
+   */
+  status: 'active' | 'blocked';
+  /**
+   * Когда статус сменился (подпись к бейджу); null — статус не менялся.
+   */
+  status_at: string | null;
 }
 /**
  * A tier and its label (for choosing a tier in the staff UI).
@@ -2768,7 +2778,7 @@ export interface AccessV1UsersAddItem {
   password?: string;
 }
 /**
- * Запрос: `items[]` — `{user_id, name?, tier?, capabilities?, grace_until?, reset_password?}` (хотя бы одно поле кроме `user_id`; `reset_password: true` — сброс пароля `local`, staff). Поле `tier` хотя бы в одном элементе от не-admin → error `forbidden`; неизвестный tier / снятие последнего `admin` → `validation_error`. Ответ: `items[]` — обновлённые строки userRow. Пакет — всё или ничего: все элементы проверяются до записи, одна транзакция; ошибка → error с перечнем `user_id` и причин в `message`; повтор `user_id` в `items` → `validation_error`. `user_id` — только из реестра пользователей.
+ * Запрос: `items[]` — `{user_id, name?, tier?, capabilities?, grace_until?, reset_password?}` (хотя бы одно поле кроме `user_id`; `reset_password: true` — сброс пароля `local`, staff). Поле `tier` хотя бы в одном элементе от не-admin → error `forbidden`; неизвестный tier / снятие последнего `admin` → `validation_error`. Ответ: `items[]` — обновлённые строки userRow. Пакет — всё или ничего: все элементы проверяются до записи, одна транзакция; ошибка → error с перечнем `user_id` и причин в `message`; повтор `user_id` в `items` → `validation_error`. Понижение персонала до не-персонала (`tier`), у которого есть публичные строки, → `validation_error` «сначала передайте публичные сущности» (см. `users.transfer`). `user_id` — только из реестра пользователей.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccessV1UsersSet".
@@ -2783,7 +2793,7 @@ export interface AccessV1UsersSet {
   items: [AccessV1UsersSetItem, ...AccessV1UsersSetItem[]] | [AccessV1UserRow, ...AccessV1UserRow[]];
 }
 /**
- * Запрос: `items[]` — `{user_id}`. Ответ: `items[]` — `{user_id}` удалённых. Удаляются запись реестра, личное членство в tier и добавленные capabilities; периоды подписки и журнал действий персонала остаются; у `local` удаляется и учётная запись входа (вход невозможен). Пользователь внешнего провайдера после удаления может снова войти и появится заново по общим правилам. Объекты пользователя (настройки, алармы, планы) не трогаются. Нельзя удалить себя и последнего `admin` → `validation_error`. Пакет — всё или ничего; неизвестный `user_id` / повтор в `items` → `validation_error`.
+ * Запрос: `items[]` — `{user_id}`. Ответ: `items[]` — `{user_id}` удалённых. Удаляются только пользователи в статусе `blocked` и не персонал, иначе `validation_error` с причиной. Удаляются запись реестра, личное членство в tier, добавленные capabilities и ВСЕ данные пользователя каскадом (счета с журналом, планы, сделки, алармы, примитивы, наборы данных, личные настройки); периоды подписки и журнал действий (событие `delete`) остаются; у `local` удаляется и учётная запись входа (вход невозможен). Если у пользователя есть сделки не в терминальном статусе (закрытие при блокировке ещё не исполнено в BF) → error `conflict`, количество сделок в `message`; операцию можно повторить позже. Пользователь внешнего провайдера после удаления может снова войти и появится заново по общим правилам. Нельзя удалить себя и последнего `admin` → `validation_error`. Пакет — всё или ничего; неизвестный `user_id` / повтор в `items` → `validation_error`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccessV1UsersDelete".
@@ -2807,6 +2817,56 @@ export interface AccessV1UsersDelete {
  */
 export interface AccessV1UsersDeleteItem {
   user_id: string;
+}
+/**
+ * Запрос: `items[]` — `{user_id, blocked}`. Ответ: `items[]` — обновлённые строки userRow. Права: операция доступна персоналу (admin и manager); manager блокирует и разблокирует только не-персонал, admin — не-персонал и manager; admin не блокирует никто. Нарушение прав (manager → manager) → error `forbidden`; цель admin, повтор `user_id` в `items` или неизвестный `user_id` → `validation_error`. Пакет — всё или ничего: все элементы проверяются до записи, одна транзакция. `blocked: true`: `status = blocked`, счета пользователя (кроме `closed`) переходят в `blocked` (см. afbws.account.channel.v2), записывается событие `block`, сессии пользователя удаляются и его открытые WS закрываются кодом 4001 (`unauthorized`), затем для каждой живой сделки (`published | active | paused`) подаётся та же команда закрытия, что и «Закрыть» пользователя (виртуальная — по последней цене, реальная — команда в BF); ответ не ждёт исполнения в BF. Вход по HTTP (`/auth/login`, `/auth/link`) заблокированному отвечает 403, `afbws.auth.v1` не меняется. `blocked: false`: `status = active`, записывается событие `unblock`; счета остаются `blocked` — пользователь разблокирует их сам (`afbws.account.set.v2`). Повторная блокировка заблокированного и разблокировка активного — без ошибки и без события (идемпотентно).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsAccessChannelV1_UsersBlock".
+ */
+export interface AfbwsAccessChannelV1_UsersBlock {
+  channel: 'access';
+  schema: 'afbws.access.users.block.v1';
+  request_id: AfbwsCommonV1_RequestId;
+  /**
+   * Запрос: элементы usersBlockItem; ответ: строки userRow.
+   */
+  items:
+    | [AfbwsAccessChannelV1_UsersBlockItem, ...AfbwsAccessChannelV1_UsersBlockItem[]]
+    | [AccessV1UserRow, ...AccessV1UserRow[]];
+}
+/**
+ * Элемент запроса users.block: `blocked: true` — заблокировать, `false` — разблокировать.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsAccessChannelV1_UsersBlockItem".
+ */
+export interface AfbwsAccessChannelV1_UsersBlockItem {
+  user_id: string;
+  blocked: boolean;
+}
+/**
+ * Запрос: `from_user_id`, `to_user_id`. Ответ: те же поля + `count` — число переданных строк. Только admin (иначе error `forbidden`). Получатель — персонал (admin или manager), `status = active`, не тот же пользователь; иначе `validation_error`; неизвестный `user_id` → `validation_error`. Передаются все публичные строки `from_user_id`: подборки (`user_set` global) и публичные портфели (вместе со своим облигационным счётом), общие индикаторы, наборы данных, пресеты и стили примитивов. Одна транзакция. Конфликт имён у получателя (там, где имя уникально в пределах владельца) → error `conflict` с перечнем имён в `message`, ничего не передано. Используется диалогом понижения персонала: сначала `users.transfer`, затем `users.set` с `tier`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsAccessChannelV1_UsersTransfer".
+ */
+export interface AfbwsAccessChannelV1_UsersTransfer {
+  channel: 'access';
+  schema: 'afbws.access.users.transfer.v1';
+  request_id: AfbwsCommonV1_RequestId;
+  /**
+   * Чьи публичные сущности передаются.
+   */
+  from_user_id: string;
+  /**
+   * Кому передаются.
+   */
+  to_user_id: string;
+  /**
+   * Только в ответе: число переданных строк.
+   */
+  count?: number;
 }
 /**
  * Запрос: только `request_id`. Ответ: `trial` — новое состояние пробного периода (как access.trial); затем пуш afbws.auth.v1. Пробный период включается один раз: `trial_started_on` = сегодня, `trial_ends_on` = сегодня + `trial_days` − 1. Недоступен → error `validation_error` «Пробный период недоступен».
@@ -3232,7 +3292,7 @@ export interface AccessV1Denied {
   message: string;
 }
 /**
- * `code` is a closed subset of common errorCode: `forbidden` (the operation is not allowed for the connection's tier: not staff / not admin), `validation_error`, `not_found` (unknown user / tier), `invalid_channel`, `invalid_schema`, `internal_error`.
+ * `code` is a closed subset of common errorCode: `forbidden` (the operation is not allowed for the connection's tier: not staff / not admin), `validation_error`, `conflict` (`users.delete`: есть сделки не в терминальном статусе; `users.transfer`: конфликт имён у получателя), `not_found` (unknown user / tier), `invalid_channel`, `invalid_schema`, `internal_error`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccessV1Error".
@@ -3241,7 +3301,14 @@ export interface AccessV1Error {
   channel: 'access';
   schema: 'afbws.access.error.v1';
   request_id: AfbwsCommonV1_RequestId;
-  code: 'forbidden' | 'validation_error' | 'not_found' | 'invalid_channel' | 'invalid_schema' | 'internal_error';
+  code:
+    | 'forbidden'
+    | 'validation_error'
+    | 'conflict'
+    | 'not_found'
+    | 'invalid_channel'
+    | 'invalid_schema'
+    | 'internal_error';
   message: string;
 }
 /**
@@ -3267,9 +3334,9 @@ export interface AccountV2Snapshot {
    */
   external_id: string | null;
   /**
-   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`.
+   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
-  lifecycle: 'active' | 'suspended' | 'closed';
+  lifecycle: 'active' | 'suspended' | 'closed' | 'blocked';
   /**
    * True for the account orders are placed on. Only the trading account of a connector is listed, so it is true for every broker account; always true for `virtual` and `bond`.
    */
@@ -3390,9 +3457,9 @@ export interface AccountV2Snapshot1 {
    */
   external_id: string | null;
   /**
-   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`.
+   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
-  lifecycle: 'active' | 'suspended' | 'closed';
+  lifecycle: 'active' | 'suspended' | 'closed' | 'blocked';
   /**
    * True for the account orders are placed on. Only the trading account of a connector is listed, so it is true for every broker account; always true for `virtual` and `bond`.
    */
@@ -3448,9 +3515,9 @@ export interface AccountV2Snapshot2 {
    */
   external_id: string | null;
   /**
-   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`.
+   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
-  lifecycle: 'active' | 'suspended' | 'closed';
+  lifecycle: 'active' | 'suspended' | 'closed' | 'blocked';
   /**
    * True for the account orders are placed on. Only the trading account of a connector is listed, so it is true for every broker account; always true for `virtual` and `bond`.
    */
@@ -3485,7 +3552,7 @@ export interface AccountV2Snapshot2 {
   as_of?: string;
 }
 /**
- * Request: `account_id` of a `virtual` account. An account without history (no deals, trades, cash flows or adjustments; hidden deals count) is deleted physically. An account with history is CLOSED instead (`lifecycle: closed`; read-only, the history stays available, the user may reopen it with `account.set`). Closing while the account has live deals (`published | active | paused`) is `conflict`. The last virtual account can be deleted too. Response (same `request_id`): `account_id` of the deleted or closed account (the shape does not tell which; a closed account stays in `afbws.account.list.v2` with `lifecycle: closed`). Errors (`afbws.account.error.v2`): `not_found` (unknown or foreign), `not_supported` (the account is not a `virtual` one), `conflict` (the account has live deals). No server push (the owner receives `afbws.account.list.v2`).
+ * Request: `account_id` of the caller's own account. An `active` or `suspended` `virtual` account without history (no deals, trades, cash flows or adjustments; hidden deals count) is deleted physically. An `active` or `suspended` `virtual` account with history is CLOSED instead (`lifecycle: closed`; read-only, the history stays available, the user may reopen it with `account.set`). Closing while the account has live deals (`published | active | paused`) is `conflict`. The last virtual account can be deleted too. A `closed` or `blocked` account (ANY kind) is deleted PHYSICALLY together with its whole history (deals, plans on this account, the account log); the frontend asks the user to confirm; live deals (`published | active | paused`) of the account: `conflict`. Response (same `request_id`): `account_id` of the deleted or closed account (the shape does not tell which; a closed account stays in `afbws.account.list.v2` with `lifecycle: closed`). Errors (`afbws.account.error.v2`): `not_found` (unknown or foreign), `not_supported` (an `active` / `suspended` account that is not a `virtual` one), `conflict` (the account has live deals). No server push (the owner receives `afbws.account.list.v2`).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsAccountChannelV2_Delete".
@@ -3518,9 +3585,9 @@ export interface AccountV2Snapshot3 {
    */
   external_id: string | null;
   /**
-   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`.
+   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
-  lifecycle: 'active' | 'suspended' | 'closed';
+  lifecycle: 'active' | 'suspended' | 'closed' | 'blocked';
   /**
    * True for the account orders are placed on. Only the trading account of a connector is listed, so it is true for every broker account; always true for `virtual` and `bond`.
    */
@@ -5089,9 +5156,9 @@ export interface AccountV2Snapshot4 {
    */
   external_id: string | null;
   /**
-   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`.
+   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
-  lifecycle: 'active' | 'suspended' | 'closed';
+  lifecycle: 'active' | 'suspended' | 'closed' | 'blocked';
   /**
    * True for the account orders are placed on. Only the trading account of a connector is listed, so it is true for every broker account; always true for `virtual` and `bond`.
    */
