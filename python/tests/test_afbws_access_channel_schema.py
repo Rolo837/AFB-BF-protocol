@@ -484,8 +484,8 @@ def test_users_list_labels_shape(registry):
 
 
 _USER_ROW_KEYS = {
-    "user_id", "provider", "name", "display_name", "tier", "capabilities", "personal_capabilities",
-    "last_seen_at", "grace_until", "subscription_status", "status", "status_at",
+    "user_id", "external_id", "provider", "name", "display_name", "tier", "capabilities",
+    "personal_capabilities", "last_seen_at", "grace_until", "subscription_status", "status", "status_at",
 }
 
 
@@ -508,6 +508,9 @@ def test_user_row_shape(registry):
     _ok(v, {**row, "last_seen_at": None})  # created by admin, never logged in
     _ok(v, {**row, "name": "Иван", "display_name": None})
     _bad(v, {**row, "name": 1})
+    assert [r["external_id"] for r in rows][:2] == ["282811500", "301122334"] and rows[-1]["external_id"] is None
+    _ok(v, {**row, "external_id": None})
+    _bad(v, {**row, "external_id": 282811500})
     for removed, val in (("tier_source", "group"), ("first_seen_at", "2026-10-01T09:12:00Z"),
                          ("trial_started_on", None), ("trial_ends_on", None), ("late_days", 0),
                          ("subscription", None), ("personal_tier", None), ("grant_until", None)):
@@ -533,8 +536,9 @@ def test_users_add_request_vs_response(registry):
     _ok(v, {**gc, "items": [{**item, "name": "Иван", "capabilities": []}]})
     _bad(v, {**gc, "items": []})
     _bad(v, {k: x for k, x in gc.items() if k != "items"})
-    for key in ("provider", "external_id", "tier"):
+    for key in ("provider", "tier"):
         _bad(v, {**gc, "items": [{k: x for k, x in item.items() if k != key}]})
+    _ok(v, {**gc, "items": [{k: x for k, x in item.items() if k != "external_id"}]})  # local: login optional
     _bad(v, {**gc, "items": [{**item, "external_id": ""}]})
     _bad(v, {**gc, "items": [{**item, "external_id": 315500771}]})
     _bad(v, {**gc, "items": [{**item, "name": None}]})
@@ -542,7 +546,7 @@ def test_users_add_request_vs_response(registry):
     _bad(v, {**gc, "items": [{**item, "provider": "GetCourse"}]})
     _bad(v, {**gc, "items": [{**item, "tier": None}]})
     _bad(v, {**gc, "items": [{**item, "capabilities": ["local"]}]})
-    _bad(v, {**gc, "items": [{**item, "user_id": "gc_315500771"}]})  # user_id is built by the provider adapter
+    _bad(v, {**gc, "items": [{**item, "user_id": "user-c4e2-08b9-6d13"}]})  # user_id is assigned by the backend
     _bad(v, {**gc, "items": [{**item, "grace_until": None}]})
     _bad(v, {**gc, "items": [item, resp["items"][0]]})  # request and response rows are not mixed
     _bad(v, {**resp, "items": [{**resp["items"][0], "password": "x"}]})  # password never returned
