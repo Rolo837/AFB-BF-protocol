@@ -9,13 +9,17 @@
 ## Unreleased
 
 ### Added
-- tradeplan.channel.v2: поле description (string|null, ≤4000) в planInput/planItem, графическая аннотация плана annotation ($defs/annotation в tradeplan.v2.json: layout + shapes, только в planItem) и операция afbws.tradeplan.annotate.v2 (запрос и ответ одной схемой, ответ — обновлённый planItem); цвет фигур — enum палитры favoriteColor
 
 ### Changed
 
 ### Fixed
 
 ### Removed
+
+## v2.12.12 — 2026-12-07
+
+### Added
+- tradeplan.channel.v2: поле description (string|null, ≤4000) в planInput/planItem, графическая аннотация плана annotation ($defs/annotation в tradeplan.v2.json: layout + shapes, только в planItem) и операция afbws.tradeplan.annotate.v2 (запрос и ответ одной схемой, ответ — обновлённый planItem); цвет фигур — enum палитры favoriteColor
 
 ## v2.12.11 — 2026-12-06
 
