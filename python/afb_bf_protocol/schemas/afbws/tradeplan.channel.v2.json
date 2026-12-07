@@ -10,6 +10,7 @@
     { "$ref": "#/$defs/set" },
     { "$ref": "#/$defs/delete" },
     { "$ref": "#/$defs/archive" },
+    { "$ref": "#/$defs/annotate" },
     { "$ref": "#/$defs/sync" },
     { "$ref": "#/$defs/error" }
   ],
@@ -57,7 +58,7 @@
     "planInput": {
       "type": "object",
       "title": "afb.tradeplan.v2 as accepted by `set` — the user-editable part of a plan.",
-      "description": "Deliberately has NO server-owned fields: `status` (lifecycle is driven by the plan's deals), `activated_at`, `closed_at`, `archived_at`, `created_at`, `updated_at`, `delivery_at`, `archived_components`, `instrument_missing`; the server keeps them from its own storage (a create starts as `draft`). `ticker` is not accepted either: `instrument_key` is the only instrument reference (case-sensitive, never normalized). `editor` (frontend editor-mode hint) is not part of the channel: the current frontend neither sends nor reads it. The binding to a connector and account is not part of the plan (it lives in the deal, see `afbws.deal.publish`).",
+      "description": "Deliberately has NO server-owned fields: `status` (lifecycle is driven by the plan's deals), `activated_at`, `closed_at`, `archived_at`, `created_at`, `updated_at`, `delivery_at`, `archived_components`, `instrument_missing`; the server keeps them from its own storage (a create starts as `draft`). `ticker` is not accepted either: `instrument_key` is the only instrument reference (case-sensitive, never normalized). `description` (string|null, <=4000; absent or null clears it, the client always sends the current value) is user-editable. `annotation` is NOT accepted here (it is written only by `afbws.tradeplan.annotate.v2`, so editing a plan never overwrites it). `editor` (frontend editor-mode hint) is not part of the channel: the current frontend neither sends nor reads it. The binding to a connector and account is not part of the plan (it lives in the deal, see `afbws.deal.publish`).",
       "required": ["schema", "id", "instrument_key", "direction", "entries", "stop_loss", "take_profit", "sizing"],
       "additionalProperties": false,
       "properties": {
@@ -68,13 +69,14 @@
         "entries": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/legInput" } },
         "stop_loss": { "type": "array", "items": { "$ref": "#/$defs/legInput" } },
         "take_profit": { "type": "array", "items": { "$ref": "#/$defs/legInput" } },
-        "sizing": { "$ref": "../common.v1.json#/$defs/sizing" }
+        "sizing": { "$ref": "../common.v1.json#/$defs/sizing" },
+        "description": { "$ref": "../tradeplan.v2.json#/$defs/planDescription" }
       }
     },
     "planItem": {
       "type": "object",
       "title": "afb.tradeplan.v2 as returned by the server (list/set/archive/sync, and `rejected[].item` on a conflict).",
-      "description": "An allow-list projection of the stored plan. `status` is the plan lifecycle (draft -> published -> completed, + archived manually). `activated_at`/`closed_at`/`created_at`/`updated_at` are market-time ISO strings, `activated_at`/`closed_at` may be empty. Instrument: `instrument_key` is always present and is the only identifier. `instrument_missing: true` means the key is not found in the instrument catalog (an archived instrument is found, so not missing; a plan stored before the key became mandatory whose old reference the server could not resolve comes with that old reference echoed in `instrument_key` and `instrument_missing: true`). The projection carries no `ticker` field: the instrument is identified by `instrument_key` alone. Never returned: `delivery_at`, `archived_components`, `archived_at`, `editor`.",
+      "description": "An allow-list projection of the stored plan. `status` is the plan lifecycle (draft -> published -> completed, + archived manually). `activated_at`/`closed_at`/`created_at`/`updated_at` are market-time ISO strings, `activated_at`/`closed_at` may be empty. Instrument: `instrument_key` is always present and is the only identifier. `instrument_missing: true` means the key is not found in the instrument catalog (an archived instrument is found, so not missing; a plan stored before the key became mandatory whose old reference the server could not resolve comes with that old reference echoed in `instrument_key` and `instrument_missing: true`). The projection carries no `ticker` field: the instrument is identified by `instrument_key` alone. Optional `description` (string|null, <=4000) and `annotation` (annotation|null, see ../tradeplan.v2.json#/$defs/annotation) are returned when stored. Never returned: `delivery_at`, `archived_components`, `archived_at`, `editor`.",
       "required": ["schema", "id", "instrument_key", "direction", "status", "entries", "stop_loss", "take_profit", "sizing", "activated_at", "closed_at", "created_at", "updated_at"],
       "additionalProperties": false,
       "properties": {
@@ -91,6 +93,8 @@
         "stop_loss": { "type": "array", "items": { "$ref": "#/$defs/legItem" } },
         "take_profit": { "type": "array", "items": { "$ref": "#/$defs/legItem" } },
         "sizing": { "$ref": "../common.v1.json#/$defs/sizing" },
+        "description": { "$ref": "../tradeplan.v2.json#/$defs/planDescription" },
+        "annotation": { "anyOf": [{ "$ref": "../tradeplan.v2.json#/$defs/annotation" }, { "type": "null" }] },
         "activated_at": { "type": "string" },
         "closed_at": { "type": "string" },
         "created_at": { "type": "string" },
@@ -226,6 +230,25 @@
       "oneOf": [
         { "required": ["ids"], "not": { "anyOf": [{ "required": ["items"] }, { "required": ["rejected"] }] } },
         { "required": ["items"], "not": { "required": ["ids"] } }
+      ]
+    },
+    "annotate": {
+      "type": "object",
+      "title": "afbws.tradeplan.annotate.v2 — set or remove the graphical annotation of one plan (request / response).",
+      "description": "Request: `id` + `annotation` (annotation or null; null removes it, the client sends null when there are no shapes). Response (same `request_id`): `item` — the updated authoritative `planItem`; the user's other sessions get a `sync`. Distinguished by `item`: present => response, absent => request. Allowed in every non-archived status. Failures come as `afbws.tradeplan.error.v2`: foreign or missing plan - `not_found`, `archived` plan - `conflict`, JSON larger than 128 KB - `validation_error`.",
+      "required": ["channel", "schema", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "channel": { "const": "tradeplan" },
+        "schema": { "const": "afbws.tradeplan.annotate.v2" },
+        "request_id": { "$ref": "common.v1.json#/$defs/requestId" },
+        "id": { "$ref": "../common.v1.json#/$defs/tradeplanId" },
+        "annotation": { "anyOf": [{ "$ref": "../tradeplan.v2.json#/$defs/annotation" }, { "type": "null" }] },
+        "item": { "$ref": "#/$defs/planItem" }
+      },
+      "oneOf": [
+        { "required": ["id", "annotation"], "not": { "required": ["item"] } },
+        { "required": ["item"], "not": { "anyOf": [{ "required": ["id"] }, { "required": ["annotation"] }] } }
       ]
     },
     "sync": {

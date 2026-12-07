@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 6a2d751ed060c98db950f266b7c82d4dc2f534b6f844b78daad19c103e3aab47
+ * source-hash: 6196cb4295be32b0d7a26d2e09f0937242924d7ae0db04e87e2601179dc4caec
  */
 
 /**
@@ -2529,7 +2529,13 @@ export type AfbwsScreenerChannelV1_ExportRef = string;
  * via the `definition` "TradeplanChannelV2Message".
  */
 export type TradeplanChannelV2Message =
-  TradeplanV2List | TradeplanV2Set | TradeplanV2Delete | TradeplanV2Archive | TradeplanV2Sync | TradeplanV2Error;
+  | TradeplanV2List
+  | TradeplanV2Set
+  | TradeplanV2Delete
+  | TradeplanV2Archive
+  | AfbwsTradeplanChannelV2_Annotate
+  | TradeplanV2Sync
+  | TradeplanV2Error;
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "TradeplanV2_ConditionOp".
@@ -2551,6 +2557,41 @@ export type TradeplanV2_ConditionLeft =
 export type TradeplanV2_ConditionRight =
   ConditionV1_RightConst | ConditionV1_IndicatorExpr | ConditionV1_DatasetExpr | TradeplanV2_PrimitiveRef;
 /**
+ * Free-form text of the student explaining why the plan was built (at most 4000 characters). `null`/absent = no description. Frontend readers: plan editor, plan description window.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "TradeplanV2_PlanDescription".
+ */
+export type TradeplanV2_PlanDescription = string | null;
+/**
+ * Drawn shape. `points`: arrow/line/rect/ellipse - 4 numbers (x1,y1,x2,y2), text - 2 numbers (x,y), freehand - flat x,y list of at most 2000 numbers. `text` is present only for kind=text.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "TradeplanV2_AnnotationShape".
+ */
+export type TradeplanV2_AnnotationShape = {
+  [k: string]: unknown;
+} & {
+  id: string;
+  kind: 'arrow' | 'line' | 'rect' | 'ellipse' | 'freehand' | 'text';
+  /**
+   * Same list and order as afbws.catalog.channel.v1 (kept in lockstep; no cross-reference on purpose).
+   */
+  color: 'yellow' | 'red' | 'blue' | 'green' | 'gray' | 'orange' | 'cyan' | 'purple' | 'pink' | 'teal';
+  width: number;
+  dash: 'solid' | 'dashed' | 'dotted';
+  /**
+   * @minItems 2
+   * @maxItems 2000
+   */
+  points: [number, number, ...number[]];
+  /**
+   * Degrees; omitted when 0.
+   */
+  rotation?: number;
+  text?: string;
+};
+/**
  * Request: `ids[]` (at least one). Response (same `request_id`): `items[]` — the archived plans (status `archived`) — and `rejected[]` (a plan with a live deal that already entered a position is rejected with `conflict` and its current `item`). Exactly one of `ids` / `items`. Archival is also delivered as a single `sync` push (all archived plans in one message) to the user's other connections.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -2568,6 +2609,23 @@ export type TradeplanV2Archive = {
   rejected?: TradeplanV2Rejection[];
 } & TradeplanV2Archive1;
 export type TradeplanV2Archive1 = {
+  [k: string]: unknown;
+};
+/**
+ * Request: `id` + `annotation` (annotation or null; null removes it, the client sends null when there are no shapes). Response (same `request_id`): `item` — the updated authoritative `planItem`; the user's other sessions get a `sync`. Distinguished by `item`: present => response, absent => request. Allowed in every non-archived status. Failures come as `afbws.tradeplan.error.v2`: foreign or missing plan - `not_found`, `archived` plan - `conflict`, JSON larger than 128 KB - `validation_error`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsTradeplanChannelV2_Annotate".
+ */
+export type AfbwsTradeplanChannelV2_Annotate = {
+  channel: 'tradeplan';
+  schema: 'afbws.tradeplan.annotate.v2';
+  request_id: AfbwsCommonV1_RequestId;
+  id?: TradeplanId;
+  annotation?: TradeplanV2_Annotation | null;
+  item?: TradeplanV2PlanItem;
+} & AfbwsTradeplanChannelV2_Annotate1;
+export type AfbwsTradeplanChannelV2_Annotate1 = {
   [k: string]: unknown;
 };
 /**
@@ -9270,7 +9328,7 @@ export interface TradeplanV2List {
   items?: TradeplanV2PlanItem[];
 }
 /**
- * An allow-list projection of the stored plan. `status` is the plan lifecycle (draft -> published -> completed, + archived manually). `activated_at`/`closed_at`/`created_at`/`updated_at` are market-time ISO strings, `activated_at`/`closed_at` may be empty. Instrument: `instrument_key` is always present and is the only identifier. `instrument_missing: true` means the key is not found in the instrument catalog (an archived instrument is found, so not missing; a plan stored before the key became mandatory whose old reference the server could not resolve comes with that old reference echoed in `instrument_key` and `instrument_missing: true`). The projection carries no `ticker` field: the instrument is identified by `instrument_key` alone. Never returned: `delivery_at`, `archived_components`, `archived_at`, `editor`.
+ * An allow-list projection of the stored plan. `status` is the plan lifecycle (draft -> published -> completed, + archived manually). `activated_at`/`closed_at`/`created_at`/`updated_at` are market-time ISO strings, `activated_at`/`closed_at` may be empty. Instrument: `instrument_key` is always present and is the only identifier. `instrument_missing: true` means the key is not found in the instrument catalog (an archived instrument is found, so not missing; a plan stored before the key became mandatory whose old reference the server could not resolve comes with that old reference echoed in `instrument_key` and `instrument_missing: true`). The projection carries no `ticker` field: the instrument is identified by `instrument_key` alone. Optional `description` (string|null, <=4000) and `annotation` (annotation|null, see ../tradeplan.v2.json#/$defs/annotation) are returned when stored. Never returned: `delivery_at`, `archived_components`, `archived_at`, `editor`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "TradeplanV2PlanItem".
@@ -9292,6 +9350,8 @@ export interface TradeplanV2PlanItem {
   stop_loss: TradeplanV2LegItem[];
   take_profit: TradeplanV2LegItem[];
   sizing: DealSizing;
+  description?: TradeplanV2_PlanDescription;
+  annotation?: TradeplanV2_Annotation | null;
   activated_at: string;
   closed_at: string;
   created_at: string;
@@ -9335,6 +9395,125 @@ export interface TradeplanV2_PrimitiveRef {
   edge?: 'upper' | 'lower';
 }
 /**
+ * Single per-plan graphical annotation: the workspace layout to restore when the plan is selected plus the shapes drawn over it. Shape coordinates are normalized 0..1 inside `layout.frame` (the frame of charts + addon at save time), so a different window size only rescales the shapes. An empty `shapes` is not stored: the client sends `annotation: null` instead.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "TradeplanV2_Annotation".
+ */
+export interface TradeplanV2_Annotation {
+  layout: {
+    /**
+     * Size in px of the `charts + addon` frame at save time.
+     */
+    frame: {
+      width: number;
+      height: number;
+    };
+    /**
+     * The second chart is enabled.
+     */
+    dual_chart: boolean;
+    /**
+     * Share of the width taken by the second chart; null when dual_chart=false.
+     */
+    chart2_ratio: number | null;
+    /**
+     * Width in px of the addon (the plan editor).
+     */
+    addon_width: number;
+    /**
+     * One item per chart, left to right.
+     *
+     * @minItems 1
+     * @maxItems 2
+     */
+    slots:
+      | [
+          {
+            /**
+             * Case-sensitive, never normalized.
+             */
+            instrument_key: string;
+            timeframe: string;
+            /**
+             * applied_preset of the slot; if the preset no longer exists the current series layout is kept.
+             */
+            preset_id: string | null;
+            /**
+             * Visible time range, unix seconds.
+             */
+            time_range: {
+              from: number;
+              to: number;
+            };
+            /**
+             * Visible range of the right price scale.
+             */
+            price_range: {
+              min: number;
+              max: number;
+            };
+          }
+        ]
+      | [
+          {
+            /**
+             * Case-sensitive, never normalized.
+             */
+            instrument_key: string;
+            timeframe: string;
+            /**
+             * applied_preset of the slot; if the preset no longer exists the current series layout is kept.
+             */
+            preset_id: string | null;
+            /**
+             * Visible time range, unix seconds.
+             */
+            time_range: {
+              from: number;
+              to: number;
+            };
+            /**
+             * Visible range of the right price scale.
+             */
+            price_range: {
+              min: number;
+              max: number;
+            };
+          },
+          {
+            /**
+             * Case-sensitive, never normalized.
+             */
+            instrument_key: string;
+            timeframe: string;
+            /**
+             * applied_preset of the slot; if the preset no longer exists the current series layout is kept.
+             */
+            preset_id: string | null;
+            /**
+             * Visible time range, unix seconds.
+             */
+            time_range: {
+              from: number;
+              to: number;
+            };
+            /**
+             * Visible range of the right price scale.
+             */
+            price_range: {
+              min: number;
+              max: number;
+            };
+          }
+        ];
+  };
+  /**
+   * @maxItems 200
+   */
+  shapes: TradeplanV2_AnnotationShape[];
+}
+/**
  * Request: `items[]` (at least one) of `planInput` — create or update by `item.id`, batched. Response (same `request_id`): `items[]` the applied authoritative `planItem`s (possibly empty), `rejected[]` for plans that were not applied (a stale/conflicting plan carries its current `planItem` in `rejected[].item`), and `amend_results[]` — the per-deal outcome of re-amending the live deals of every applied plan (empty for creates only; each row names its `tradeplan_id`). Distinguished by `amend_results`: present => response, absent => request. A failing plan never fails the batch. There is no push on set.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -9349,7 +9528,7 @@ export interface TradeplanV2Set {
   amend_results?: TradeplanV2AmendResultItem[];
 }
 /**
- * Deliberately has NO server-owned fields: `status` (lifecycle is driven by the plan's deals), `activated_at`, `closed_at`, `archived_at`, `created_at`, `updated_at`, `delivery_at`, `archived_components`, `instrument_missing`; the server keeps them from its own storage (a create starts as `draft`). `ticker` is not accepted either: `instrument_key` is the only instrument reference (case-sensitive, never normalized). `editor` (frontend editor-mode hint) is not part of the channel: the current frontend neither sends nor reads it. The binding to a connector and account is not part of the plan (it lives in the deal, see `afbws.deal.publish`).
+ * Deliberately has NO server-owned fields: `status` (lifecycle is driven by the plan's deals), `activated_at`, `closed_at`, `archived_at`, `created_at`, `updated_at`, `delivery_at`, `archived_components`, `instrument_missing`; the server keeps them from its own storage (a create starts as `draft`). `ticker` is not accepted either: `instrument_key` is the only instrument reference (case-sensitive, never normalized). `description` (string|null, <=4000; absent or null clears it, the client always sends the current value) is user-editable. `annotation` is NOT accepted here (it is written only by `afbws.tradeplan.annotate.v2`, so editing a plan never overwrites it). `editor` (frontend editor-mode hint) is not part of the channel: the current frontend neither sends nor reads it. The binding to a connector and account is not part of the plan (it lives in the deal, see `afbws.deal.publish`).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "TradeplanV2PlanInput".
@@ -9366,6 +9545,7 @@ export interface TradeplanV2PlanInput {
   stop_loss: TradeplanV2LegInput[];
   take_profit: TradeplanV2LegInput[];
   sizing: DealSizing;
+  description?: TradeplanV2_PlanDescription;
 }
 /**
  * `leg_id` is optional on input: a new leg has none, the server assigns one on save (existing ids are never reassigned). `percent`/`logic` — see ../deal.v2.json#/$defs/legJoin.
@@ -11103,6 +11283,11 @@ export interface TradePlanV2 {
   stop_loss?: TradeplanV2_TpExitList;
   take_profit?: TradeplanV2_TpExitList;
   sizing: DealSizing;
+  description?: TradeplanV2_PlanDescription;
+  /**
+   * Graphical annotation of the plan (workspace layout + drawn shapes), one per plan. `null`/absent = none. Written only by `afbws.tradeplan.annotate.v2`, never by `set`.
+   */
+  annotation?: TradeplanV2_Annotation | null;
   /**
    * Server-owned storage field: AFB mail/deals read watermark (notifications with created_at <= delivery_at are treated as read on reconnect), advanced by the backend. Never part of the channel contract (afbws/tradeplan.channel.v2.json neither accepts nor returns it).
    */

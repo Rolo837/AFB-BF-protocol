@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 6a2d751ed060c98db950f266b7c82d4dc2f534b6f844b78daad19c103e3aab47
+# source-hash: 6196cb4295be32b0d7a26d2e09f0937242924d7ae0db04e87e2601179dc4caec
 
 from __future__ import annotations
 
@@ -2695,6 +2695,37 @@ class AfbwsScreenerChannelV1ListItem(TypedDict):
     size: int
 
 
+class AfbwsTradeplanChannelV2Annotate1(TypedDict):
+    """
+    Request: `id` + `annotation` (annotation or null; null removes it, the client sends null when there are no shapes). Response (same `request_id`): `item` — the updated authoritative `planItem`; the user's other sessions get a `sync`. Distinguished by `item`: present => response, absent => request. Allowed in every non-archived status. Failures come as `afbws.tradeplan.error.v2`: foreign or missing plan - `not_found`, `archived` plan - `conflict`, JSON larger than 128 KB - `validation_error`.
+    """
+
+    channel: Literal["tradeplan"]
+    schema: Literal["afbws.tradeplan.annotate.v2"]
+    request_id: AfbwsCommonV1RequestId
+    id: TradeplanId
+    annotation: TradeplanV2Annotation | None
+    item: NotRequired[TradeplanV2PlanItem]
+
+
+class AfbwsTradeplanChannelV2Annotate2(TypedDict):
+    """
+    Request: `id` + `annotation` (annotation or null; null removes it, the client sends null when there are no shapes). Response (same `request_id`): `item` — the updated authoritative `planItem`; the user's other sessions get a `sync`. Distinguished by `item`: present => response, absent => request. Allowed in every non-archived status. Failures come as `afbws.tradeplan.error.v2`: foreign or missing plan - `not_found`, `archived` plan - `conflict`, JSON larger than 128 KB - `validation_error`.
+    """
+
+    channel: Literal["tradeplan"]
+    schema: Literal["afbws.tradeplan.annotate.v2"]
+    request_id: AfbwsCommonV1RequestId
+    id: NotRequired[TradeplanId]
+    annotation: NotRequired[TradeplanV2Annotation | None]
+    item: TradeplanV2PlanItem
+
+
+AfbwsTradeplanChannelV2Annotate: TypeAlias = (
+    AfbwsTradeplanChannelV2Annotate1 | AfbwsTradeplanChannelV2Annotate2
+)
+
+
 class AlarmV2(TypedDict):
     """
     The AFB alarm entity (formerly v2 of the removed afb.alarm.v1): the instrument is identified by the full composite `instrument_key` (<MIC>[:<board|market>]:<ticker>, case-sensitive, never normalized — see afbws/common.v1.json#/$defs/instrumentKey) instead of the short `ticker`. v1 (identified by the short `ticker`) has been removed together with afbws.alarm.channel.v1; this schema is the only alarm entity and also hosts the condition-tree `$defs` (alarmConditionNode, alarmIndicatorExpr) referenced by notification.alarm.v1.json. AFB-side entity, NOT an AsyncAPI wire message, never crosses the AFB<->BF channel. it is documented here (rather than only in AFB) because it shares condition.v1.json's operator vocabulary with deal.v2 and tradeplan.v2. Replaces the legacy YAML shape (condition_type/trigger_type/value_type/value/value_ref flat fields, break_up/break_down operator names) with a conditionNode. Legacy alarms are read via a lazy converter (see docs/PROTOCOL.md 'Алармы' mapping table) and rewritten in this format on next save/reactivation; the API layer only accepts/emits this format going forward. `period` is the alarm's overall computation timeframe (legacy default '10min'); when `condition` is a price candle operator, `condition.timeframe` carries the candle timeframe and by construction equals `period`.
@@ -5050,6 +5081,15 @@ class Fill(TypedDict):
     timestamp: NotRequired[str | float | int | bool | dict[str, Any] | list[Any] | None]
 
 
+class Frame(TypedDict):
+    """
+    Size in px of the `charts + addon` frame at save time.
+    """
+
+    width: int
+    height: int
+
+
 class GpV2(TypedDict):
     """
     The AFB graphic-primitive entity (the only one; afb.gp.v1 was removed). Notable points: (1) the instrument is identified by the full composite `instrument_key` (afbws/common.v1.json#/$defs/instrumentKey) instead of the short `ticker`; (2) new kinds `trendline` and `fibonacci` — both two-anchor primitives; `trendline` is a sloped level: a straight line through start and stop, extended to the right beyond stop; undefined to the left of start; (3) the primitive's own parameters (`start`, `stop`, `text`) live in the `settings` dictionary, not at the root, so a kind can gain parameters without touching the envelope. ROOT = identity and server-side ownership: `schema`, `id`, `instrument_key`, `kind`, `tradeplan_id` (all other parameters go to `settings`). `settings` is REQUIRED and strictly typed by `kind` (enforced by the `allOf` below, each branch is additionalProperties:false): line/line_enter/line_sl/line_tp → `primitiveSettingsLine` {start}; note → `primitiveSettingsNote` {start, text? (≤160)}; rectangle → `primitiveSettingsRect` {start, stop, text? (≤160)}; arrow_up/arrow_down → `primitiveSettingsLine` {start}; zone/ruler/trendline/fibonacci → `primitiveSettingsTwoPoint` {start, stop}. The former v1 (`afb.gp.v1`, flat start/stop/text) has been removed. Promotes the parked settings.primitives[secid][] draft (draft/primitive.v1.json) into a strict canonical entity. Whether a primitive is REFERENCED BY a tradeplan's condition is still derived fresh from the tradeplans themselves on every read, never persisted here. OWNERSHIP is different and is persisted — see `tradeplan_id`. `rectangle` is drawn strictly between its two corners (unlike zone, which extends to the right edge); `arrow_up`/`arrow_down` are single-point arrows with the tip at the price.
@@ -5484,6 +5524,14 @@ class IssMarketsOptionsSeriesRoot(TypedDict):
 
 class IssMarketsStockRoot(TypedDict):
     securities: Securities
+
+
+class Layout(TypedDict):
+    frame: Frame
+    dual_chart: bool
+    chart2_ratio: float | None
+    addon_width: int
+    slots: list[Slot]
 
 
 class Layouts(TypedDict):
@@ -6466,6 +6514,15 @@ class PresetTimeframes(TypedDict):
     orders: NotRequired[str]
 
 
+class PriceRange(TypedDict):
+    """
+    Visible range of the right price scale.
+    """
+
+    min: float
+    max: float
+
+
 class Primitives(TypedDict):
     confirm_delete: NotRequired[bool]
 
@@ -6692,6 +6749,14 @@ class SessionResyncResponsePayload(TypedDict):
     deal_statuses: NotRequired[dict[str, str]]
 
 
+class Slot(TypedDict):
+    instrument_key: str
+    timeframe: str
+    preset_id: str | None
+    time_range: TimeRange
+    price_range: PriceRange
+
+
 class Sort(TypedDict):
     column: NotRequired[str]
     direction: NotRequired[Literal["asc", "desc"]]
@@ -6714,6 +6779,15 @@ class Target(TypedDict):
     quantity: int
 
 
+TimeRange = TypedDict(
+    "TimeRange",
+    {
+        "from": int,
+        "to": int,
+    },
+)
+
+
 class TradePlanV2(TypedDict):
     """
     AFB-side multi-entry / multi-exit trade plan template, persisted per-user and compiled by AFB into an afb.deal.v2. This is NOT an AsyncAPI wire message — it never crosses the AFB<->BF channel. `direction` (long/short) is the single source of truth for position bias, at plan level — entry legs do not carry a per-leg side (a list of entries with independent buy/sell sides has no defined execution semantics for one deal). Conditions are deal.v2-compatible nodes — price legs carry an explicit `op` (touch/above/below/breakout/breakdown/crossing), `op` omitted on a price leg means touch (accepted for back-compat with old plans); indicator legs may omit `op`, derived from direction/scope at compile time — with two extensions beyond condition.v1.json's plain vocabulary: (1) the `right` side of a condition may be a `primitiveRef` (`{"primitive_id": "..."}`), a reference to a chart line primitive that AFB resolves to a decimal `const` at compile time; (2) an entry leg's `left` may be `condition.v1.json#/$defs/immediateExpr` (`{"source": "immediate"}`) for a market entry — `right`/`op` are structural placeholders in that case, same convention as the compiled deal (see deal.v2.json's conditionNode, immediate branch of condition.v1.json#/$defs/conditionNode): dispatch on `left.source == "immediate"` alone, never read `right`/`op`. Meaningful only on entries — AFB/BF reject it on stop_loss/take_profit. The full left/right pairing matrix (price/quote const-only, indicator/dataset const-or-same-kind) is enforced after compilation by deal.v2.json and by BF, not here — this schema deliberately stays loose to accommodate primitiveRef and immediateExpr. Each leg additionally carries an optional `logic` (`split`/`and`/`or`, see deal.v2.json#/$defs/legJoin for the full grammar) joining it to the preceding leg; AFB carries the field through compilation unchanged onto the corresponding deal.v2 leg.
@@ -6733,6 +6807,8 @@ class TradePlanV2(TypedDict):
     stop_loss: NotRequired[TradeplanV2TpExitList]
     take_profit: NotRequired[TradeplanV2TpExitList]
     sizing: DealSizing
+    description: NotRequired[TradeplanV2PlanDescription]
+    annotation: NotRequired[TradeplanV2Annotation | None]
     delivery_at: NotRequired[str]
     archived_components: NotRequired[TradeplanV2ArchivedComponents]
     created_at: NotRequired[str]
@@ -6755,6 +6831,30 @@ class TradeplanV2AmendResultItem(TypedDict):
     status: NotRequired[DealStatus]
     message: NotRequired[str]
     code: NotRequired[Literal["tradeplan_missing"]]
+
+
+class TradeplanV2Annotation(TypedDict):
+    """
+    Single per-plan graphical annotation: the workspace layout to restore when the plan is selected plus the shapes drawn over it. Shape coordinates are normalized 0..1 inside `layout.frame` (the frame of charts + addon at save time), so a different window size only rescales the shapes. An empty `shapes` is not stored: the client sends `annotation: null` instead.
+    """
+
+    layout: Layout
+    shapes: list[TradeplanV2AnnotationShape]
+
+
+class TradeplanV2AnnotationShape(TypedDict):
+    """
+    Drawn shape. `points`: arrow/line/rect/ellipse - 4 numbers (x1,y1,x2,y2), text - 2 numbers (x,y), freehand - flat x,y list of at most 2000 numbers. `text` is present only for kind=text.
+    """
+
+    id: str
+    kind: Literal["arrow", "line", "rect", "ellipse", "freehand", "text"]
+    color: AfbwsInstrumentChannelV2FavoriteColor
+    width: int
+    dash: Literal["solid", "dashed", "dotted"]
+    points: list[float]
+    rotation: NotRequired[float]
+    text: NotRequired[str]
 
 
 class TradeplanV2Archive1(TypedDict):
@@ -6884,9 +6984,12 @@ class TradeplanV2List(TypedDict):
     items: NotRequired[list[TradeplanV2PlanItem]]
 
 
+TradeplanV2PlanDescription: TypeAlias = str | None
+
+
 class TradeplanV2PlanInput(TypedDict):
     """
-    Deliberately has NO server-owned fields: `status` (lifecycle is driven by the plan's deals), `activated_at`, `closed_at`, `archived_at`, `created_at`, `updated_at`, `delivery_at`, `archived_components`, `instrument_missing`; the server keeps them from its own storage (a create starts as `draft`). `ticker` is not accepted either: `instrument_key` is the only instrument reference (case-sensitive, never normalized). `editor` (frontend editor-mode hint) is not part of the channel: the current frontend neither sends nor reads it. The binding to a connector and account is not part of the plan (it lives in the deal, see `afbws.deal.publish`).
+    Deliberately has NO server-owned fields: `status` (lifecycle is driven by the plan's deals), `activated_at`, `closed_at`, `archived_at`, `created_at`, `updated_at`, `delivery_at`, `archived_components`, `instrument_missing`; the server keeps them from its own storage (a create starts as `draft`). `ticker` is not accepted either: `instrument_key` is the only instrument reference (case-sensitive, never normalized). `description` (string|null, <=4000; absent or null clears it, the client always sends the current value) is user-editable. `annotation` is NOT accepted here (it is written only by `afbws.tradeplan.annotate.v2`, so editing a plan never overwrites it). `editor` (frontend editor-mode hint) is not part of the channel: the current frontend neither sends nor reads it. The binding to a connector and account is not part of the plan (it lives in the deal, see `afbws.deal.publish`).
     """
 
     schema: Literal["afb.tradeplan.v2"]
@@ -6897,11 +7000,12 @@ class TradeplanV2PlanInput(TypedDict):
     stop_loss: list[TradeplanV2LegInput]
     take_profit: list[TradeplanV2LegInput]
     sizing: DealSizing
+    description: NotRequired[TradeplanV2PlanDescription]
 
 
 class TradeplanV2PlanItem(TypedDict):
     """
-    An allow-list projection of the stored plan. `status` is the plan lifecycle (draft -> published -> completed, + archived manually). `activated_at`/`closed_at`/`created_at`/`updated_at` are market-time ISO strings, `activated_at`/`closed_at` may be empty. Instrument: `instrument_key` is always present and is the only identifier. `instrument_missing: true` means the key is not found in the instrument catalog (an archived instrument is found, so not missing; a plan stored before the key became mandatory whose old reference the server could not resolve comes with that old reference echoed in `instrument_key` and `instrument_missing: true`). The projection carries no `ticker` field: the instrument is identified by `instrument_key` alone. Never returned: `delivery_at`, `archived_components`, `archived_at`, `editor`.
+    An allow-list projection of the stored plan. `status` is the plan lifecycle (draft -> published -> completed, + archived manually). `activated_at`/`closed_at`/`created_at`/`updated_at` are market-time ISO strings, `activated_at`/`closed_at` may be empty. Instrument: `instrument_key` is always present and is the only identifier. `instrument_missing: true` means the key is not found in the instrument catalog (an archived instrument is found, so not missing; a plan stored before the key became mandatory whose old reference the server could not resolve comes with that old reference echoed in `instrument_key` and `instrument_missing: true`). The projection carries no `ticker` field: the instrument is identified by `instrument_key` alone. Optional `description` (string|null, <=4000) and `annotation` (annotation|null, see ../tradeplan.v2.json#/$defs/annotation) are returned when stored. Never returned: `delivery_at`, `archived_components`, `archived_at`, `editor`.
     """
 
     schema: Literal["afb.tradeplan.v2"]
@@ -6914,6 +7018,8 @@ class TradeplanV2PlanItem(TypedDict):
     stop_loss: list[TradeplanV2LegItem]
     take_profit: list[TradeplanV2LegItem]
     sizing: DealSizing
+    description: NotRequired[TradeplanV2PlanDescription]
+    annotation: NotRequired[TradeplanV2Annotation | None]
     activated_at: str
     closed_at: str
     created_at: str
@@ -6976,6 +7082,7 @@ TradeplanChannelV2Message: TypeAlias = (
     | TradeplanV2Set
     | TradeplanV2Delete
     | TradeplanV2Archive
+    | AfbwsTradeplanChannelV2Annotate
     | TradeplanV2Sync
     | TradeplanV2Error
 )

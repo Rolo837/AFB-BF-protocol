@@ -414,7 +414,7 @@ BF           correlation_id = "BBB"  (ссылается на команду AFB
 | `spec/schemas/afbws/{alarm,gp}.channel.v2.json` | Каналы alarm/gp v2 (capability `afbws.alarm.channel.v2`, `afbws.gp.channel.v2`) |
 | `spec/schemas/afbws/market.channel.v2.json` | Канал `market` v2 (capability `afbws.market.channel.v2`; v1 живёт рядом до полного переезда фронтенда): один schema id на сообщение (`afbws.market.<op>.v2`). `get` с `target` = `series` / `quotes` / `fields` (каждый target допускает только свои поля); `series` — свечи (`tables[0]` всегда `candles`) плюс запрошенные поля реестра сервера `<источник>.<поле>[@median(N)]` (`get.fields`, имя проверяется только по форме, допустимость решает реестр; недоступные — в `unavailable` с причиной `unknown`/`not_applicable`/`no_access`/`not_supported`); `@median(N)` — медиана поля в том же слоте дня за N календарных дней до даты бара, текущий день не входит; `slot` (0/1, обязателен в `get series` и `series`) — у соединения не больше одной живой series-подписки на слот, живой `get` заменяет только подписку своего слота, явной отписки нет; `quotes` (колонки `instrument_key, last, close, percent, volume` зафиксированы схемой), `subscribe`/`subscription` (replace-all подписка на котировки), `fields` (источники и поля инструмента, `median_max_days`), `source_status`, `error` (коды v1 плюс `provider_error`/`timeout` — сбой загрузки свечей; `series.message` в v2 нет) |
 | `spec/schemas/config.v1.json` | Настройки пользователя AFB (`settings`: `profile`/`interface`/`dataset`/`dashboard`/`trade`) и платформенные дефолты (`$defs/defaults`), AFB↔фронтенд |
-| `spec/schemas/afbws/tradeplan.channel.v2.json` | Канал `tradeplan` v2 (capability `afbws.tradeplan.channel.v2`): `list`/`set`/`delete`/`archive`/`sync`/`error` — всё списками (`items[]`/`ids[]`/`rejected[]`), без `get`; один schema id на сообщение (`afbws.tradeplan.<op>.v2`), пуш `sync` без `request_id`; `planInput` (что принимает `set`) и `planItem` (что отдаёт сервер), строгие, без legacy-форм (см. §11.1) |
+| `spec/schemas/afbws/tradeplan.channel.v2.json` | Канал `tradeplan` v2 (capability `afbws.tradeplan.channel.v2`): `list`/`set`/`delete`/`archive`/`annotate`/`sync`/`error` — всё списками (`items[]`/`ids[]`/`rejected[]`), без `get`; один schema id на сообщение (`afbws.tradeplan.<op>.v2`), пуш `sync` без `request_id`; `planInput` (что принимает `set`) и `planItem` (что отдаёт сервер), строгие, без legacy-форм (см. §11.1) |
 | `spec/schemas/afbws/deal.channel.v2.json` | Канал `deal` v2 (capability `afbws.deal.channel.v2`): `list`/`publish`/`rebind`/`operation`/`amend`/`ack`/`error` (запрос/ответ одной схемой, всё пакетами, без `get`) и пуши без `request_id`, тоже списками — `record` (`items[]` состояний), `outcome` (`items[]` исходов), `event` (`events[]`, каждый типизирован по `(category, event)`: 18 событий, у каждого своя форма `data`), `pnl` (`items[]`), `triggered`; `status`/`execution_phase` — общие enum `common.v1.json#/$defs/dealStatus`/`executionPhase`, `error.v2` без `details`/`item` (см. §11.2) |
 | `spec/schemas/afbws/account.channel.v2.json` | Канал `account` v2 (capability `afbws.account.channel.v2`): `list`/`orders`/`events`/`set`/`delete`/`error`, один schema id на сообщение (`afbws.account.<op>.v2`), пуш без `request_id` у `list` (полный список счетов одного `bf_id`) и `orders`; одиночный счёт — `list` с `bf_id`+`account_id` ; `account_id` — id строки `account` в `trading.db` (`account-xxxx-xxxx-xxxx`; у счёта портфеля облигаций `account-<хвост>` от id портфеля `portfolio-<хвост>`), в снимке есть `kind` (`virtual|bond|broker`), `name`, `external_id` (номер у брокера); в списке — только торговый счёт коннектора, «счёта по умолчанию» нет; `set` — открыть (`name`+`amount`) или переименовать (`account_id`+`name`) виртуальный счёт, `delete` — удалить виртуальный счёт без сделок; счёт портфеля облигаций (`bf_id: bond`) — также `cash`/`reconcile`/`ledger` (целевые количества — `afbws.bonds.positions.set.v1`; `reconcile` — сверка с реальным состоянием: абсолютные количество/средняя цена позиций и остаток денег, строки журнала `kind=reconcile`). Журнал `accountOp` — лёгкий лог фактов (`ts`/`kind`/`amount` + опциональные инструмент, количество, цена, НКД, `event_date`, `fx_currency`/`fx_rate`); деньги счёта только в базовой валюте; курсор `ledger` непрозрачный, порядок новые → старые; `reconcile` для виртуального счёта — `not_supported`; операции `settings` нет |
 | `spec/schemas/afbws/config.channel.v1.json` | Канал `config` (capability `afbws.config.channel.v1`): `settings`/`defaults`/`help`/`roles`/`token`, один schema id на сообщение, `afbws.config.error.v1` с `item` вместо флага `rejected`; заменяет legacy-каналы `settings`/`help`/`setup` |
@@ -576,7 +576,11 @@ Top-level `period` — общий таймфрейм вычисления ала
     запроса наличием `amend_results`; пуша на `set` нет), `delete` (`ids[]`, ≥1 → `ids[]`
     удалённых + `rejected[]`; только для ни разу не публиковавшегося черновика, удаление не
     пушится), `archive` (`ids[]`, ≥1 → `items[]` архивированных + `rejected[]`; архивация пакета
-    уходит остальным соединениям ОДНИМ `sync`), `sync` (push без `request_id`: `items[]`, ≥1 —
+    уходит остальным соединениям ОДНИМ `sync`), `annotate` (`id` + `annotation` — объект или `null`
+    (снять аннотацию) → `item`: обновлённый `planItem`; запрос и ответ — одна схема, ответ
+    отличается наличием `item`; остальным сессиям уходит `sync`; разрешено во всех неархивных
+    статусах; отказы — `error`: чужой/несуществующий план `not_found`, архивный `conflict`, JSON
+    больше 128 КБ `validation_error`), `sync` (push без `request_id`: `items[]`, ≥1 —
     дельта планов по `id`, не снимок), `error` (только отказ всего запроса: `invalid_schema`,
     `forbidden`, `internal_error`, ...; `details` нет). Поштучный отказ пакета — элемент
     `rejected[]`: `{id, code, message, item?}`, где `code` — тот же enum кодов ошибок, а `item`
@@ -587,6 +591,16 @@ Top-level `period` — общий таймфрейм вычисления ала
       `stop_loss[]`, `take_profit[]`, `sizing`, `publish?`. Серверных полей (`status`,
       `activated_at`/`closed_at`/`created_at`/`updated_at`, `delivery_at`, `archived_*`,
       `instrument_missing`) во входе нет — сервер хранит их у себя (создание начинается с `draft`).
+    - `description` (`string|null`, ≤4000) — свободный текст ученика о плане; есть в `planInput` и
+      `planItem` (нет поля или `null` — описание очищается, клиент всегда шлёт текущее значение).
+      `annotation` (`annotation|null`) — графическая аннотация плана (одна на план): `layout`
+      (рамка `frame`, `dual_chart`, `chart2_ratio`, `addon_width`, `slots[1..2]` с инструментом,
+      ТФ, пресетом и видимыми диапазонами времени и цены) и `shapes[≤200]` (`kind`
+      `arrow|line|rect|ellipse|freehand|text`, `color` — палитра избранного, `width` 1..4, `dash`,
+      `points` в долях 0..1 рамки: 4 числа для линии/стрелки/прямоугольника/эллипса, 2 для текста,
+      до 2000 для `freehand`, `rotation?`, `text?` ≤200 только у `text`). Определение —
+      `tradeplan.v2.json#/$defs/annotation`. Поле есть только в `planItem` и хранимой модели; в
+      `planInput` его нет — пишет его только `annotate`, поэтому `set` аннотацию не затирает.
     - `planItem` — то, что отдаёт сервер: `planInput` + `status`, `activated_at`,
       `closed_at`, `created_at`, `updated_at`, `instrument_missing?`; у каждой ноги есть `leg_id`.
       `delivery_at`, `archived_components`, `archived_at`, `editor` наружу не уходят. Инструмент:

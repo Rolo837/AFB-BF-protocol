@@ -31,6 +31,18 @@
     "stop_loss": {"$ref": "#/$defs/tpExitList"},
     "take_profit": {"$ref": "#/$defs/tpExitList"},
     "sizing": {"$ref": "common.v1.json#/$defs/sizing"},
+    "description": {"$ref": "#/$defs/planDescription"},
+    "annotation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/annotation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Graphical annotation of the plan (workspace layout + drawn shapes), one per plan. `null`/absent = none. Written only by `afbws.tradeplan.annotate.v2`, never by `set`."
+    },
     "delivery_at": {
       "type": "string",
       "description": "Server-owned storage field: AFB mail/deals read watermark (notifications with created_at <= delivery_at are treated as read on reconnect), advanced by the backend. Never part of the channel contract (afbws/tradeplan.channel.v2.json neither accepts nor returns it)."
@@ -40,6 +52,266 @@
     "updated_at": {"type": "string"}
   },
   "$defs": {
+    "planDescription": {
+      "type": ["string", "null"],
+      "maxLength": 4000,
+      "description": "Free-form text of the student explaining why the plan was built (at most 4000 characters). `null`/absent = no description. Frontend readers: plan editor, plan description window."
+    },
+    "annotation": {
+      "type": "object",
+      "description": "Single per-plan graphical annotation: the workspace layout to restore when the plan is selected plus the shapes drawn over it. Shape coordinates are normalized 0..1 inside `layout.frame` (the frame of charts + addon at save time), so a different window size only rescales the shapes. An empty `shapes` is not stored: the client sends `annotation: null` instead.",
+      "required": [
+        "layout",
+        "shapes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "layout": {
+          "type": "object",
+          "required": [
+            "frame",
+            "dual_chart",
+            "chart2_ratio",
+            "addon_width",
+            "slots"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "frame": {
+              "type": "object",
+              "required": [
+                "width",
+                "height"
+              ],
+              "additionalProperties": false,
+              "description": "Size in px of the `charts + addon` frame at save time.",
+              "properties": {
+                "width": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "dual_chart": {
+              "type": "boolean",
+              "description": "The second chart is enabled."
+            },
+            "chart2_ratio": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.1,
+              "maximum": 0.9,
+              "description": "Share of the width taken by the second chart; null when dual_chart=false."
+            },
+            "addon_width": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Width in px of the addon (the plan editor)."
+            },
+            "slots": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "description": "One item per chart, left to right.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "instrument_key",
+                  "timeframe",
+                  "preset_id",
+                  "time_range",
+                  "price_range"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "instrument_key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Case-sensitive, never normalized."
+                  },
+                  "timeframe": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "preset_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "applied_preset of the slot; if the preset no longer exists the current series layout is kept."
+                  },
+                  "time_range": {
+                    "type": "object",
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Visible time range, unix seconds.",
+                    "properties": {
+                      "from": {
+                        "type": "integer"
+                      },
+                      "to": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "price_range": {
+                    "type": "object",
+                    "required": [
+                      "min",
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Visible range of the right price scale.",
+                    "properties": {
+                      "min": {
+                        "type": "number"
+                      },
+                      "max": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "shapes": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/annotationShape"
+          }
+        }
+      }
+    },
+    "annotationShape": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "color",
+        "width",
+        "dash",
+        "points"
+      ],
+      "additionalProperties": false,
+      "description": "Drawn shape. `points`: arrow/line/rect/ellipse - 4 numbers (x1,y1,x2,y2), text - 2 numbers (x,y), freehand - flat x,y list of at most 2000 numbers. `text` is present only for kind=text.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "arrow",
+            "line",
+            "rect",
+            "ellipse",
+            "freehand",
+            "text"
+          ]
+        },
+        "color": {
+          "$ref": "afbws/instrument.channel.v2.json#/$defs/favoriteColor",
+          "description": "Palette color name (same enum as favorites)."
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "dash": {
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2000,
+          "items": {
+            "type": "number"
+          }
+        },
+        "rotation": {
+          "type": "number",
+          "description": "Degrees; omitted when 0."
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "arrow",
+                  "line",
+                  "rect",
+                  "ellipse"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "points": {
+                "minItems": 4,
+                "maxItems": 4
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "points": {
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "text"
+              ]
+            }
+          }
+        }
+      ]
+    },
     "archivedComponents": {
       "type": "object",
       "description": "Server-owned storage field, written once when the plan is archived: a self-contained snapshot of the chart components the plan used (the plan's own line primitives — physically removed from the live gp store on archive — and the indicators its conditions reference), so an archived plan keeps its historical drawing without depending on gp. Items are copies of AFB's internal gp/indicator storage records, deliberately not formalized here (they are never sent to clients; the channel drops this field). Re-archiving an archived plan carries the snapshot forward unchanged.",

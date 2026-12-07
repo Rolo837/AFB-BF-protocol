@@ -17,7 +17,7 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[2]
 _EXAMPLES = _ROOT / "examples" / "tradeplan_channel_v2"
 _ID = "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/tradeplan.channel.v2.json"
-_OPS = {"list", "set", "delete", "archive", "sync", "error"}
+_OPS = {"list", "set", "delete", "archive", "annotate", "sync", "error"}
 
 _LEG = {"condition": {"op": "touch", "left": {"source": "price"}, "right": {"const": "100"}}}
 _INPUT = {
@@ -351,7 +351,7 @@ def test_tradeplan_v2_root_dispatch(registry):
 def test_tradeplan_v2_examples_validate(registry):
     root = _root(registry)
     files = sorted(_EXAMPLES.glob("*.json"))
-    assert len(files) >= 13
+    assert len(files) >= 16
     assert not list(_EXAMPLES.glob("get.*"))
     seen = set()
     for path in files:
@@ -373,3 +373,133 @@ def test_tradeplan_v2_examples_validate(registry):
     response = json.loads((_EXAMPLES / "set.response.json").read_text())
     assert response["rejected"] and response["rejected"][0]["item"]["id"] == message["items"][1]["id"]
     assert {r["tradeplan_id"] for r in response["amend_results"]} == {i["id"] for i in response["items"]}
+
+
+_SHAPE = {"id": "s1", "kind": "arrow", "color": "red", "width": 2, "dash": "solid", "points": [0.1, 0.2, 0.3, 0.4]}
+_SLOT = {"instrument_key": "MISX:TQBR:SBER", "timeframe": "15min", "preset_id": None,
+         "time_range": {"from": 1790000000, "to": 1790400000}, "price_range": {"min": 300.5, "max": 322.0}}
+_ANN = {"layout": {"frame": {"width": 1480, "height": 820}, "dual_chart": False, "chart2_ratio": None,
+                   "addon_width": 420, "slots": [_SLOT]},
+        "shapes": [_SHAPE]}
+
+
+def _ann(**over):
+    return _with(_ANN, **over)
+
+
+def _shapes(*shapes):
+    return _ann(shapes=list(shapes))
+
+
+def test_tradeplan_v2_annotate(registry):
+    v = _v("annotate", registry)
+    v.validate(_m("annotate", request_id="r", id="tp1", annotation=_ANN))  # request
+    v.validate(_m("annotate", request_id="r", id="tp1", annotation=None))  # remove
+    v.validate(_m("annotate", request_id="r", item=_with(_ITEM, annotation=_ANN)))  # response
+    v.validate(_m("annotate", request_id="r", item=_with(_ITEM, annotation=None)))
+    _invalid(v, _m("annotate", id="tp1", annotation=_ANN))  # no push
+    _invalid(v, _m("annotate", request_id="r", id="tp1"))  # annotation is mandatory (null to remove)
+    _invalid(v, _m("annotate", request_id="r", annotation=_ANN))
+    _invalid(v, _m("annotate", request_id="r", id="", annotation=_ANN))
+    _invalid(v, _m("annotate", request_id="r", id="tp1", annotation=_ANN, item=_ITEM))
+    _invalid(v, _m("annotate", request_id="r", id="tp1", annotation={}))
+    _invalid(v, _m("annotate", request_id="r", id="tp1", annotation=_ANN, extra=1))
+    assert _root(registry).is_valid(_m("annotate", request_id="r", id="tp1", annotation=None))
+
+
+def test_tradeplan_v2_annotation_shapes(registry):
+    v = _v("annotate", registry)
+
+    def ok(annotation):
+        v.validate(_m("annotate", request_id="r", id="tp1", annotation=annotation))
+
+    def bad(annotation):
+        _invalid(v, _m("annotate", request_id="r", id="tp1", annotation=annotation))
+
+    ok(_shapes())  # empty list is shape-valid (the client sends null instead)
+    for kind in ("arrow", "line", "rect", "ellipse"):
+        ok(_shapes({**_SHAPE, "kind": kind}))
+    ok(_shapes({**_SHAPE, "kind": "text", "points": [0.5, 0.5], "text": "x", "rotation": 12.5}))
+    ok(_shapes({**_SHAPE, "kind": "freehand", "points": [0.1, 0.2] * 1000}))
+    for color in ("yellow", "red", "blue", "green", "gray", "orange", "cyan", "purple", "pink", "teal"):
+        ok(_shapes({**_SHAPE, "color": color}))
+    for dash in ("solid", "dashed", "dotted"):
+        ok(_shapes({**_SHAPE, "dash": dash}))
+    ok(_shapes(*[{**_SHAPE, "id": f"s{i}"} for i in range(200)]))
+    # limits
+    bad(_shapes(*[{**_SHAPE, "id": f"s{i}"} for i in range(201)]))
+    bad(_shapes({**_SHAPE, "kind": "freehand", "points": [0.1, 0.2] * 1001}))
+    bad(_shapes({**_SHAPE, "kind": "text", "points": [0.5, 0.5], "text": "x" * 201}))
+    for width in (0, 5, 1.5):
+        bad(_shapes({**_SHAPE, "width": width}))
+    # unknown kind / color / dash
+    bad(_shapes({**_SHAPE, "kind": "polygon"}))
+    bad(_shapes({**_SHAPE, "color": "magenta"}))
+    bad(_shapes({**_SHAPE, "color": "#ff0000"}))
+    bad(_shapes({**_SHAPE, "dash": "wavy"}))
+    # points shape per kind, text only for kind=text
+    bad(_shapes({**_SHAPE, "points": [0.1, 0.2]}))
+    bad(_shapes({**_SHAPE, "points": [0.1, "0.2", 0.3, 0.4]}))
+    bad(_shapes({**_SHAPE, "kind": "text", "points": [0.5, 0.5]}))
+    bad(_shapes({**_SHAPE, "text": "x"}))
+    bad(_shapes({**_SHAPE, "extra": 1}))
+    bad(_shapes({k: x for k, x in _SHAPE.items() if k != "points"}))
+
+
+def test_tradeplan_v2_annotation_layout(registry):
+    v = _v("annotate", registry)
+
+    def layout(**over):
+        return _ann(layout=_with(_ANN["layout"], **over))
+
+    def ok(annotation):
+        v.validate(_m("annotate", request_id="r", id="tp1", annotation=annotation))
+
+    def bad(annotation):
+        _invalid(v, _m("annotate", request_id="r", id="tp1", annotation=annotation))
+
+    ok(layout(dual_chart=True, chart2_ratio=0.5, slots=[_SLOT, _SLOT]))
+    bad(layout(slots=[]))
+    bad(layout(slots=[_SLOT, _SLOT, _SLOT]))
+    bad(layout(chart2_ratio=0.05))
+    bad(layout(chart2_ratio=0.95))
+    bad(layout(frame={"width": 0, "height": 1}))
+    bad(layout(frame={"width": 1}))
+    bad(layout(slots=[{**_SLOT, "extra": 1}]))
+    bad(layout(slots=[{k: x for k, x in _SLOT.items() if k != "time_range"}]))
+    bad(layout(extra=1))
+    bad(_with(_ANN, shapes=None))
+    bad(_with(_ANN, layout=None))
+
+
+def test_tradeplan_v2_description_and_annotation_projection(registry):
+    inp = _v("planInput", registry)
+    item = _v("planItem", registry)
+    inp.validate(_with(_INPUT, description="text"))
+    inp.validate({**_INPUT, "description": None})
+    inp.validate(_with(_INPUT, description="x" * 4000))
+    _invalid(inp, _with(_INPUT, description="x" * 4001))
+    _invalid(inp, _with(_INPUT, description=5))
+    # annotation is written only by `annotate`, never by `set`
+    _invalid(inp, _with(_INPUT, annotation=_ANN))
+    _invalid(inp, {**_INPUT, "annotation": None})
+    item.validate(_with(_ITEM, description="text", annotation=_ANN))
+    item.validate({**_ITEM, "description": None, "annotation": None})
+    _invalid(item, _with(_ITEM, description="x" * 4001))
+    _invalid(item, _with(_ITEM, annotation={}))
+    # `set` request/response carry description, not annotation
+    _v("set", registry).validate(_m("set", request_id="r", items=[_with(_INPUT, description="d")]))
+    _invalid(_v("set", registry), _m("set", request_id="r", items=[_with(_INPUT, annotation=_ANN)]))
+
+
+def test_tradeplan_v2_storage_description_and_annotation(registry):
+    from jsonschema import Draft202012Validator
+
+    v = Draft202012Validator(
+        {"$ref": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/tradeplan.v2.json"}, registry=registry)
+    plan = {"schema": "afb.tradeplan.v2", "id": "tp1", "instrument_key": "MISX:TQBR:SBER", "direction": "long",
+            "entries": [_LEG], "sizing": {"mode": "lots", "value": "1"}}
+    v.validate({**plan, "description": "d", "annotation": _ANN})
+    v.validate({**plan, "description": None, "annotation": None})
+    _invalid(v, {**plan, "description": "x" * 4001})
+    _invalid(v, {**plan, "annotation": _shapes({**_SHAPE, "kind": "polygon"})})
