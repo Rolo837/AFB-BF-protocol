@@ -9,8 +9,10 @@
 ## Unreleased
 
 ### Added
+- gp.v2 `$defs/dataset`: `parent_id` (дерево рядов), группы (без `field`, `style: {}`), тень — своя строка со своим `id` и `parent_id` на общий ряд; `field` необязателен и неизменяем после создания; `$defs/datasetId`. Пресет ссылается только на ряд.
 
 ### Changed
+- Ряды данных: условие dataset теперь `{source:"dataset", dataset_id}` по id реального ряда (без `field`/`params`, не enum видов); правая часть — константа или годный ряд того же source. `dataset.update`: запись по реальному `dataset_id`, `current`/`previous` — числа, а не словари полей. `alarm_display`: имя ряда берётся из `dataset_names`, без `DATASET_LABELS`.
 
 ### Fixed
 

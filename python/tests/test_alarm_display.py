@@ -46,13 +46,21 @@ def test_condition_description_indicator_vs_const():
     assert condition_description(cond, INDICATORS) == "WMA (20) 100"
 
 
+NAMES = {"dataset-0a1b-2c3d-4e5f": "Позиции юр. лиц: лонг"}
+
+
 def test_condition_description_dataset():
     cond = {
         "op": "above",
-        "left": {"source": "dataset", "dataset_id": "positions", "field": "long"},
+        "left": {"source": "dataset", "dataset_id": "dataset-0a1b-2c3d-4e5f"},
         "right": {"const": "1000"},
     }
-    assert condition_description(cond) == "Позиции/long 1000"
+    assert condition_description(cond, dataset_names=NAMES) == "Позиции юр. лиц: лонг 1000"
+
+
+def test_condition_description_dataset_unavailable():
+    cond = {"op": "above", "left": {"source": "dataset", "dataset_id": "dataset-ffff-ffff-ffff"}, "right": {"const": "1"}}
+    assert condition_description(cond, dataset_names=NAMES) == "Ряд недоступен 1"
 
 
 def test_condition_text_price_touch():
@@ -63,10 +71,10 @@ def test_condition_text_price_touch():
 def test_condition_text_dataset():
     cond = {
         "op": "above",
-        "left": {"source": "dataset", "dataset_id": "orders", "field": "delta"},
+        "left": {"source": "dataset", "dataset_id": "dataset-0a1b-2c3d-4e5f"},
         "right": {"const": "10000"},
     }
-    assert condition_text(cond) == "Ордера/delta выше 10000"
+    assert condition_text(cond, dataset_names=NAMES) == "Позиции юр. лиц: лонг выше 10000"
 
 
 def test_condition_text_indicator_crossing():
@@ -95,13 +103,3 @@ def test_build_display():
     display = build_display(condition=cond, ticker="SBER", shortname="Сбербанк")
     assert display["instrument_label"] == "Сбербанк (SBER)"
     assert display["condition_text"] == "Цена касание 250.5"
-
-
-@pytest.mark.parametrize("dataset_id, label", [("depth", "Стакан"), ("obstats", "Статистика стакана"), ("orders", "Ордера")])
-def test_condition_description_new_sources(dataset_id, label):
-    cond = {
-        "op": "above",
-        "left": {"source": "dataset", "dataset_id": dataset_id, "field": "delta"},
-        "right": {"const": "5"},
-    }
-    assert condition_description(cond) == f"{label}/delta 5"

@@ -8,6 +8,18 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
+DATASET_UNAVAILABLE = "Ряд недоступен"
+
+
+def dataset_label(expr: Mapping[str, Any] | None, dataset_names: Mapping[str, str] | None) -> str:
+    """Name of the dataset series a condition refers to (``dataset_id`` -> name).
+
+    The protocol package has no series registry: the caller (AFB) supplies
+    ``dataset_names``; an id without a name is shown as unavailable, never as a raw id.
+    """
+    dataset_id = str((expr or {}).get("dataset_id") or "")
+    return (dataset_names or {}).get(dataset_id) or DATASET_UNAVAILABLE
+
 OP_LABELS: dict[str, str] = {
     "crossing": "Пересечение",
     "breakdown": "Пробой вниз",
@@ -17,16 +29,6 @@ OP_LABELS: dict[str, str] = {
     "above": "Выше",
     "below": "Ниже",
 }
-
-DATASET_LABELS: dict[str, str] = {
-    "positions": "Позиции",
-    "trades": "Сделки",
-    "hhi": "Концентрация",
-    "orders": "Ордера",
-    "depth": "Стакан",
-    "obstats": "Статистика стакана",
-}
-
 
 def _indicator_settings(ind: Mapping[str, Any]) -> dict[str, Any]:
     settings = ind.get("settings")
@@ -73,20 +75,16 @@ def condition_op_label(op: str | None) -> str:
 def condition_subject(
     condition: Mapping[str, Any] | None,
     indicators: Sequence[Mapping[str, Any]] | None = None,
+    dataset_names: Mapping[str, str] | None = None,
 ) -> str:
-    """Left-hand label without the compared value: ``Цена`` / ``WMA (5)`` / ``Ордера/delta``."""
+    """Left-hand label without the compared value: ``Цена`` / ``WMA (5)`` / dataset series name."""
     c = condition or {}
     left = c.get("left") or {}
     source = left.get("source") or "price"
     inds = indicators or []
 
     if source == "dataset":
-        dataset_id = str(left.get("dataset_id") or "")
-        if dataset_id == "volume":
-            return "Объём (временно не поддерживается)"
-        label = DATASET_LABELS.get(dataset_id, dataset_id)
-        field = str(left.get("field") or "")
-        return f"{label}/{field or '—'}"
+        return dataset_label(left, dataset_names)
 
     if source == "indicator":
         ind = _find_indicator(inds, str(left.get("id") or "") or None)
@@ -98,44 +96,45 @@ def condition_subject(
 def condition_rhs(
     condition: Mapping[str, Any] | None,
     indicators: Sequence[Mapping[str, Any]] | None = None,
+    dataset_names: Mapping[str, str] | None = None,
 ) -> str:
-    """Right-hand side: constant or indicator label."""
+    """Right-hand side: constant, indicator label or dataset series name."""
     c = condition or {}
     right = c.get("right") or {}
     inds = indicators or []
     if right.get("source") == "indicator":
         ref_ind = _find_indicator(inds, str(right.get("id") or "") or None)
         return chart_indicator_display_label(ref_ind) if ref_ind else str(right.get("id") or "—")
+    if right.get("source") == "dataset":
+        return dataset_label(right, dataset_names)
     return right.get("const") if right.get("const") is not None else "—"
 
 
 def condition_description(
     condition: Mapping[str, Any] | None,
     indicators: Sequence[Mapping[str, Any]] | None = None,
+    dataset_names: Mapping[str, str] | None = None,
 ) -> str:
-    """Condition body without op: ``Цена 250.5`` / ``WMA (5) / KAMA (10)`` / ``Позиции/long 100``."""
+    """Condition body without op: ``Цена 250.5`` / ``WMA (5) / KAMA (10)`` / ``<ряд> 100``."""
     c = condition or {}
     right = c.get("right") or {}
-    subject = condition_subject(c, indicators)
-    if subject.startswith("Объём"):
-        return subject
-    if right.get("source") == "indicator":
-        return f"{subject} / {condition_rhs(c, indicators)}"
-    return f"{subject} {condition_rhs(c, indicators)}"
+    subject = condition_subject(c, indicators, dataset_names)
+    if right.get("source") in ("indicator", "dataset"):
+        return f"{subject} / {condition_rhs(c, indicators, dataset_names)}"
+    return f"{subject} {condition_rhs(c, indicators, dataset_names)}"
 
 
 def condition_text(
     condition: Mapping[str, Any] | None,
     indicators: Sequence[Mapping[str, Any]] | None = None,
+    dataset_names: Mapping[str, str] | None = None,
 ) -> str:
-    """Natural phrase: ``Ордера/delta выше 10000`` / ``Цена касание 250.5``."""
+    """Natural phrase: ``<ряд> выше 10000`` / ``Цена касание 250.5``."""
     c = condition or {}
-    subject = condition_subject(c, indicators)
-    if subject.startswith("Объём"):
-        return subject
+    subject = condition_subject(c, indicators, dataset_names)
     op = c.get("op")
     op_phrase = condition_op_label(op if isinstance(op, str) else None).lower()
-    return f"{subject} {op_phrase} {condition_rhs(c, indicators)}"
+    return f"{subject} {op_phrase} {condition_rhs(c, indicators, dataset_names)}"
 
 
 def instrument_label(shortname: str | None, ticker: str) -> str:
@@ -153,15 +152,16 @@ def build_display(
     ticker: str,
     shortname: str | None = None,
     indicators: Sequence[Mapping[str, Any]] | None = None,
+    dataset_names: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
     """Build the ``display`` block for afb.notification.alarm.v1."""
     c = condition or {}
     op = c.get("op")
     op_label = condition_op_label(op if isinstance(op, str) else None)
-    desc = condition_description(c, indicators)
+    desc = condition_description(c, indicators, dataset_names)
     return {
         "instrument_label": instrument_label(shortname, ticker),
         "condition_op": op_label,
         "condition_description": desc,
-        "condition_text": condition_text(c, indicators),
+        "condition_text": condition_text(c, indicators, dataset_names),
     }

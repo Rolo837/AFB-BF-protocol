@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 6196cb4295be32b0d7a26d2e09f0937242924d7ae0db04e87e2601179dc4caec
+ * source-hash: 0059dbbe6f531f014913e1b1fe0417da686d44bf7faad9e8dae84d60d03c6a1c
  */
 
 /**
@@ -542,6 +542,13 @@ export type ConditionV1_PriceLevelOp = 'above' | 'below';
  * via the `definition` "ConditionV1_ScalarOp".
  */
 export type ConditionV1_ScalarOp = 'above' | 'below' | 'crosses_above' | 'crosses_below' | 'crossing';
+/**
+ * Catalog id convention. Every node (series, group, shadow) has its own id.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "GpV2_DatasetId".
+ */
+export type GpV2_DatasetId = string;
 /**
  * Request (`request_id` present): `items[]` — upsert by `item.id`, batched. Response (same `request_id`): applied `items[]` (authoritative records, possibly empty) + `rejected[]` for items that were not applied. Push (no `request_id`, server-initiated): `items[]` (at least one) are authoritative afb.alarm.v2 records that the server created or changed on its own (e.g. alarms moved to another contract by the expiration replace) — upsert by id on the client, never a snapshot; `rejected` is not allowed. Removal is conveyed by `afbws.alarm.delete.v2` without `request_id`.
  *
@@ -1590,7 +1597,7 @@ export type DealV2Ack = {
  */
 export type DealV2TriggerEvent = DealV2TriggerStatusChanged | DealV2TriggerRejected | DealV2TriggerReport;
 /**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.gp.channel.v2). Items are afb.gp.v2 (`instrument_key`, kinds trendline/fibonacci; primitive parameters `start`/`stop`/`text` live in the `settings` dictionary, strictly typed by `kind`). Same convention as afbws.market: ONE schema id per message (`afbws.gp.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response and, where documented, a server push. Requests and responses are told apart by direction and fields (a response echoes the request's `request_id`); a message WITHOUT `request_id` is a server push. Collections are always arrays (`items[]`, `ids[]`, `instrument_keys[]`), so bulk operations are single messages; partial failures come back in `rejected[]`. Chart-indicator management (replaces legacy settings/{get,set,get_default,set_default} `indicators`) is `indicator.list|set|delete`; shared indicators are changed by a manager only and pushed to everyone via `indicator.set`/`indicator.delete` without `request_id`. Chart datasets (primary-data series staff made available: a field of the market.v2 registry or the candles, with a name and a default style; `shared` is the common series, `personal` is the caller's personal style of a shared series (shadow) or, for staff, an own series without a shared one) are `dataset.list|set|delete`; rights are described per message; changes of shared datasets are pushed to everyone, shadows and own series to the owner only, without `request_id`. Chart presets (snapshots of a layout: datasets on the price/upper/lower panes with `visible`/`scale`, no style) are `preset.list|set|delete`, with the same rules (shared presets are written and deleted by staff only and reference shared datasets only; changes of shared presets are pushed without `request_id`). Primitive display settings: `style`. See AFB/docs/ENTITY_WS_PROTOCOL.md.
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.gp.channel.v2). Items are afb.gp.v2 (`instrument_key`, kinds trendline/fibonacci; primitive parameters `start`/`stop`/`text` live in the `settings` dictionary, strictly typed by `kind`). Same convention as afbws.market: ONE schema id per message (`afbws.gp.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response and, where documented, a server push. Requests and responses are told apart by direction and fields (a response echoes the request's `request_id`); a message WITHOUT `request_id` is a server push. Collections are always arrays (`items[]`, `ids[]`, `instrument_keys[]`), so bulk operations are single messages; partial failures come back in `rejected[]`. Chart-indicator management (replaces legacy settings/{get,set,get_default,set_default} `indicators`) is `indicator.list|set|delete`; shared indicators are changed by a manager only and pushed to everyone via `indicator.set`/`indicator.delete` without `request_id`. Chart datasets (primary-data series staff made available: a field of the market.v2 registry or the candles, with a name and a default style; `shared` is the common series, `personal` is the caller's personal style of a shared series (a shadow: its own row with `parent_id` = the series) or, for staff, an own series or group; the rows form a tree by `parent_id`, groups have no `field`) are `dataset.list|set|delete`; rights are described per message; changes of shared datasets are pushed to everyone, shadows and own series to the owner only, without `request_id`. Chart presets (snapshots of a layout: datasets on the price/upper/lower panes with `visible`/`scale`, no style) are `preset.list|set|delete`, with the same rules (shared presets are written and deleted by staff only and reference shared datasets only; changes of shared presets are pushed without `request_id`). Primitive display settings: `style`. See AFB/docs/ENTITY_WS_PROTOCOL.md.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "GpChannelV2Message".
@@ -1710,21 +1717,14 @@ export type GpV2IndicatorDelete = {
   rejected?: GpV2IndicatorRejection[];
 };
 /**
- * Grammar: `candles` (the candle series OHLC pseudo-field; price unit, pane `price` only, at most one per preset) | `<source>.<field>` | `<source>.<field>@median(N)` | `<source>.<field>@window(N)`. `@median(N)` is the rolling median of the field in calendar days (same meaning as in afbws/market.channel.v2.json#/$defs/fieldRequest); `@window(N)` is a window of N bars of the chart period, allowed only for fields flagged `window` in `fields.v2` and mandatory for them, N in 2..`window_max_bars` (e.g. `positions.willco@window(180)`). The pattern checks the shape only; the real bounds of N and the existence of the field are enforced by the server registry.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "GpV2_DatasetRef".
- */
-export type GpV2_DatasetRef = string;
-/**
- * `candleStyle` for the `candles` dataset, `seriesStyle` for every other one. The schema only requires one of the two shapes; that the shape fits the dataset's field is checked by the server (`validation_error`). Used in `$defs/dataset.style`.
+ * `candleStyle` for the `candles` dataset, `seriesStyle` for every other one, `{}` for a group. The schema only requires one of the shapes; that the shape fits the dataset's field is checked by the server (`validation_error`). Used in `$defs/dataset.style`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "GpV2DatasetStyle".
  */
-export type GpV2DatasetStyle = GpV2CandleStyle | GpV2SeriesStyle;
+export type GpV2DatasetStyle = GpV2CandleStyle | GpV2SeriesStyle | {};
 /**
- * Request: upsert by `id`, batched. `scope: personal`: any user, but only as a shadow of an EXISTING shared dataset with a style of the same kind (otherwise `validation_error`); the server copies `name`/`field`/`unit` from the shared one; an own series without a shared one is staff only (`forbidden` for a regular user). `scope: shared`: staff only (`forbidden` otherwise), including publishing a staff series for everyone. Validation per item (violation = rejected with `validation_error`): `field` must exist in the registry (and `@window(N)` match the field's `window` flag and 2..`window_max_bars`); `style` must be COMPLETE and its shape must fit the kind of the series (candles: `candleStyle` — `chartType`/`upColor`/`downColor`/`volumeUpColor`/`volumeDownColor`; others: `seriesStyle` — `seriesType`/`color`/`lineWidth`/`lineStyle`) — the schema itself accepts either shape for any field; `unit` in the request is ignored, the server fills it. Response (same `request_id`): applied `items[]` (possibly empty, with `unit` filled) + `rejected[]`. Push (no `request_id`): a changed SHARED dataset to every connection with this capability; a shadow or an own staff series only to the connections of its owner (full authoritative records).
+ * Request: upsert by `id`, batched. The row kind is told by the data (see gp.v2.json `$defs/dataset`): series (`field` set), group (no `field`), shadow (no `field`, `scope: personal`, `parent_id` = a shared series). `scope: personal`: any user, but only as a shadow (own `id`, `parent_id` = an EXISTING shared series, a style of the same kind, at most one shadow per series; otherwise `validation_error`); a personal series or group is staff only (`forbidden` for a regular user). `scope: shared`: staff only (`forbidden` otherwise), including publishing a staff series for everyone. Tree rules (`validation_error`): the parent of a series or a group is a group, no cycles, a shared row cannot have a personal group as parent; `field` of an existing series cannot be changed; `name` is required for a series and a group. Validation per item (violation = rejected with `validation_error`): `field` must exist in the registry (and `@window(N)` match the field's `window` flag and 2..`window_max_bars`); `style` must be COMPLETE and its shape must fit the kind of the series (candles: `candleStyle` — `chartType`/`upColor`/`downColor`/`volumeUpColor`/`volumeDownColor`; others: `seriesStyle` — `seriesType`/`color`/`lineWidth`/`lineStyle`) — the schema itself accepts either shape for any field; `unit` in the request is ignored, the server fills it (series only). Response (same `request_id`): applied `items[]` (possibly empty, with `unit` filled) + `rejected[]`. Push (no `request_id`): a changed SHARED dataset to every connection with this capability; a shadow or an own staff series only to the connections of its owner (full authoritative records).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsGpChannelV2_DatasetSet".
@@ -1739,7 +1739,7 @@ export type AfbwsGpChannelV2_DatasetSet = {
   rejected?: GpV2_DatasetRejection[];
 };
 /**
- * Request: `ids[]`. Deleting one's own shadow (a reset to the shared style) is allowed to any user; deleting a shared dataset is staff only (`forbidden` per id otherwise) and removes its shadows too; unknown id: `not_found`; a dataset still referenced by a preset may be refused with `conflict`, as decided by the server. Response (same `request_id`): `ids[]` actually removed + `rejected[]`. Push (no `request_id`): a shared dataset deleted by staff to everyone, a deleted shadow to its owner only (`ids[]`, `rejected` not allowed).
+ * Request: `ids[]`. Deleting one's own shadow (a reset to the shared style) is allowed to any user; deleting a shared series is staff only (`forbidden` per id otherwise) and removes its shadows too; a non-empty group cannot be deleted (`conflict`); a series referenced by a shared preset or by any alarm/plan/deal condition cannot be deleted (`conflict`, the message carries the number of references); unknown id: `not_found`; a dataset still referenced by a preset may be refused with `conflict`, as decided by the server. Response (same `request_id`): `ids[]` actually removed + `rejected[]`. Push (no `request_id`): a shared dataset deleted by staff to everyone, a deleted shadow to its owner only (`ids[]`, `rejected` not allowed).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsGpChannelV2_DatasetDelete".
@@ -1754,7 +1754,7 @@ export type AfbwsGpChannelV2_DatasetDelete = {
   rejected?: GpV2_DatasetRejection[];
 };
 /**
- * Request: upsert by `id`, batched. Personal presets for everyone; `scope: shared` only for staff (otherwise that item is rejected with `forbidden`). Validation per item (violation = rejected with `validation_error`) — the layout rules of `$defs/preset` in gp.v2.json: every referenced dataset (`panes.*[].dataset`) must exist and be visible to the author; a shared preset may reference shared datasets only; at most 16 items per pane; a dataset must not repeat on one pane; items carry `visible`/`scale` only, no style. Response (same `request_id`): applied `items[]` (possibly empty) + `rejected[]`. Push (no `request_id`): changed SHARED presets to every connection with this capability (full authoritative records); personal ones are never pushed.
+ * Request: upsert by `id`, batched. Personal presets for everyone; `scope: shared` only for staff (otherwise that item is rejected with `forbidden`). Validation per item (violation = rejected with `validation_error`) — the layout rules of `$defs/preset` in gp.v2.json: every referenced dataset (`panes.*[].dataset`) must exist, be a series (not a shadow, not a group) and be visible to the author; a shared preset may reference shared series only; at most 16 items per pane; a dataset must not repeat on one pane; items carry `visible`/`scale` only, no style. Response (same `request_id`): applied `items[]` (possibly empty) + `rejected[]`. Push (no `request_id`): changed SHARED presets to every connection with this capability (full authoritative records); personal ones are never pushed.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsGpChannelV2_PresetSet".
@@ -2666,6 +2666,13 @@ export type GpV2_StyleLineStyle = number;
  * via the `definition` "GpV2_StyleSeriesType".
  */
 export type GpV2_StyleSeriesType = 'Line' | 'Area' | 'Baseline' | 'Histogram';
+/**
+ * Grammar: `candles` (the candle series OHLC pseudo-field; price unit, pane `price` only, at most one per preset) | `<source>.<field>` | `<source>.<field>@median(N)` | `<source>.<field>@window(N)`. `@median(N)` is the rolling median of the field in calendar days (same meaning as in afbws/market.channel.v2.json#/$defs/fieldRequest); `@window(N)` is a window of N bars of the chart period, allowed only for fields flagged `window` in `fields.v2` and mandatory for them, N in 2..`window_max_bars` (e.g. `positions.willco@window(180)`). The pattern checks the shape only; the real bounds of N and the existence of the field are enforced by the server registry.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "GpV2_DatasetRef".
+ */
+export type GpV2_DatasetRef = string;
 /**
  * AFB-side MQTT notification payload published to <topic_base>/system/<user_id> about an event of a bond the user holds in a portfolio: an offer, a maturity, an amortization, an issuer call, or a price/volume anomaly signal. Consumed by the AFB informer daemon (Telegram/email) exactly like alarm/deal/link/system/expiration notifications — informer never reads AFB settings, the recipient and channels come only from `user`. Event notices are sent at most once per (user, bond, `kind`, `stage`, event date) and not at all when the user's `bonds.notice_days` is 0; anomaly notices are not sent when `bonds.notify_anomaly` is false. NOT an AsyncAPI wire message — never crosses the AFB<->BF channel, not signed. `timestamp` is added by MQTTPublisher at publish time.
  *
@@ -4382,16 +4389,14 @@ export interface AlarmV2_AlarmIndicatorExpr {
   params?: {};
 }
 /**
- * position.* / orders / hhi / trades datasets share this shape; dataset_id=volume is declared here but temporarily unsupported by AFB/BF backends (see condition_semantics module docstring) and not offered by the UI.
+ * Reference to a dataset series (`user_dataset`, see gp.v2.json `$defs/dataset`) usable in conditions. The series' `field` is `<source>.<name>` WITHOUT `@median`/`@window` modifiers and the pair is in AFB's condition dictionary for the instrument's market. Candles, groups and shadows are not allowed (AFB normalises a shadow to its parent series on write). Consumers other than AFB never see or need the field: BF matches the value by (dataset_id, ticker) from dataset.update.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "ConditionV1_DatasetExpr".
  */
 export interface ConditionV1_DatasetExpr {
   source: 'dataset';
-  field: string;
-  dataset_id?: string;
-  params?: {};
+  dataset_id: GpV2_DatasetId;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -7697,7 +7702,7 @@ export interface GpV2IndicatorRejection {
   message?: string;
 }
 /**
- * Request: only `request_id`. Response (same `request_id`): `items[]` — a regular user gets the shared datasets plus their own shadows (`scope: personal` with the id of a shared dataset: the personal style, readers take `name`/`field`/`unit` from the shared one); staff additionally get their own series without a shared one (`scope: personal`, visible to the author only).
+ * Request: only `request_id`. Response (same `request_id`): `items[]` — a regular user gets the shared nodes (series and groups) plus their own shadows (`scope: personal`, no `field`, `parent_id` = a shared series, own `id`: the personal style, readers take `field`/`unit` — and `name` when the shadow has none — from the parent series); staff additionally get their own series and groups (`scope: personal`, visible to the author only). The tree is built by `parent_id`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsGpChannelV2_DatasetList".
@@ -7709,24 +7714,28 @@ export interface AfbwsGpChannelV2_DatasetList {
   items?: GpV2_Dataset[];
 }
 /**
- * A primary-data field (or the candle series) that staff made available, with a name and a style. `scope: shared` is the common series: visible to everyone by `name`, changed and deleted by staff only; a shared preset may reference shared datasets only. `scope: personal` has two meanings told apart by whether a shared dataset with the same `id` exists. With it, the row is the caller's personal style of that series (a "shadow"): only `style` is meaningful, readers take `name`/`field`/`unit` from the shared series and the server copies them from it; any user may create it, it is visible and pushed to its owner only. Without a shared series, it is a staff member's own series, visible to its author only; publishing it means the same row becomes `shared`. `unit` is filled by the server from the field registry and is ignored in `set`. `style` is the complete style (see `$defs/datasetStyle`); the kind-vs-keys check is done by the server.
+ * A node of the dataset tree: a series, a group or a shadow. The kind is told by the data, there is no kind column. SERIES: `field` is set; a primary-data field (or the candle series) that staff made available, with a name and a style. GROUP: no `field`, `scope` as the parent allows, the parent is a group or the root; groups only organise the tree, their `style` is always `{}`. SHADOW: no `field`, `scope: personal`, `parent_id` is a SHARED series; it is the caller's personal style of that series and has its OWN `id` (not the id of the series): only `style` (and optionally its own `name`) is meaningful, readers take `field`/`unit` from the parent and `name` from the parent when the shadow has none; any user may create it, at most one per (owner, shared series), it is visible and pushed to its owner only. `scope: shared` is visible to everyone, changed and deleted by staff only; a shared preset may reference shared series only; a shared row cannot have a personal group as parent. `parent_id` is the id of the parent group (series, group) or of the shared series (shadow); absent or null is the root; cycles are forbidden. `field` is immutable after creation: another field is a new series. `name` is required for a series and a group (checked by the server), optional for a shadow. `unit` is filled by the server from the field registry for series only and is ignored in `set`. `style` is the complete style (see `$defs/datasetStyle`); the kind-vs-keys check is done by the server. A series is usable in alarm/plan/deal conditions (`condition.v1.json#/$defs/datasetExpr`) when its `field` is `<source>.<name>` without `@median`/`@window` and the pair is in AFB's condition dictionary for the instrument's market.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "GpV2_Dataset".
  */
 export interface GpV2_Dataset {
+  id: GpV2_DatasetId;
   /**
-   * Catalog id convention.
+   * Parent node: a group (for a series or a group), a shared series (for a shadow); absent or null = root.
    */
-  id: string;
+  parent_id?: GpV2_DatasetId | null;
   scope: 'shared' | 'personal';
   /**
-   * Label in the UI.
+   * Label in the UI. Required for a series and a group (checked by the server); a shadow may omit it and then shows the name of its parent series.
    */
-  name: string;
-  field: GpV2_DatasetRef;
+  name?: string;
   /**
-   * Unit of the field's values, set by the server from the registry; ignored in `set`.
+   * Primary-data field; present only in a series (absent in a group and a shadow). Immutable after creation.
+   */
+  field?: string;
+  /**
+   * Unit of the field's values, set by the server from the registry for series only (absent in a group and a shadow); ignored in `set`.
    */
   unit?: 'price' | 'lots' | 'rub' | 'count' | 'contracts' | 'persons' | 'ratio' | 'hhi' | 'percent';
   style: GpV2DatasetStyle;
@@ -7781,7 +7790,7 @@ export interface AfbwsGpChannelV2_PresetList {
   items?: GpV2_Preset[];
 }
 /**
- * A snapshot of a chart layout: which datasets are drawn on which pane. `scope: shared` presets are common to all users and editable only by staff; `personal` belong to the caller. `panes` has three panes: `price` (the candle pane), `upper` and `lower` (the two extra panes); each is an array of at most 16 `presetItem`s, the ORDER is the draw and legend order. Rules (checked by the server in `preset.set`, `validation_error` otherwise; the frontend checks them too): at most 16 items per pane; a dataset does not repeat on one pane (it may on different panes); a referenced dataset must exist and be visible to the author; a shared preset may reference shared datasets only. The candle series is not placed in panes. Applying a preset copies its `panes` into the chart slot; later edits of the slot do not change the preset, and later edits of a shared preset do not reach those who applied it. WMA/KAMA/PSAR indicators are not part of a preset.
+ * A snapshot of a chart layout: which datasets are drawn on which pane. `scope: shared` presets are common to all users and editable only by staff; `personal` belong to the caller. `panes` has three panes: `price` (the candle pane), `upper` and `lower` (the two extra panes); each is an array of at most 16 `presetItem`s, the ORDER is the draw and legend order. Rules (checked by the server in `preset.set`, `validation_error` otherwise; the frontend checks them too): at most 16 items per pane; a dataset does not repeat on one pane (it may on different panes); a referenced dataset must exist, be a SERIES (not a shadow, not a group) and be visible to the author; a shared preset may reference shared series only. The candle series is not placed in panes. Applying a preset copies its `panes` into the chart slot; later edits of the slot do not change the preset, and later edits of a shared preset do not reach those who applied it. WMA/KAMA/PSAR indicators are not part of a preset.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "GpV2_Preset".
@@ -8232,7 +8241,7 @@ export interface GpV2_Preset {
   };
 }
 /**
- * `dataset` is the id of a dataset (`$defs/dataset.id`). The item carries layout only, no style: the style belongs to the dataset (shared, or the user's personal shadow).
+ * `dataset` is the id of a dataset series (`$defs/dataset.id`). The item carries layout only, no style: `dataset` references a SERIES only (not a shadow and not a group); the style belongs to the series (shared, or the style of the user's shadow of it, applied wherever the series stands).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "GpV2_PresetItem".
@@ -10624,9 +10633,9 @@ export interface DaemonCapabilitiesQueryPayload {
 export interface DatasetSubscribePayload {
   subscriptions: {
     /**
-     * Same vocabulary as dataset.update.json#/properties/datasets/items/properties/dataset_id.
+     * Catalog id convention. Every node (series, group, shadow) has its own id.
      */
-    dataset_id: 'positions' | 'orders' | 'hhi' | 'trades' | 'depth' | 'obstats';
+    dataset_id: string;
     instrument: CommonV1_InstrumentAddress1;
     [k: string]: unknown;
   }[];
@@ -10651,7 +10660,7 @@ export interface CommonV1_InstrumentAddress1 {
   market?: 'stock' | 'futures' | 'currency';
 }
 /**
- * AFB-pushed feed of MOEX/Algopack dataset snapshots (positions/orders/hhi/trades) so BF can evaluate `condition.v1.json`'s dataset operator itself — BF has no exchange/Algopack access of its own and never will (the Algopack token is IP-bound to AFB). SNAPSHOT SEMANTICS: `datasets` is the FULL current set of records this AFB wants this BF to hold, never a diff — on receipt BF REPLACES its entire dataset cache for the connection with this array (replace-all, not merge); a record absent from a later dataset.update is gone, not merely unchanged. An empty `datasets` array is valid and means 'nothing needed' (clears the cache). AFB derives which (dataset_id, instrument) pairs are needed from the dataset conditions on deals currently published to this BF (every leg — entry/stop_loss/take_profit, both left and right sides of the comparison) and resolves exchange-side keying itself (e.g. a futures position dataset is keyed by the underlying asset, not the contract code) — BF must not attempt to re-derive or re-key this.
+ * AFB-pushed feed of dataset series values so BF can evaluate `condition.v1.json`'s dataset operator itself — BF has no exchange/Algopack access of its own and never will (the Algopack token is IP-bound to AFB). `dataset_id` is the id of a real dataset series (`gp.v2.json#/$defs/dataset`, the same id the condition carries); AFB itself translates dataset_id -> series field -> value, BF looks the value up by (dataset_id, ticker) and knows nothing about fields. SNAPSHOT SEMANTICS: `datasets` is the FULL current set of records this AFB wants this BF to hold, never a diff — on receipt BF REPLACES its entire dataset cache for the connection with this array (replace-all, not merge); a record absent from a later dataset.update is gone, not merely unchanged. An empty `datasets` array is valid and means 'nothing needed' (clears the cache). AFB derives which (dataset_id, instrument) pairs are needed from the dataset conditions on deals currently published to this BF (every leg — entry/stop_loss/take_profit, both left and right sides of the comparison) and resolves exchange-side keying itself (e.g. a futures position dataset is keyed by the underlying asset, not the contract code) — BF must not attempt to re-derive or re-key this.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "DatasetUpdatePayload".
@@ -10662,9 +10671,9 @@ export interface DatasetUpdatePayload {
    */
   datasets: {
     /**
-     * Condition vocabulary = the market.v2 field registry: `dataset_id` is the registry source, the condition `field` is the registry field name (e.g. positions.yur_long, depth.delta, obstats.vol_b). `orders` is kept until the legacy datasets are removed; legacy names are translated by AFB. Same vocabulary as condition.v1.json#/$defs/datasetExpr/dataset_id, except `volume` — declared in condition.v1.json but not computed by AFB or BF and never pushed here.
+     * Catalog id convention. Every node (series, group, shadow) has its own id.
      */
-    dataset_id: 'positions' | 'orders' | 'hhi' | 'trades' | 'depth' | 'obstats';
+    dataset_id: string;
     instrument: DealInstrument1;
     /**
      * ISO-8601 exchange-side snapshot time (when this data was true on MOEX), not the time AFB sent the message.
@@ -10675,17 +10684,13 @@ export interface DatasetUpdatePayload {
      */
     stale_after_sec: number;
     /**
-     * Dataset field name -> numeric value for the current snapshot (e.g. {"long": "..."} is wrong — values are numbers, not decimal strings, unlike price/sizing fields elsewhere in this protocol). A field absent here is simply not included, never sent as null.
+     * Current value of the series (a number, not a decimal string, unlike price/sizing fields elsewhere in this protocol). A record whose value AFB does not have is not sent, never sent as null.
      */
-    current: {
-      [k: string]: number;
-    };
+    current: number;
     /**
-     * Same shape as `current`, for the prior snapshot. Optional — a previous snapshot may not exist yet (e.g. right after (re)subscription/session start). Needed only for the cross-* operators (crosses_above/crosses_below/crossing) in condition_semantics, which compare a prev/cur pair on both sides; plain above/below only need `current`.
+     * Value for the prior snapshot. Optional — it may not exist yet (e.g. right after (re)subscription/session start). Needed only for the cross-* operators (crosses_above/crosses_below/crossing) in condition_semantics, which compare a prev/cur pair on both sides; plain above/below only need `current`.
      */
-    previous?: {
-      [k: string]: number;
-    };
+    previous?: number;
     [k: string]: unknown;
   }[];
   [k: string]: unknown;

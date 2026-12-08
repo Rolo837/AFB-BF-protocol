@@ -9,7 +9,7 @@
   },
   "condition": {
     "op": "above",
-    "left": {"source": "dataset", "dataset_id": "positions", "field": "long"},
+    "left": {"source": "dataset", "dataset_id": "dataset-3c4d-5e6f-7a8b"},
     "right": {"const": "1000"}
   },
   "period": "10min",
@@ -19,8 +19,8 @@
   "display": {
     "instrument_label": "Сбербанк (SBER)",
     "condition_op": "Выше",
-    "condition_description": "Позиции/long 1000",
-    "condition_text": "Позиции/long выше 1000"
+    "condition_description": "Позиции юр. лиц: лонг 1000",
+    "condition_text": "Позиции юр. лиц: лонг выше 1000"
   },
   "context": {
     "dataset_type": "positions",

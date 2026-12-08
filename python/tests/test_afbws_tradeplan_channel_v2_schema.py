@@ -139,7 +139,7 @@ def test_tradeplan_v2_condition_vocabulary(registry):
     v.validate(_with(_INPUT, entries=[imm]))
     ref = {"condition": {"op": "touch", "left": {"source": "price"}, "right": {"primitive_id": "p-1"}}}
     v.validate(_with(_INPUT, entries=[ref]))
-    ds = {"condition": {"op": "above", "left": {"source": "dataset", "field": "position.size"},
+    ds = {"condition": {"op": "above", "left": {"source": "dataset", "dataset_id": "dataset-3c4d-5e6f-7a8b"},
                         "right": {"const": "1"}}}
     v.validate(_with(_INPUT, stop_loss=[ds]))
     dur = {"condition": {"op": "above", "left": {"source": "price"}, "right": {"const": "1"}, "duration": 5}}

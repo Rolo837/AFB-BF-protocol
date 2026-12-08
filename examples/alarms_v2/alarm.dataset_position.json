@@ -6,8 +6,7 @@
     "op": "above",
     "left": {
       "source": "dataset",
-      "dataset_id": "positions",
-      "field": "long"
+      "dataset_id": "dataset-3c4d-5e6f-7a8b"
     },
     "right": {
       "const": "1000"
