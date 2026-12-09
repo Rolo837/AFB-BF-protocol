@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 0059dbbe6f531f014913e1b1fe0417da686d44bf7faad9e8dae84d60d03c6a1c
+# source-hash: 3e093746000b3da2572a47e459dc53ddc4396f74ae17299ff749f1c83e9d07e7
 
 from __future__ import annotations
 
