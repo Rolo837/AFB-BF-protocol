@@ -2240,10 +2240,25 @@
         }
       }
     },
+    "ratingRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Issuer rating group range on the scale AAA (highest) ... D; both bounds inclusive, each optional. `min` = not below this group, `max` = not above it; `min` below `max` on the scale is an error. Bonds of unrated issuers pass only together with `include_unrated` (default true).",
+      "properties": {
+        "min": {
+          "$ref": "#/$defs/ratingGroup",
+          "description": "Lowest allowed group: the issuer rating is not below it."
+        },
+        "max": {
+          "$ref": "#/$defs/ratingGroup",
+          "description": "Highest allowed group: the issuer rating is not above it."
+        }
+      }
+    },
     "screenerFilters": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Screener filters; every field is optional, an absent field does not filter. By default the screener is for a non-qualified investor: qualified-only, defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes.",
+      "description": "Screener filters; every field is optional, an absent field does not filter. RULE: a filter key is the name of a screener row column (or a bond attribute) and the SHAPE of the value defines the condition: a scalar — equality; an array `[a, b, c]` — the value is one of them (empty array — no condition); an object `{min?, max?}` — inclusive range (a bond whose value is null fails a set bound). An absent key — any value. By default the screener is for a non-qualified investor: qualified-only, defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes. Deprecated keys (`categories`, `faceunits`, `coupon_kinds`, `liquidity_classes`, `amortization`, `offer`, `rating_min`, `min_value_avg`, `min_numtrades_avg`) are still accepted for older clients; giving the same condition by a deprecated key and by its new key is an error.",
       "properties": {
         "query": {
           "type": "string",
@@ -2251,13 +2266,77 @@
           "maxLength": 100,
           "description": "Case-insensitive text search over secid, ISIN, bond name, issuer name and issuer INN; at least 2 characters."
         },
+        "category": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/category"
+          },
+          "description": "Category is one of the listed; empty or absent — all."
+        },
+        "faceunit": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/faceunit"
+          },
+          "description": "Face value currency is one of the listed; empty or absent — all."
+        },
+        "coupon_kind": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/couponKind"
+          },
+          "description": "Coupon type is one of the listed; empty or absent — all."
+        },
+        "liquidity_class": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          },
+          "description": "Exchange liquidity class (0 low, 1 medium, 2 high) is one of the listed; empty or absent — all."
+        },
+        "has_amortization": {
+          "type": "boolean",
+          "description": "`true` — only bonds with a future amortization, `false` — only without; absent — any."
+        },
+        "has_offer": {
+          "type": "boolean",
+          "description": "`true` — only bonds with a future put or call offer ahead, `false` — only without; absent — any."
+        },
+        "rating_group": {
+          "$ref": "#/$defs/ratingRange",
+          "description": "Issuer rating group range (AAA highest ... D); bonds of unrated issuers pass only with `include_unrated` (default true)."
+        },
+        "value_avg": {
+          "$ref": "#/$defs/range",
+          "description": "Average daily turnover, rubles, over `liquidity_days`."
+        },
+        "numtrades_avg": {
+          "$ref": "#/$defs/range",
+          "description": "Average daily number of trades over `liquidity_days`."
+        },
+        "price_pct": {
+          "$ref": "#/$defs/range",
+          "description": "Price, percent of face value."
+        },
+        "coupon_frequency": {
+          "$ref": "#/$defs/range",
+          "description": "Coupons per year."
+        },
         "categories": {
           "type": "array",
           "uniqueItems": true,
           "items": {
             "$ref": "#/$defs/category"
           },
-          "description": "Multi-select by category; empty or absent — all."
+          "description": "Deprecated: use `category` (kept for older clients). Multi-select by category; empty or absent — all."
         },
         "faceunits": {
           "type": "array",
@@ -2265,7 +2344,7 @@
           "items": {
             "$ref": "#/$defs/faceunit"
           },
-          "description": "Multi-select by face value currency; empty or absent — all."
+          "description": "Deprecated: use `faceunit` (kept for older clients). Multi-select by face value currency; empty or absent — all."
         },
         "coupon_kinds": {
           "type": "array",
@@ -2273,15 +2352,15 @@
           "items": {
             "$ref": "#/$defs/couponKind"
           },
-          "description": "Multi-select by coupon type; empty or absent — all."
+          "description": "Deprecated: use `coupon_kind` (kept for older clients). Multi-select by coupon type; empty or absent — all."
         },
         "rating_min": {
           "$ref": "#/$defs/ratingGroup",
-          "description": "Issuer rating group not lower than this one."
+          "description": "Deprecated: use `rating_group` `{min}` (kept for older clients). Issuer rating group not lower than this one."
         },
         "include_unrated": {
           "type": "boolean",
-          "description": "Used together with `rating_min`: whether bonds of unrated issuers pass. Default true."
+          "description": "Used together with `rating_group` (or deprecated `rating_min`): whether bonds of unrated issuers pass. Default true."
         },
         "ytm": {
           "$ref": "#/$defs/range",
@@ -2309,7 +2388,7 @@
             "with",
             "without"
           ],
-          "description": "`with` — only bonds with a future amortization, `without` — only without; default `any`."
+          "description": "Deprecated: use `has_amortization` (kept for older clients). `with` — only bonds with a future amortization, `without` — only without; default `any`."
         },
         "offer": {
           "enum": [
@@ -2317,7 +2396,7 @@
             "with",
             "without"
           ],
-          "description": "`with` — only bonds with a future put/call offer, `without` — only without; default `any`."
+          "description": "Deprecated: use `has_offer` (kept for older clients). `with` — only bonds with a future put/call offer, `without` — only without; default `any`."
         },
         "liquidity_classes": {
           "type": "array",
@@ -2329,17 +2408,17 @@
               2
             ]
           },
-          "description": "Exchange liquidity classes (0 low, 1 medium, 2 high); empty or absent — all."
+          "description": "Deprecated: use `liquidity_class` (kept for older clients). Exchange liquidity classes (0 low, 1 medium, 2 high); empty or absent — all."
         },
         "min_value_avg": {
           "type": "number",
           "minimum": 0,
-          "description": "Minimum average daily turnover, rubles, over `liquidity_days`."
+          "description": "Deprecated: use `value_avg` `{min}` (kept for older clients). Minimum average daily turnover, rubles, over `liquidity_days`."
         },
         "min_numtrades_avg": {
           "type": "number",
           "minimum": 0,
-          "description": "Minimum average daily number of trades over `liquidity_days`."
+          "description": "Deprecated: use `numtrades_avg` `{min}` (kept for older clients). Minimum average daily number of trades over `liquidity_days`."
         },
         "emitter_id": {
           "type": "integer",

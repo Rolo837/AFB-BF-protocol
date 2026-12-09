@@ -434,6 +434,26 @@ def test_screener(registry):
     v.validate(_ex("screener.push"))
     v.validate(_ex("screener.summary.request"))
     v.validate(_ex("screener.summary.response"))
+    v.validate(_ex("screener.columns.request"))
+    # new column-named keys: the SHAPE of the value defines the condition
+    for f in (
+        {"category": ["ofz"], "faceunit": ["RUB"], "coupon_kind": ["fixed"], "liquidity_class": [0, 2]},
+        {"category": []}, {"has_amortization": True}, {"has_offer": False},
+        {"rating_group": {"min": "BBB"}}, {"rating_group": {"max": "AA"}}, {"rating_group": {}},
+        {"rating_group": {"min": "BBB", "max": "AA"}, "include_unrated": False},
+        {"value_avg": {"min": 1}}, {"numtrades_avg": {"max": 5}}, {"price_pct": {"min": 90, "max": 100}},
+        {"coupon_frequency": {}}, {"ytm": {"max": 20}}, {"emitter_id": 1},
+    ):
+        v.validate(_msg("screener", request_id="r", summary=False, filters=f))
+    for f in (
+        {"price_pct": [90, 100]}, {"coupon_frequency": 2}, {"value_avg": "1"},  # not a range object
+        {"category": "ofz"}, {"faceunit": {"min": 1}}, {"liquidity_class": [3]}, {"coupon_kind": ["floating"]},
+        {"category": ["ofz", "ofz"]},  # list key: not an object / bad item
+        {"has_amortization": "with"}, {"has_offer": 1},  # bool keys
+        {"rating_group": "BBB"}, {"rating_group": {"min": "AAAA"}}, {"rating_group": {"min": "BBB", "lo": 1}},
+        {"rating_group": ["AAA", "BBB"]}, {"numtrades_avg": {"min": "1"}}, {"price_pct": {"x": 1}},
+    ):
+        _bad(v, _msg("screener", request_id="r", summary=False, filters=f))
     v.validate(_msg("screener", request_id="r", summary=False))  # no filters = all defaults
     v.validate(_msg("screener", request_id="r", summary=False, filters={}))
     v.validate(_msg("screener", request_id="r", summary=True))

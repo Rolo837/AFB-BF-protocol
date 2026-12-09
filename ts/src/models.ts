@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 3e093746000b3da2572a47e459dc53ddc4396f74ae17299ff749f1c83e9d07e7
+ * source-hash: 3693b541061cb4332ed7984b899d16e9a172308cd0ee884ffb5b56553b044d93
  */
 
 /**
@@ -5371,15 +5371,44 @@ export interface AfbwsBondsChannelV1_ScreenerFilters {
    */
   query?: string;
   /**
-   * Multi-select by category; empty or absent — all.
+   * Category is one of the listed; empty or absent — all.
+   */
+  category?: AfbwsBondsChannelV1_Category[];
+  /**
+   * Face value currency is one of the listed; empty or absent — all.
+   */
+  faceunit?: AfbwsBondsChannelV1_Faceunit[];
+  /**
+   * Coupon type is one of the listed; empty or absent — all.
+   */
+  coupon_kind?: AfbwsBondsChannelV1_CouponKind[];
+  /**
+   * Exchange liquidity class (0 low, 1 medium, 2 high) is one of the listed; empty or absent — all.
+   */
+  liquidity_class?: (0 | 1 | 2)[];
+  /**
+   * `true` — only bonds with a future amortization, `false` — only without; absent — any.
+   */
+  has_amortization?: boolean;
+  /**
+   * `true` — only bonds with a future put or call offer ahead, `false` — only without; absent — any.
+   */
+  has_offer?: boolean;
+  rating_group?: AfbwsBondsChannelV1_RatingRange;
+  value_avg?: AfbwsBondsChannelV1_Range;
+  numtrades_avg?: AfbwsBondsChannelV1_Range1;
+  price_pct?: AfbwsBondsChannelV1_Range2;
+  coupon_frequency?: AfbwsBondsChannelV1_Range3;
+  /**
+   * Deprecated: use `category` (kept for older clients). Multi-select by category; empty or absent — all.
    */
   categories?: AfbwsBondsChannelV1_Category[];
   /**
-   * Multi-select by face value currency; empty or absent — all.
+   * Deprecated: use `faceunit` (kept for older clients). Multi-select by face value currency; empty or absent — all.
    */
   faceunits?: AfbwsBondsChannelV1_Faceunit[];
   /**
-   * Multi-select by coupon type; empty or absent — all.
+   * Deprecated: use `coupon_kind` (kept for older clients). Multi-select by coupon type; empty or absent — all.
    */
   coupon_kinds?: AfbwsBondsChannelV1_CouponKind[];
   /**
@@ -5407,32 +5436,32 @@ export interface AfbwsBondsChannelV1_ScreenerFilters {
     | 'C'
     | 'D';
   /**
-   * Used together with `rating_min`: whether bonds of unrated issuers pass. Default true.
+   * Used together with `rating_group` (or deprecated `rating_min`): whether bonds of unrated issuers pass. Default true.
    */
   include_unrated?: boolean;
-  ytm?: AfbwsBondsChannelV1_Range;
-  current_yield?: AfbwsBondsChannelV1_Range1;
-  coupon_percent?: AfbwsBondsChannelV1_Range2;
-  days_to_event?: AfbwsBondsChannelV1_Range3;
-  duration_days?: AfbwsBondsChannelV1_Range4;
+  ytm?: AfbwsBondsChannelV1_Range4;
+  current_yield?: AfbwsBondsChannelV1_Range5;
+  coupon_percent?: AfbwsBondsChannelV1_Range6;
+  days_to_event?: AfbwsBondsChannelV1_Range7;
+  duration_days?: AfbwsBondsChannelV1_Range8;
   /**
-   * `with` — only bonds with a future amortization, `without` — only without; default `any`.
+   * Deprecated: use `has_amortization` (kept for older clients). `with` — only bonds with a future amortization, `without` — only without; default `any`.
    */
   amortization?: 'any' | 'with' | 'without';
   /**
-   * `with` — only bonds with a future put/call offer, `without` — only without; default `any`.
+   * Deprecated: use `has_offer` (kept for older clients). `with` — only bonds with a future put/call offer, `without` — only without; default `any`.
    */
   offer?: 'any' | 'with' | 'without';
   /**
-   * Exchange liquidity classes (0 low, 1 medium, 2 high); empty or absent — all.
+   * Deprecated: use `liquidity_class` (kept for older clients). Exchange liquidity classes (0 low, 1 medium, 2 high); empty or absent — all.
    */
   liquidity_classes?: (0 | 1 | 2)[];
   /**
-   * Minimum average daily turnover, rubles, over `liquidity_days`.
+   * Deprecated: use `value_avg` `{min}` (kept for older clients). Minimum average daily turnover, rubles, over `liquidity_days`.
    */
   min_value_avg?: number;
   /**
-   * Minimum average daily number of trades over `liquidity_days`.
+   * Deprecated: use `numtrades_avg` `{min}` (kept for older clients). Minimum average daily number of trades over `liquidity_days`.
    */
   min_numtrades_avg?: number;
   /**
@@ -5453,7 +5482,60 @@ export interface AfbwsBondsChannelV1_ScreenerFilters {
   include_high_risk?: boolean;
 }
 /**
- * Yield, percent per year.
+ * Issuer rating group range (AAA highest ... D); bonds of unrated issuers pass only with `include_unrated` (default true).
+ */
+export interface AfbwsBondsChannelV1_RatingRange {
+  /**
+   * Rating group of the ISSUER as given by the exchange (no agency, scale or outlook), best first: AAA ... D. An issuer without a rating has `null` where the field is nullable.
+   */
+  min?:
+    | 'AAA'
+    | 'AA+'
+    | 'AA'
+    | 'AA-'
+    | 'A+'
+    | 'A'
+    | 'A-'
+    | 'BBB+'
+    | 'BBB'
+    | 'BBB-'
+    | 'BB+'
+    | 'BB'
+    | 'BB-'
+    | 'B+'
+    | 'B'
+    | 'B-'
+    | 'CCC'
+    | 'CC'
+    | 'C'
+    | 'D';
+  /**
+   * Rating group of the ISSUER as given by the exchange (no agency, scale or outlook), best first: AAA ... D. An issuer without a rating has `null` where the field is nullable.
+   */
+  max?:
+    | 'AAA'
+    | 'AA+'
+    | 'AA'
+    | 'AA-'
+    | 'A+'
+    | 'A'
+    | 'A-'
+    | 'BBB+'
+    | 'BBB'
+    | 'BBB-'
+    | 'BB+'
+    | 'BB'
+    | 'BB-'
+    | 'B+'
+    | 'B'
+    | 'B-'
+    | 'CCC'
+    | 'CC'
+    | 'C'
+    | 'D';
+}
+/**
+ * Average daily turnover, rubles, over `liquidity_days`.
  */
 export interface AfbwsBondsChannelV1_Range {
   /**
@@ -5466,7 +5548,7 @@ export interface AfbwsBondsChannelV1_Range {
   max?: number;
 }
 /**
- * Current yield, percent per year.
+ * Average daily number of trades over `liquidity_days`.
  */
 export interface AfbwsBondsChannelV1_Range1 {
   /**
@@ -5479,7 +5561,7 @@ export interface AfbwsBondsChannelV1_Range1 {
   max?: number;
 }
 /**
- * Coupon rate, percent per year.
+ * Price, percent of face value.
  */
 export interface AfbwsBondsChannelV1_Range2 {
   /**
@@ -5492,7 +5574,7 @@ export interface AfbwsBondsChannelV1_Range2 {
   max?: number;
 }
 /**
- * Days to the nearest event (maturity, put or call offer).
+ * Coupons per year.
  */
 export interface AfbwsBondsChannelV1_Range3 {
   /**
@@ -5505,9 +5587,61 @@ export interface AfbwsBondsChannelV1_Range3 {
   max?: number;
 }
 /**
- * Modified duration, days.
+ * Yield, percent per year.
  */
 export interface AfbwsBondsChannelV1_Range4 {
+  /**
+   * Lower bound, inclusive.
+   */
+  min?: number;
+  /**
+   * Upper bound, inclusive.
+   */
+  max?: number;
+}
+/**
+ * Current yield, percent per year.
+ */
+export interface AfbwsBondsChannelV1_Range5 {
+  /**
+   * Lower bound, inclusive.
+   */
+  min?: number;
+  /**
+   * Upper bound, inclusive.
+   */
+  max?: number;
+}
+/**
+ * Coupon rate, percent per year.
+ */
+export interface AfbwsBondsChannelV1_Range6 {
+  /**
+   * Lower bound, inclusive.
+   */
+  min?: number;
+  /**
+   * Upper bound, inclusive.
+   */
+  max?: number;
+}
+/**
+ * Days to the nearest event (maturity, put or call offer).
+ */
+export interface AfbwsBondsChannelV1_Range7 {
+  /**
+   * Lower bound, inclusive.
+   */
+  min?: number;
+  /**
+   * Upper bound, inclusive.
+   */
+  max?: number;
+}
+/**
+ * Modified duration, days.
+ */
+export interface AfbwsBondsChannelV1_Range8 {
   /**
    * Lower bound, inclusive.
    */
@@ -5869,7 +6003,7 @@ export interface AfbwsBondsChannelV1_PortfolioEdit {
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsBondsChannelV1_Range".
  */
-export interface AfbwsBondsChannelV1_Range5 {
+export interface AfbwsBondsChannelV1_Range9 {
   /**
    * Lower bound, inclusive.
    */
@@ -5880,7 +6014,63 @@ export interface AfbwsBondsChannelV1_Range5 {
   max?: number;
 }
 /**
- * Screener filters; every field is optional, an absent field does not filter. By default the screener is for a non-qualified investor: qualified-only, defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes.
+ * Issuer rating group range on the scale AAA (highest) ... D; both bounds inclusive, each optional. `min` = not below this group, `max` = not above it; `min` below `max` on the scale is an error. Bonds of unrated issuers pass only together with `include_unrated` (default true).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsBondsChannelV1_RatingRange".
+ */
+export interface AfbwsBondsChannelV1_RatingRange1 {
+  /**
+   * Rating group of the ISSUER as given by the exchange (no agency, scale or outlook), best first: AAA ... D. An issuer without a rating has `null` where the field is nullable.
+   */
+  min?:
+    | 'AAA'
+    | 'AA+'
+    | 'AA'
+    | 'AA-'
+    | 'A+'
+    | 'A'
+    | 'A-'
+    | 'BBB+'
+    | 'BBB'
+    | 'BBB-'
+    | 'BB+'
+    | 'BB'
+    | 'BB-'
+    | 'B+'
+    | 'B'
+    | 'B-'
+    | 'CCC'
+    | 'CC'
+    | 'C'
+    | 'D';
+  /**
+   * Rating group of the ISSUER as given by the exchange (no agency, scale or outlook), best first: AAA ... D. An issuer without a rating has `null` where the field is nullable.
+   */
+  max?:
+    | 'AAA'
+    | 'AA+'
+    | 'AA'
+    | 'AA-'
+    | 'A+'
+    | 'A'
+    | 'A-'
+    | 'BBB+'
+    | 'BBB'
+    | 'BBB-'
+    | 'BB+'
+    | 'BB'
+    | 'BB-'
+    | 'B+'
+    | 'B'
+    | 'B-'
+    | 'CCC'
+    | 'CC'
+    | 'C'
+    | 'D';
+}
+/**
+ * Screener filters; every field is optional, an absent field does not filter. RULE: a filter key is the name of a screener row column (or a bond attribute) and the SHAPE of the value defines the condition: a scalar — equality; an array `[a, b, c]` — the value is one of them (empty array — no condition); an object `{min?, max?}` — inclusive range (a bond whose value is null fails a set bound). An absent key — any value. By default the screener is for a non-qualified investor: qualified-only, defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes. Deprecated keys (`categories`, `faceunits`, `coupon_kinds`, `liquidity_classes`, `amortization`, `offer`, `rating_min`, `min_value_avg`, `min_numtrades_avg`) are still accepted for older clients; giving the same condition by a deprecated key and by its new key is an error.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsBondsChannelV1_ScreenerFilters".
@@ -5891,15 +6081,44 @@ export interface AfbwsBondsChannelV1_ScreenerFilters1 {
    */
   query?: string;
   /**
-   * Multi-select by category; empty or absent — all.
+   * Category is one of the listed; empty or absent — all.
+   */
+  category?: AfbwsBondsChannelV1_Category[];
+  /**
+   * Face value currency is one of the listed; empty or absent — all.
+   */
+  faceunit?: AfbwsBondsChannelV1_Faceunit[];
+  /**
+   * Coupon type is one of the listed; empty or absent — all.
+   */
+  coupon_kind?: AfbwsBondsChannelV1_CouponKind[];
+  /**
+   * Exchange liquidity class (0 low, 1 medium, 2 high) is one of the listed; empty or absent — all.
+   */
+  liquidity_class?: (0 | 1 | 2)[];
+  /**
+   * `true` — only bonds with a future amortization, `false` — only without; absent — any.
+   */
+  has_amortization?: boolean;
+  /**
+   * `true` — only bonds with a future put or call offer ahead, `false` — only without; absent — any.
+   */
+  has_offer?: boolean;
+  rating_group?: AfbwsBondsChannelV1_RatingRange;
+  value_avg?: AfbwsBondsChannelV1_Range;
+  numtrades_avg?: AfbwsBondsChannelV1_Range1;
+  price_pct?: AfbwsBondsChannelV1_Range2;
+  coupon_frequency?: AfbwsBondsChannelV1_Range3;
+  /**
+   * Deprecated: use `category` (kept for older clients). Multi-select by category; empty or absent — all.
    */
   categories?: AfbwsBondsChannelV1_Category[];
   /**
-   * Multi-select by face value currency; empty or absent — all.
+   * Deprecated: use `faceunit` (kept for older clients). Multi-select by face value currency; empty or absent — all.
    */
   faceunits?: AfbwsBondsChannelV1_Faceunit[];
   /**
-   * Multi-select by coupon type; empty or absent — all.
+   * Deprecated: use `coupon_kind` (kept for older clients). Multi-select by coupon type; empty or absent — all.
    */
   coupon_kinds?: AfbwsBondsChannelV1_CouponKind[];
   /**
@@ -5927,32 +6146,32 @@ export interface AfbwsBondsChannelV1_ScreenerFilters1 {
     | 'C'
     | 'D';
   /**
-   * Used together with `rating_min`: whether bonds of unrated issuers pass. Default true.
+   * Used together with `rating_group` (or deprecated `rating_min`): whether bonds of unrated issuers pass. Default true.
    */
   include_unrated?: boolean;
-  ytm?: AfbwsBondsChannelV1_Range;
-  current_yield?: AfbwsBondsChannelV1_Range1;
-  coupon_percent?: AfbwsBondsChannelV1_Range2;
-  days_to_event?: AfbwsBondsChannelV1_Range3;
-  duration_days?: AfbwsBondsChannelV1_Range4;
+  ytm?: AfbwsBondsChannelV1_Range4;
+  current_yield?: AfbwsBondsChannelV1_Range5;
+  coupon_percent?: AfbwsBondsChannelV1_Range6;
+  days_to_event?: AfbwsBondsChannelV1_Range7;
+  duration_days?: AfbwsBondsChannelV1_Range8;
   /**
-   * `with` — only bonds with a future amortization, `without` — only without; default `any`.
+   * Deprecated: use `has_amortization` (kept for older clients). `with` — only bonds with a future amortization, `without` — only without; default `any`.
    */
   amortization?: 'any' | 'with' | 'without';
   /**
-   * `with` — only bonds with a future put/call offer, `without` — only without; default `any`.
+   * Deprecated: use `has_offer` (kept for older clients). `with` — only bonds with a future put/call offer, `without` — only without; default `any`.
    */
   offer?: 'any' | 'with' | 'without';
   /**
-   * Exchange liquidity classes (0 low, 1 medium, 2 high); empty or absent — all.
+   * Deprecated: use `liquidity_class` (kept for older clients). Exchange liquidity classes (0 low, 1 medium, 2 high); empty or absent — all.
    */
   liquidity_classes?: (0 | 1 | 2)[];
   /**
-   * Minimum average daily turnover, rubles, over `liquidity_days`.
+   * Deprecated: use `value_avg` `{min}` (kept for older clients). Minimum average daily turnover, rubles, over `liquidity_days`.
    */
   min_value_avg?: number;
   /**
-   * Minimum average daily number of trades over `liquidity_days`.
+   * Deprecated: use `numtrades_avg` `{min}` (kept for older clients). Minimum average daily number of trades over `liquidity_days`.
    */
   min_numtrades_avg?: number;
   /**

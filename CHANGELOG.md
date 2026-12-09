@@ -9,6 +9,7 @@
 ## Unreleased
 
 ### Added
+- `afbws.bonds.screener.v1`: ключи фильтра по именам колонок — category, faceunit, coupon_kind, liquidity_class ([…]), has_amortization, has_offer (bool), rating_group ({min,max}), value_avg, numtrades_avg, price_pct, coupon_frequency ({min,max}); старые categories, faceunits, coupon_kinds, liquidity_classes, amortization, offer, rating_min, min_value_avg, min_numtrades_avg — deprecated, принимаются для старых клиентов.
 
 ### Changed
 
