@@ -18,6 +18,7 @@ __all__ = [
     "BONDS_CHANNEL_V1",
     "CATALOG_CHANNEL_V1",
     "CONFIG_CHANNEL_V1",
+    "DATASET_TREE_V1",
     "DEAL_CHANNEL_V2",
     "GP_CHANNEL_V2",
     "INSTRUMENT_CHANNEL_V2",
@@ -36,6 +37,7 @@ AUTH_V1 = "afbws.auth.v1"
 BONDS_CHANNEL_V1 = "afbws.bonds.channel.v1"
 CATALOG_CHANNEL_V1 = "afbws.catalog.channel.v1"
 CONFIG_CHANNEL_V1 = "afbws.config.channel.v1"
+DATASET_TREE_V1 = "afbws.dataset.tree.v1"
 DEAL_CHANNEL_V2 = "afbws.deal.channel.v2"
 GP_CHANNEL_V2 = "afbws.gp.channel.v2"
 INSTRUMENT_CHANNEL_V2 = "afbws.instrument.channel.v2"
@@ -53,6 +55,7 @@ ALL_CAPABILITY_IDS: frozenset[str] = frozenset({
     BONDS_CHANNEL_V1,
     CATALOG_CHANNEL_V1,
     CONFIG_CHANNEL_V1,
+    DATASET_TREE_V1,
     DEAL_CHANNEL_V2,
     GP_CHANNEL_V2,
     INSTRUMENT_CHANNEL_V2,

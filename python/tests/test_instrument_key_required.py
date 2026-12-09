@@ -41,8 +41,8 @@ def _deal(instrument):
 
 
 def _dataset_update(instrument):
-    return {"datasets": [{"dataset_id": "hhi", "instrument": instrument, "as_of": "2026-07-25T10:35:00+03:00",
-                          "stale_after_sec": 900, "current": {"hhi_agressive_buy": 0.08}}]}
+    return {"datasets": [{"dataset_id": "dataset-5e6f-7a8b-9cad", "instrument": instrument, "as_of": "2026-07-25T10:35:00+03:00",
+                          "stale_after_sec": 900, "current": 0.08}]}
 
 
 def test_instrument_def_requires_key_and_venue_triple(registry):
@@ -87,8 +87,8 @@ def test_bf2afb_dataset_subscribe_valid_without_key(registry):
     """BF forms this message and does not know instrument_key."""
     assert MESSAGE_REGISTRY["dataset.subscribe"].direction == "bf2afb"
     v = _v("payloads/dataset.subscribe.json", registry)
-    v.validate({"subscriptions": [{"dataset_id": "positions", "instrument": _ADDRESS}]})
-    assert list(v.iter_errors({"subscriptions": [{"dataset_id": "positions", "instrument": {"ticker": "SBER"}}]}))
+    v.validate({"subscriptions": [{"dataset_id": "dataset-3c4d-5e6f-7a8b", "instrument": _ADDRESS}]})
+    assert list(v.iter_errors({"subscriptions": [{"dataset_id": "dataset-3c4d-5e6f-7a8b", "instrument": {"ticker": "SBER"}}]}))
 
 
 def test_no_bf2afb_payload_references_keyed_instrument():

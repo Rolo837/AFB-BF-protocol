@@ -9,6 +9,7 @@ export const AUTH_V1 = "afbws.auth.v1";
 export const BONDS_CHANNEL_V1 = "afbws.bonds.channel.v1";
 export const CATALOG_CHANNEL_V1 = "afbws.catalog.channel.v1";
 export const CONFIG_CHANNEL_V1 = "afbws.config.channel.v1";
+export const DATASET_TREE_V1 = "afbws.dataset.tree.v1";
 export const DEAL_CHANNEL_V2 = "afbws.deal.channel.v2";
 export const GP_CHANNEL_V2 = "afbws.gp.channel.v2";
 export const INSTRUMENT_CHANNEL_V2 = "afbws.instrument.channel.v2";
@@ -26,6 +27,7 @@ export const ALL_CAPABILITY_IDS: ReadonlySet<string> = new Set([
   BONDS_CHANNEL_V1,
   CATALOG_CHANNEL_V1,
   CONFIG_CHANNEL_V1,
+  DATASET_TREE_V1,
   DEAL_CHANNEL_V2,
   GP_CHANNEL_V2,
   INSTRUMENT_CHANNEL_V2,

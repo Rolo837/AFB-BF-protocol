@@ -280,7 +280,8 @@ def test_dataset_valid(ds, registry):
     {"field": "positions.willco@mean(3)"},
     {"field": "Positions.willco"},
     {"field": "willco"},
-    {"style": {}},                                        # style must be complete
+    {"field": "positions.x", "parent_id": "group-1"},
+    {"parent_id": 5},
     {"style": {**_LINE_STYLE, "seriesType": "Candles"}},
     {"style": {**_LINE_STYLE, "lineWidth": 5}},
     {"style": {**_LINE_STYLE, "lineStyle": 5}},
@@ -300,7 +301,7 @@ def test_dataset_invalid(patch, registry):
         _validator(registry, "#/$defs/dataset").validate(_dataset(**patch))
 
 
-@pytest.mark.parametrize("key", ["id", "scope", "name", "field", "style"])
+@pytest.mark.parametrize("key", ["id", "scope", "style"])
 def test_dataset_required_keys(key, registry):
     from jsonschema import ValidationError
 
@@ -337,7 +338,8 @@ def test_dataset_style_candles_and_overrides(registry):
     v.validate(_CANDLE_STYLE)
     v.validate({**_CANDLE_STYLE, "chartType": "bars"})
     v.validate(_LINE_STYLE)
-    for bad in ({}, {"color": "#112233ff"}):
+    v.validate({})  # empty style: a group
+    for bad in ({"color": "#112233ff"},):
         with pytest.raises(ValidationError):
             v.validate(bad)
 
@@ -354,9 +356,16 @@ def test_series_style_bottom_color(registry):
 
 
 def test_dataset_shadow_valid(registry):
-    """A personal row with the id of a shared dataset is the caller's personal style (shadow)."""
-    _validator(registry, "#/$defs/dataset").validate(
-        _dataset(scope="personal", style={**_LINE_STYLE, "seriesType": "Baseline", "bottomColor": "#ff9800ff"}))
+    """A shadow has its own id, parent_id = the shared series, no field."""
+    _validator(registry, "#/$defs/dataset").validate({
+        "id": "dataset-5555-6666-7777", "parent_id": _DS_B, "scope": "personal",
+        "style": {**_LINE_STYLE, "seriesType": "Baseline", "bottomColor": "#ff9800ff"}})
+
+
+def test_dataset_group_and_parent_valid(registry):
+    v = _validator(registry, "#/$defs/dataset")
+    v.validate({"id": "dataset-9999-8888-7777", "parent_id": None, "scope": "shared", "name": "Позиции", "style": {}})
+    v.validate(_dataset(parent_id="dataset-9999-8888-7777"))
 
 
 def test_preset_item_scale_visible(registry):

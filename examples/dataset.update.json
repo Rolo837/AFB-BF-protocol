@@ -9,11 +9,11 @@
   "created_at": "2026-06-26T12:00:00+03:00",
   "expires_at": "2026-06-26T12:05:00+03:00",
   "idempotency_key": "afb:dataset.update:fixture-0001",
-  "payload_hash": "81d1e03038027d3eac51452e0b475f96263f12e4a9bcdf803af9887b02c0ba69",
+  "payload_hash": "bad665cd987b53300d4da895ae6d8383428f6584c8b505b68e3b136e8f41e97d",
   "payload": {
     "datasets": [
       {
-        "dataset_id": "positions",
+        "dataset_id": "dataset-3c4d-5e6f-7a8b",
         "instrument": {
           "exchange": "MISX",
           "board": "RFUD",
@@ -22,21 +22,24 @@
         },
         "as_of": "2026-07-25T10:35:00+03:00",
         "stale_after_sec": 900,
-        "current": {
-          "yur_long": 18452,
-          "yur_short": 12930,
-          "yur_net": 5522,
-          "openinterest": 214870
-        },
-        "previous": {
-          "yur_long": 18010,
-          "yur_short": 13205,
-          "yur_net": 4805,
-          "openinterest": 213340
-        }
+        "current": 18452,
+        "previous": 18010
       },
       {
-        "dataset_id": "hhi",
+        "dataset_id": "dataset-4d5e-6f7a-8b9c",
+        "instrument": {
+          "exchange": "MISX",
+          "board": "RFUD",
+          "ticker": "SiZ5",
+          "instrument_key": "MISX:RFUD:SiZ5"
+        },
+        "as_of": "2026-07-25T10:35:00+03:00",
+        "stale_after_sec": 900,
+        "current": 5522,
+        "previous": 4805
+      },
+      {
+        "dataset_id": "dataset-5e6f-7a8b-9cad",
         "instrument": {
           "exchange": "MISX",
           "board": "TQBR",
@@ -45,12 +48,10 @@
         },
         "as_of": "2026-07-25T10:35:00+03:00",
         "stale_after_sec": 900,
-        "current": {
-          "volume": 0.0842
-        }
+        "current": 0.0842
       },
       {
-        "dataset_id": "depth",
+        "dataset_id": "dataset-6f7a-8b9c-adbe",
         "instrument": {
           "exchange": "MISX",
           "board": "TQBR",
@@ -59,22 +60,14 @@
         },
         "as_of": "2026-07-25T10:35:00+03:00",
         "stale_after_sec": 900,
-        "current": {
-          "bid_depth": 152000,
-          "offer_depth": 98000,
-          "delta": 54000
-        },
-        "previous": {
-          "bid_depth": 149000,
-          "offer_depth": 101000,
-          "delta": 48000
-        }
+        "current": 54000,
+        "previous": 48000
       }
     ]
   },
   "signature": {
     "alg": "Ed25519",
     "key_id": "afb-test-1",
-    "value": "Pf098s9GmjiXOGyAhkXblz5dR5oc2pevTo5EUBgAjj2oAjCTdPw186BHAJgogkN6pRwLHeUWfMqlJej_wQNVDw"
+    "value": "n6tGZPmUBQ24wLJq8SVAXRc15rp0QT73A_I4S5u9wyvF8xjem6sII01mhkkgopWKjvvb7rWf02O7RImuIV2BCA"
   }
 }

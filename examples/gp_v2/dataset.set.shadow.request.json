@@ -4,11 +4,16 @@
   "request_id": "ds-2",
   "items": [
     {
-      "id": "dataset-1111-2222-3333",
+      "id": "dataset-5555-6666-7777",
+      "parent_id": "dataset-1111-2222-3333",
       "scope": "personal",
-      "name": "WillCo, 180 баров",
-      "field": "positions.willco@window(180)",
-      "style": { "seriesType": "Baseline", "color": "#26a69aff", "lineWidth": 2, "lineStyle": 0, "bottomColor": "#ff9800ff" }
+      "style": {
+        "seriesType": "Baseline",
+        "color": "#26a69aff",
+        "lineWidth": 2,
+        "lineStyle": 0,
+        "bottomColor": "#ff9800ff"
+      }
     }
   ]
 }

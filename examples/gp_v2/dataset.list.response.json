@@ -9,7 +9,19 @@
       "name": "Свечи",
       "field": "candles",
       "unit": "price",
-      "style": { "chartType": "candles", "upColor": "#26a69aff", "downColor": "#ef5350ff", "volumeUpColor": "#26a69a80", "volumeDownColor": "#ef535080" }
+      "style": {
+        "chartType": "candles",
+        "upColor": "#26a69aff",
+        "downColor": "#ef5350ff",
+        "volumeUpColor": "#26a69a80",
+        "volumeDownColor": "#ef535080"
+      }
+    },
+    {
+      "id": "dataset-9999-8888-7777",
+      "scope": "shared",
+      "name": "Позиции",
+      "style": {}
     },
     {
       "id": "dataset-1111-2222-3333",
@@ -17,15 +29,13 @@
       "name": "WillCo, 180 баров",
       "field": "positions.willco@window(180)",
       "unit": "percent",
-      "style": { "seriesType": "Line", "color": "#ab47bcff", "lineWidth": 2, "lineStyle": 0 }
-    },
-    {
-      "id": "dataset-1111-2222-3333",
-      "scope": "personal",
-      "name": "WillCo, 180 баров",
-      "field": "positions.willco@window(180)",
-      "unit": "percent",
-      "style": { "seriesType": "Baseline", "color": "#26a69aff", "lineWidth": 2, "lineStyle": 0, "bottomColor": "#ff9800ff" }
+      "style": {
+        "seriesType": "Line",
+        "color": "#ab47bcff",
+        "lineWidth": 2,
+        "lineStyle": 0
+      },
+      "parent_id": "dataset-9999-8888-7777"
     },
     {
       "id": "dataset-aaaa-bbbb-cccc",
@@ -33,7 +43,24 @@
       "name": "Мой ряд: покупки, руб",
       "field": "trades.val_b",
       "unit": "rub",
-      "style": { "seriesType": "Histogram", "color": "#26a69a99", "lineWidth": 1, "lineStyle": 0 }
+      "style": {
+        "seriesType": "Histogram",
+        "color": "#26a69a99",
+        "lineWidth": 1,
+        "lineStyle": 0
+      }
+    },
+    {
+      "id": "dataset-5555-6666-7777",
+      "parent_id": "dataset-1111-2222-3333",
+      "scope": "personal",
+      "style": {
+        "seriesType": "Baseline",
+        "color": "#26a69aff",
+        "lineWidth": 2,
+        "lineStyle": 0,
+        "bottomColor": "#ff9800ff"
+      }
     }
   ]
 }

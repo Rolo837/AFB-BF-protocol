@@ -221,14 +221,14 @@ def collect_afbws_capability_ids(root: Path | None = None) -> dict[str, str]:
     ids: dict[str, str] = {}
     for path in sorted(afbws_dir.glob("*.json")):
         doc = json.loads(path.read_text())
-        support_id = doc.get("x-afbws-support-id")
-        if not support_id:
-            continue
-        name = str(support_id)
-        if name.startswith("afbws."):
-            name = name[len("afbws."):]
-        const_name = re.sub(r"[.\-]+", "_", name).upper()
-        ids[str(support_id)] = const_name
+        # Один id на схему канала + необязательные сквозные возможности (не канал), которые схема
+        # объявляет в "x-afbws-extra-support-ids" (напр. afbws.dataset.tree.v1 в gp.channel.v2).
+        declared = [doc.get("x-afbws-support-id"), *doc.get("x-afbws-extra-support-ids", [])]
+        for support_id in filter(None, declared):
+            name = str(support_id)
+            if name.startswith("afbws."):
+                name = name[len("afbws."):]
+            ids[str(support_id)] = re.sub(r"[.\-]+", "_", name).upper()
     return ids
 
 

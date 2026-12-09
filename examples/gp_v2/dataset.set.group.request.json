@@ -1,0 +1,13 @@
+{
+  "channel": "gp",
+  "schema": "afbws.gp.dataset.set.v2",
+  "request_id": "ds-3",
+  "items": [
+    {
+      "id": "dataset-9999-8888-7777",
+      "scope": "shared",
+      "name": "Позиции",
+      "style": {}
+    }
+  ]
+}

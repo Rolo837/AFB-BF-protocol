@@ -28,7 +28,7 @@ def _validates(registry, node) -> bool:
 PRICE = {"source": "price"}
 QUOTE_BID = {"source": "quote", "field": "bid"}
 INDICATOR_WMA = {"source": "indicator", "type": "wma", "id": "ind1"}
-DATASET_POS = {"source": "dataset", "dataset_id": "positions.long", "field": "long"}
+DATASET_POS = {"source": "dataset", "dataset_id": "dataset-3c4d-5e6f-7a8b"}
 IMMEDIATE = {"source": "immediate"}
 CONST_100 = {"const": "100"}
 CONST_0 = {"const": "0"}
@@ -87,7 +87,7 @@ def test_valid_condition_nodes(node, registry):
         {"left": PRICE, "right": CONST_100, "op": "crosses_above", "timeframe": "5min"},  # op not in the candle enum
         {"left": PRICE, "right": CONST_100, "op": "crossing"},  # candle crossing without required timeframe (removed v2.0.0: deprecated tick path)
         {"left": INDICATOR_WMA, "right": DATASET_POS, "op": "above"},  # cross-kind right not allowed
-        {"left": {"source": "dataset", "dataset_id": "positions.long"}, "right": CONST_100, "op": "above"},  # missing field
+        {"left": {"source": "dataset", "dataset_id": "positions", "field": "long"}, "right": CONST_100, "op": "above"},  # legacy kind + field
         {"left": QUOTE_BID, "right": CONST_100},  # quote source no longer accepted (removed v2.0.0)
         {"left": QUOTE_BID, "right": CONST_100, "op": "above"},  # quote source no longer accepted (removed v2.0.0)
         {"right": CONST_100},  # missing left
@@ -108,7 +108,7 @@ def test_valid_condition_nodes(node, registry):
         "price-crosses-above-not-a-candle-op-rejected",
         "price-crossing-without-timeframe-rejected",
         "indicator-vs-dataset-cross-kind-rejected",
-        "dataset-missing-field-rejected",
+        "dataset-legacy-kind-field-rejected",
         "quote-source-rejected-no-op",
         "quote-source-rejected-with-op",
         "missing-left-rejected",

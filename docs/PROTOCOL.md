@@ -526,8 +526,7 @@ Top-level `period` — общий таймфрейм вычисления ала
 | `price` + `crossing` | `op: crossing`, `timeframe = period` аларма (свечной; у легаси-аларма `period` есть всегда, дефолт `10min`) |
 | `indicator` + `break_up`/`break_down` | `op: crosses_above`/`crosses_below` |
 | `indicator` + `above`/`below`/`crossing` | без переименования |
-| `volume` (`condition_type=volume`) | `left: {source: dataset, dataset_id: volume}` — формат конвертируется, но **вычисление в бэкенде временно отключено** (см. §12, «volume») |
-| `positions`/`orders`/`hhi`/`trades` | `left: {source: dataset, dataset_id: <тип>, field: condition_ref}` |
+| поле dataset (`positions`/`trades`/…) | `left: {source: dataset, dataset_id: <id ряда>}` (миграция legacy-пары (вид, field) → id ряда делает AFB) |
 | `value_type=indicator`, `value_ref` | `right: {source: indicator, id: value_ref}` |
 | `value_type=value`, `value` | `right: {const: value}` |
 
@@ -663,17 +662,16 @@ Top-level `period` — общий таймфрейм вычисления ала
     без `request_id` — push удаления), `indicator.list|set|delete`, `style`, `error`.
   - Ряды данных графика: `dataset.list|set|delete` (та же схема, что у `indicator.*`:
     запрос/ответ/push без `request_id` для общих, `rejected[]`). `$defs/dataset` в
-    `gp.v2.json`: `id` (`dataset-xxxx-xxxx-xxxx`), `scope` (`shared|personal`; `personal` с тем же `id`, что у общего
-    ряда, — личный стиль вызывающего («тень»: значим только `style`, `name`/`field`/`unit` берутся из
-    общего ряда), без общего ряда — собственный ряд сотрудника, виден только автору; публикация —
-    та же строка становится `shared`), `name` (1..64), `field`
-    (`$defs/datasetRef`: `candles` | `<source>.<field>` | `…@median(N)` | `…@window(N)`),
-    `unit` (заполняет сервер, в `set` игнорируется), `style` (`$defs/datasetStyle` =
-    `candleStyle` | `seriesStyle`, полный стиль по умолчанию; см. «Канон стилей» ниже). `dataset.list`: пользователю — общие ряды и его тени, персоналу ещё свои
-    ряды. `set` со `scope=personal` — любой пользователь, но только как тень существующего
-    общего ряда со стилем того же вида (`validation_error`); собственный ряд без общего — только
+    `gp.v2.json`: `id` (`dataset-xxxx-xxxx-xxxx`, `$defs/datasetId`), `parent_id` (родитель: группа — для ряда и
+    группы, общий ряд — для тени; нет или `null` = корень; циклы запрещены), `scope` (`shared|personal`), `name`
+    (1..64; обязателен у ряда и группы, у тени необязателен), `field`
+    (`$defs/datasetRef`: `candles` | `<source>.<field>` | `…@median(N)` | `…@window(N)`; неизменяем после
+    создания), `unit` (заполняет сервер только у рядов, в `set` игнорируется), `style` (`$defs/datasetStyle` =
+    `candleStyle` | `seriesStyle`, у группы `{}`; полный стиль по умолчанию; см. «Канон стилей» ниже). Вид строки определяют данные: ряд — есть `field`; группа — `field` нет; тень — `field` нет, `scope=personal`, `parent_id` — общий ряд, свой `id`. `dataset.list`: пользователю — общие ряды и группы и его тени, персоналу ещё свои
+    ряды и группы. `set` со `scope=personal` — любой пользователь, но только как тень существующего
+    общего ряда (`parent_id`) со стилем того же вида, не больше одной на ряд (`validation_error`); собственный ряд или группа — только
     персонал (`forbidden`); `set` со `scope=shared` — только персонал. `delete` своей тени
-    («сбросить») — любой пользователь; общего ряда — только персонал, вместе с тенями. Пуш общего
+    («сбросить») — любой пользователь; общего ряда — только персонал, вместе с тенями; непустую группу и ряд, на который ссылается общий пресет или условие, удалить нельзя (`conflict`). Пуш общего
     ряда — всем, тени и собственного ряда — только владельцу. Соответствие формы стиля виду ряда (`candleStyle` у
     `candles`, `seriesStyle` у остальных) схема не проверяет — это делает сервер
     (`validation_error`).
@@ -684,7 +682,7 @@ Top-level `period` — общий таймфрейм вычисления ала
     `right` общая правая шкала панели, `left` общая левая, `own` своя невидимая шкала ряда;
     нет — по умолчанию по классу шкалы ряда). Пресет — снимок раскладки: применение копирует
     его в слот графика. Правила проверяет сервер (`validation_error`): ≤16 в панели, ряд не
-    повторяется на одной панели, ряд существует и виден владельцу. Общие пресеты пишет и
+    повторяется на одной панели, ряд существует, это именно ряд (не тень и не группа) и виден владельцу. Общие пресеты пишет и
     удаляет только персонал (иначе `forbidden`) и ссылаются только на общие ряды. Свечной ряд в
     панели не кладётся. Индикаторы WMA/KAMA/PSAR
     рисуются на `price` поверх свечей вне пресета; `$defs/indicator` — `{id, type,
@@ -768,8 +766,8 @@ best bid/ask ± `limit_offset_steps`), остальные пять → **рын�
 | `price` | `const` | **`touch`** (или `op` опущен — совместимость со старыми сделками/планами) | уровень пройден между prev и cur: `min(prev, cur) <= level <= max(prev, cur)` | лимитная |
 | `price` | `const` (или `primitiveRef` в ТП) | **`above`**, **`below`** | inclusive level: `above` = `cur >= level`, `below` = `cur <= level`; опциональный `duration` (реальные непрерывные секунды на monotonic clock BF; только BF) | рыночная |
 | `price` | `const` | **`breakout`**, **`breakdown`**, **`crossing`** + обязательный `timeframe` | по последней **закрытой** свече `timeframe`: `breakout` = `open < level AND close > level`; `breakdown` = `open > level AND close < level`; `crossing` = любое из двух. Никогда не вычисляется внутри бара. | рыночная |
-| `indicator` | `const` или `indicator` | `above`, `below`, `crosses_above`, `crosses_below`, `crossing` | скалярное сравнение (см. ниже); `field` на проводе не передаётся | — (не создаёт заявку напрямую) |
-| `dataset` (`positions`/`orders`/`hhi`/`trades`; `volume` — только в схеме) | `const` или `dataset` того же `dataset_id` | те же 5 скалярных | `field` **обязателен**; как индикаторы. Значения BF получает не с биржи (доступа нет), а из фида `dataset.update`, который толкает AFB (см. §16) — `current`/`previous` из последнего актуального (не stale) снапшота играют роль `cur`/`prev`; `volume` по-прежнему не вычисляется никем (AFB его не толкает, BF не ждёт) | — (не создаёт заявку напрямую) |
+| `indicator` | `const` или `indicator` | `above`, `below`, `crosses_above`, `crosses_below`, `crossing` | скалярное сравнение (см. ниже) | — (не создаёт заявку напрямую) |
+| `dataset` (ряд данных по `dataset_id`) | `const` или `dataset` того же `source` | те же 5 скалярных | `field` в условии нет (ряд определяет `dataset_id`); как индикаторы. Значения BF получает не с биржи (доступа нет), а из фида `dataset.update`, который толкает AFB (см. §16) — `current`/`previous` из последнего актуального (не stale) снапшота играют роль `cur`/`prev` | — (не создаёт заявку напрямую) |
 | *deprecated*: `price` + `crosses_above`/`crosses_below`/тиковый `crossing` (без `timeframe`) | `const` | принимается | удаление в v2.0.0 | лимитная (как touch) |
 | *deprecated*: `quote` (`bid`/`ask`) | `const` | принимается как раньше | из UI AFB убран; удаление в v2.0.0 | — |
 
@@ -1036,7 +1034,7 @@ MQTT топик `<topic_base>/deals/<user_id>` при событиях жизн�
 ### Зачем
 
 У AFB есть платная подписка на биржевую статистику MOEX/Algopack (наборы
-данных `positions`, `orders`, `hhi`, `trades` — см. §12), которую использует
+данных `positions`, `trades`, `hhi`, `depth`, `obstats` — см. §12; в условии — ряд данных по `dataset_id`), которую использует
 `dataset`-ветка `condition.v1.json`. У BF доступа к бирже/Algopack **нет и не
 будет** — токен Algopack привязан к IP AFB и не может быть роздан демонам.
 Поэтому единственный способ дать BF вычислять dataset-условия самому —
@@ -1055,7 +1053,7 @@ AFB **пушит** демону последние срезы нужных да�
 AFB, а не BF. Потребность в датасетах AFB выводит из условий **опубликованных
 на данный BF сделок** — обходит все ноги (`entry`, `stop_loss`, `take_profit`)
 и обе стороны сравнения (`left` и `right`, поскольку `right` тоже может быть
-`datasetExpr` того же `dataset_id` — см. `condition.v1.json`, ветка «dataset
+`datasetExpr` того же `source` — см. `condition.v1.json`, ветка «dataset
 operator»). BF ничего не запрашивает и не подписывается сам — см.
 `dataset.subscribe` ниже.
 
@@ -1084,37 +1082,40 @@ AFB) и `stale_after_sec` (TTL в секундах, задаёт AFB). Запи�
 
 ### `current` / `previous` и cross-операторы
 
-`current` — словарь «имя поля датасета → число» для текущего среза;
-`previous` — тот же словарь для предыдущего среза, **опционален** (может не
-быть, например сразу после подключения BF, пока AFB не накопил вторую точку).
-Оба поля нужны, чтобы BF мог сыграть роль `cur`/`prev` из скалярной семантики
-операторов (§12): для `above`/`below` достаточно `current`, а для
+`current` — **число**: значение ряда данных для текущего среза; `previous` —
+значение предыдущего среза, **опционально** (может не быть, например сразу
+после подключения BF, пока AFB не накопил вторую точку). Оба нужны, чтобы BF
+мог сыграть роль `cur`/`prev` из скалярной семантики операторов (§12): для
+`above`/`below` достаточно `current`, а для
 `crosses_above`/`crosses_below`/`crossing` обязательно нужен и `previous` —
 без него BF не может вычислить пересечение и, по тому же fail-safe-инварианту,
 условие остаётся `false`.
 
 ### Ключевание записей
 
-Каждая запись `dataset.update` ключуется по `instrument`
-(`common.v1.json#/$defs/instrument`) — тому же инструменту, что фигурирует в
-условии сделки. AFB сам резолвит биржевые особенности нейминга **до**
-отправки: например, статистика по `positions` для фьючерса на MOEX ключуется
-базовым активом контракта, а не кодом самого фьючерсного контракта. BF об
-этой логике резолюции ничего не знает и не должен — он просто сопоставляет
-записи `dataset.update` с условиями по значению `instrument`, которое видит в
-обоих местах.
+Каждая запись `dataset.update` ключуется по паре (`dataset_id`, инструмент).
+`dataset_id` — id реального ряда данных (`gp.v2.json#/$defs/dataset`,
+`dataset-xxxx-xxxx-xxxx`), тот же, что в условии. Инструмент — `instrument`
+(`common.v1.json#/$defs/instrument`), тот же, что фигурирует в условии сделки;
+BF сопоставляет записи с условиями по (`dataset_id`, `ticker`). AFB сам
+резолвит биржевые особенности нейминга **до** отправки: например, статистика по
+`positions` для фьючерса на MOEX ключуется базовым активом контракта, а не
+кодом самого фьючерсного контракта. BF об этой логике ничего не знает и не
+должен.
 
-### Словарь условий
+### Ряд данных в условии
 
-Словарь dataset-условий — реестр полей `market.v2` (`afbws.market.channel.v2`):
-`dataset_id` = источник реестра (`positions`, `trades`, `hhi`, `depth`, `obstats`;
-`orders` остаётся в enum до удаления legacy), `field` = имя поля реестра без
-префикса источника (`positions.yur_long` → `dataset_id=positions`, `field=yur_long`;
-имена `hhi.*` — без прежнего префикса `hhi_`, например `hhi.volume`). Ключи
-`current`/`previous` в `dataset.update` — те же имена полей. Устаревшие имена
-условий (в т.ч. `long`/`short`/`position`, `hhi_*`) AFB переводит в новые сам при
-формировании фида; BF ничего не переводит. Схема `condition.v1.json` не меняется
-(`dataset_id` и `field` — свободные строки).
+`datasetExpr` = `{source: "dataset", dataset_id}`; `field` и `params` в условии
+нет. `dataset_id` — id ряда (`user_dataset`, `gp.v2.json#/$defs/dataset`),
+годного для условий: `field` ряда — `<source>.<name>` без модификаторов
+`@median`/`@window`, и такая пара есть в словаре условий AFB для рынка
+инструмента. Свечи, группы и тени не допускаются (тень AFB при записи
+нормализует к родительскому ряду). Правая часть узла — константа или другой
+годный ряд **того же `source`** (первая часть `field`: тот же срез и то же
+время); это проверяет AFB, не схема. AFB сам переводит `dataset_id` → поле →
+значение при формировании фида; BF полей не знает и ничего не переводит.
+Устаревшие виды условий (`dataset_id` = `positions`/`orders`/`hhi`/`trades`/
+`depth`/`obstats`/`volume` + `field`) в протоколе больше не допускаются.
 
 ### Частота обновления
 

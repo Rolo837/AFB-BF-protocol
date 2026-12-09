@@ -370,13 +370,18 @@
     },
     "datasetStyle": {
       "title": "Complete display style of a dataset.",
-      "description": "`candleStyle` for the `candles` dataset, `seriesStyle` for every other one. The schema only requires one of the two shapes; that the shape fits the dataset's field is checked by the server (`validation_error`). Used in `$defs/dataset.style`.",
+      "description": "`candleStyle` for the `candles` dataset, `seriesStyle` for every other one, `{}` for a group. The schema only requires one of the shapes; that the shape fits the dataset's field is checked by the server (`validation_error`). Used in `$defs/dataset.style`.",
       "oneOf": [
         {
           "$ref": "#/$defs/candleStyle"
         },
         {
           "$ref": "#/$defs/seriesStyle"
+        },
+        {
+          "type": "object",
+          "maxProperties": 0,
+          "description": "Empty style: the only valid style of a dataset GROUP (a group is not drawn)."
         }
       ]
     },
@@ -465,23 +470,32 @@
       "description": "Grammar: `candles` (the candle series OHLC pseudo-field; price unit, pane `price` only, at most one per preset) | `<source>.<field>` | `<source>.<field>@median(N)` | `<source>.<field>@window(N)`. `@median(N)` is the rolling median of the field in calendar days (same meaning as in afbws/market.channel.v2.json#/$defs/fieldRequest); `@window(N)` is a window of N bars of the chart period, allowed only for fields flagged `window` in `fields.v2` and mandatory for them, N in 2..`window_max_bars` (e.g. `positions.willco@window(180)`). The pattern checks the shape only; the real bounds of N and the existence of the field are enforced by the server registry.",
       "pattern": "^(candles|[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*(@median\\([1-9][0-9]{0,2}\\)|@window\\([1-9][0-9]{0,2}\\))?)$"
     },
+    "datasetId": {
+      "type": "string",
+      "pattern": "^dataset-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}$",
+      "title": "Id of a dataset tree node.",
+      "description": "Catalog id convention. Every node (series, group, shadow) has its own id."
+    },
     "dataset": {
       "type": "object",
       "title": "Dataset of a chart (user-visible primary-data series)",
-      "description": "A primary-data field (or the candle series) that staff made available, with a name and a style. `scope: shared` is the common series: visible to everyone by `name`, changed and deleted by staff only; a shared preset may reference shared datasets only. `scope: personal` has two meanings told apart by whether a shared dataset with the same `id` exists. With it, the row is the caller's personal style of that series (a \"shadow\"): only `style` is meaningful, readers take `name`/`field`/`unit` from the shared series and the server copies them from it; any user may create it, it is visible and pushed to its owner only. Without a shared series, it is a staff member's own series, visible to its author only; publishing it means the same row becomes `shared`. `unit` is filled by the server from the field registry and is ignored in `set`. `style` is the complete style (see `$defs/datasetStyle`); the kind-vs-keys check is done by the server.",
+      "description": "A node of the dataset tree: a series, a group or a shadow. The kind is told by the data, there is no kind column. SERIES: `field` is set; a primary-data field (or the candle series) that staff made available, with a name and a style. GROUP: no `field`, `scope` as the parent allows, the parent is a group or the root; groups only organise the tree, their `style` is always `{}`. SHADOW: no `field`, `scope: personal`, `parent_id` is a SHARED series; it is the caller's personal style of that series and has its OWN `id` (not the id of the series): only `style` (and optionally its own `name`) is meaningful, readers take `field`/`unit` from the parent and `name` from the parent when the shadow has none; any user may create it, at most one per (owner, shared series), it is visible and pushed to its owner only. `scope: shared` is visible to everyone, changed and deleted by staff only; a shared preset may reference shared series only; a shared row cannot have a personal group as parent. `parent_id` is the id of the parent group (series, group) or of the shared series (shadow); absent or null is the root; cycles are forbidden. `field` is immutable after creation: another field is a new series. `name` is required for a series and a group (checked by the server), optional for a shadow. `unit` is filled by the server from the field registry for series only and is ignored in `set`. `style` is the complete style (see `$defs/datasetStyle`); the kind-vs-keys check is done by the server. A series is usable in alarm/plan/deal conditions (`condition.v1.json#/$defs/datasetExpr`) when its `field` is `<source>.<name>` without `@median`/`@window` and the pair is in AFB's condition dictionary for the instrument's market.",
       "required": [
         "id",
         "scope",
-        "name",
-        "field",
         "style"
       ],
       "additionalProperties": false,
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^dataset-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}$",
-          "description": "Catalog id convention."
+          "$ref": "#/$defs/datasetId"
+        },
+        "parent_id": {
+          "oneOf": [
+            {"$ref": "#/$defs/datasetId"},
+            {"type": "null"}
+          ],
+          "description": "Parent node: a group (for a series or a group), a shared series (for a shadow); absent or null = root."
         },
         "scope": {
           "enum": [
@@ -493,10 +507,11 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 64,
-          "description": "Label in the UI."
+          "description": "Label in the UI. Required for a series and a group (checked by the server); a shadow may omit it and then shows the name of its parent series."
         },
         "field": {
-          "$ref": "#/$defs/datasetRef"
+          "$ref": "#/$defs/datasetRef",
+          "description": "Primary-data field; present only in a series (absent in a group and a shadow). Immutable after creation."
         },
         "unit": {
           "enum": [
@@ -510,7 +525,7 @@
             "hhi",
             "percent"
           ],
-          "description": "Unit of the field's values, set by the server from the registry; ignored in `set`."
+          "description": "Unit of the field's values, set by the server from the registry for series only (absent in a group and a shadow); ignored in `set`."
         },
         "style": {
           "$ref": "#/$defs/datasetStyle"
@@ -541,7 +556,7 @@
     "preset": {
       "type": "object",
       "title": "Chart preset (user or shared)",
-      "description": "A snapshot of a chart layout: which datasets are drawn on which pane. `scope: shared` presets are common to all users and editable only by staff; `personal` belong to the caller. `panes` has three panes: `price` (the candle pane), `upper` and `lower` (the two extra panes); each is an array of at most 16 `presetItem`s, the ORDER is the draw and legend order. Rules (checked by the server in `preset.set`, `validation_error` otherwise; the frontend checks them too): at most 16 items per pane; a dataset does not repeat on one pane (it may on different panes); a referenced dataset must exist and be visible to the author; a shared preset may reference shared datasets only. The candle series is not placed in panes. Applying a preset copies its `panes` into the chart slot; later edits of the slot do not change the preset, and later edits of a shared preset do not reach those who applied it. WMA/KAMA/PSAR indicators are not part of a preset.",
+      "description": "A snapshot of a chart layout: which datasets are drawn on which pane. `scope: shared` presets are common to all users and editable only by staff; `personal` belong to the caller. `panes` has three panes: `price` (the candle pane), `upper` and `lower` (the two extra panes); each is an array of at most 16 `presetItem`s, the ORDER is the draw and legend order. Rules (checked by the server in `preset.set`, `validation_error` otherwise; the frontend checks them too): at most 16 items per pane; a dataset does not repeat on one pane (it may on different panes); a referenced dataset must exist, be a SERIES (not a shadow, not a group) and be visible to the author; a shared preset may reference shared series only. The candle series is not placed in panes. Applying a preset copies its `panes` into the chart slot; later edits of the slot do not change the preset, and later edits of a shared preset do not reach those who applied it. WMA/KAMA/PSAR indicators are not part of a preset.",
       "required": [
         "id",
         "scope",
@@ -602,7 +617,7 @@
     "presetItem": {
       "type": "object",
       "title": "One dataset placed on a pane of a preset.",
-      "description": "`dataset` is the id of a dataset (`$defs/dataset.id`). The item carries layout only, no style: the style belongs to the dataset (shared, or the user's personal shadow).",
+      "description": "`dataset` is the id of a dataset series (`$defs/dataset.id`). The item carries layout only, no style: `dataset` references a SERIES only (not a shadow and not a group); the style belongs to the series (shared, or the style of the user's shadow of it, applied wherever the series stands).",
       "required": [
         "dataset"
       ],

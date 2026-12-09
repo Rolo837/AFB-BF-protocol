@@ -1,7 +1,7 @@
 {
   "datasets": [
     {
-      "dataset_id": "positions",
+      "dataset_id": "dataset-3c4d-5e6f-7a8b",
       "instrument": {
         "exchange": "MISX",
         "board": "RFUD",
@@ -10,21 +10,24 @@
       },
       "as_of": "2026-07-25T10:35:00+03:00",
       "stale_after_sec": 900,
-      "current": {
-        "yur_long": 18452,
-        "yur_short": 12930,
-        "yur_net": 5522,
-        "openinterest": 214870
-      },
-      "previous": {
-        "yur_long": 18010,
-        "yur_short": 13205,
-        "yur_net": 4805,
-        "openinterest": 213340
-      }
+      "current": 18452,
+      "previous": 18010
     },
     {
-      "dataset_id": "hhi",
+      "dataset_id": "dataset-4d5e-6f7a-8b9c",
+      "instrument": {
+        "exchange": "MISX",
+        "board": "RFUD",
+        "ticker": "SiZ5",
+        "instrument_key": "MISX:RFUD:SiZ5"
+      },
+      "as_of": "2026-07-25T10:35:00+03:00",
+      "stale_after_sec": 900,
+      "current": 5522,
+      "previous": 4805
+    },
+    {
+      "dataset_id": "dataset-5e6f-7a8b-9cad",
       "instrument": {
         "exchange": "MISX",
         "board": "TQBR",
@@ -33,12 +36,10 @@
       },
       "as_of": "2026-07-25T10:35:00+03:00",
       "stale_after_sec": 900,
-      "current": {
-        "volume": 0.0842
-      }
+      "current": 0.0842
     },
     {
-      "dataset_id": "depth",
+      "dataset_id": "dataset-6f7a-8b9c-adbe",
       "instrument": {
         "exchange": "MISX",
         "board": "TQBR",
@@ -47,16 +48,8 @@
       },
       "as_of": "2026-07-25T10:35:00+03:00",
       "stale_after_sec": 900,
-      "current": {
-        "bid_depth": 152000,
-        "offer_depth": 98000,
-        "delta": 54000
-      },
-      "previous": {
-        "bid_depth": 149000,
-        "offer_depth": 101000,
-        "delta": 48000
-      }
+      "current": 54000,
+      "previous": 48000
     }
   ]
 }
