@@ -1,0 +1,48 @@
+{
+  "channel": "bonds",
+  "schema": "afbws.bonds.screener.v1",
+  "request_id": "b-11",
+  "summary": false,
+  "filters": {
+    "query": "ОФЗ",
+    "category": [
+      "ofz",
+      "corporate"
+    ],
+    "coupon_kind": [
+      "fixed",
+      "key_rate"
+    ],
+    "rating_group": {
+      "min": "BBB",
+      "max": "AA"
+    },
+    "include_unrated": false,
+    "ytm": {
+      "min": 12
+    },
+    "price_pct": {
+      "max": 100
+    },
+    "coupon_frequency": {
+      "min": 2
+    },
+    "days_to_event": {
+      "min": 180,
+      "max": 3650
+    },
+    "has_amortization": false,
+    "has_offer": true,
+    "liquidity_class": [
+      1,
+      2
+    ],
+    "value_avg": {
+      "min": 1000000
+    },
+    "numtrades_avg": {
+      "min": 10
+    },
+    "emitter_id": 42
+  }
+}

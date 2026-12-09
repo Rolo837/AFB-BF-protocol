@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 3e093746000b3da2572a47e459dc53ddc4396f74ae17299ff749f1c83e9d07e7
+# source-hash: 3693b541061cb4332ed7984b899d16e9a172308cd0ee884ffb5b56553b044d93
 
 from __future__ import annotations
 
@@ -1270,6 +1270,15 @@ AfbwsBondsChannelV1RatingGroup: TypeAlias = Literal[
 ]
 
 
+class AfbwsBondsChannelV1RatingRange(TypedDict):
+    """
+    Issuer rating group range on the scale AAA (highest) ... D; both bounds inclusive, each optional. `min` = not below this group, `max` = not above it; `min` below `max` on the scale is an error. Bonds of unrated issuers pass only together with `include_unrated` (default true).
+    """
+
+    min: NotRequired[AfbwsBondsChannelV1RatingGroup]
+    max: NotRequired[AfbwsBondsChannelV1RatingGroup]
+
+
 AfbwsBondsChannelV1RedemptionKind: TypeAlias = Literal[
     "maturity", "put", "call", "perpetual"
 ]
@@ -1354,10 +1363,21 @@ class AfbwsBondsChannelV1ScreenerEmitter(TypedDict):
 
 class AfbwsBondsChannelV1ScreenerFilters(TypedDict):
     """
-    Screener filters; every field is optional, an absent field does not filter. By default the screener is for a non-qualified investor: qualified-only, defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes.
+    Screener filters; every field is optional, an absent field does not filter. RULE: a filter key is the name of a screener row column (or a bond attribute) and the SHAPE of the value defines the condition: a scalar — equality; an array `[a, b, c]` — the value is one of them (empty array — no condition); an object `{min?, max?}` — inclusive range (a bond whose value is null fails a set bound). An absent key — any value. By default the screener is for a non-qualified investor: qualified-only, defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes. Deprecated keys (`categories`, `faceunits`, `coupon_kinds`, `liquidity_classes`, `amortization`, `offer`, `rating_min`, `min_value_avg`, `min_numtrades_avg`) are still accepted for older clients; giving the same condition by a deprecated key and by its new key is an error.
     """
 
     query: NotRequired[str]
+    category: NotRequired[list[AfbwsBondsChannelV1Category]]
+    faceunit: NotRequired[list[AfbwsBondsChannelV1Faceunit]]
+    coupon_kind: NotRequired[list[AfbwsBondsChannelV1CouponKind]]
+    liquidity_class: NotRequired[list[Literal[0, 1, 2]]]
+    has_amortization: NotRequired[bool]
+    has_offer: NotRequired[bool]
+    rating_group: NotRequired[AfbwsBondsChannelV1RatingRange]
+    value_avg: NotRequired[AfbwsBondsChannelV1Range]
+    numtrades_avg: NotRequired[AfbwsBondsChannelV1Range]
+    price_pct: NotRequired[AfbwsBondsChannelV1Range]
+    coupon_frequency: NotRequired[AfbwsBondsChannelV1Range]
     categories: NotRequired[list[AfbwsBondsChannelV1Category]]
     faceunits: NotRequired[list[AfbwsBondsChannelV1Faceunit]]
     coupon_kinds: NotRequired[list[AfbwsBondsChannelV1CouponKind]]
