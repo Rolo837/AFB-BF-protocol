@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 3693b541061cb4332ed7984b899d16e9a172308cd0ee884ffb5b56553b044d93
+ * source-hash: e491123d910a1bb18761b12d0210fd98192ce2ad64ce4c3c5d46ca5dd78ff7b8
  */
 
 /**
@@ -820,7 +820,7 @@ export type AfbwsBondsChannelV1_RatingGroup =
   | 'C'
   | 'D';
 /**
- * Request is an empty command. Response and push carry `portfolios` — the caller's own portfolios first, then the public ones visible to their tier, each with its composition `instrument_keys[]` — and `bonds`: the rows of the bonds of ALL listed compositions, without duplicates (`bondRow` as in `search`, with `market`, plus the screener-table fields `current_yield`, `days_to_event`, `value_avg`, `emitter_id` — `portfolioBondRow`) — and `emitters`: the issuers of those bonds by `emitter_id` (title, INN, rating) — so that the client draws the bond tiles and the screener table without extra requests — and `totals`: the portfolio totals (see the property) for the portfolios with an account. No payment list and no per-position analytics is computed for the list. Server push: the same body WITHOUT `request_id` whenever the STRUCTURE changes (a portfolio is created, deleted, renamed, its visibility, composition or order changes) and whenever the totals change (a market snapshot, an account operation) — to the other connections of the owner for a personal portfolio, to every connection with the `bonds` capability that requested the list for a public one; each recipient gets its own list by its tier.
+ * Deprecated: see afbws.portfolio.channel.v1 (kept for older clients for a release window; removal only by an explicit decision). OLD-CLIENT BEHAVIOUR: served by an adapter over the `portfolio` channel. `instrument_keys` = held positions united with the `add` candidates in a server order; `visibility` is derived from `scope` (`user` -> `personal`, `global` -> `guest`), so every `global` portfolio is visible to everybody with the `bonds` capability whatever tier it had; `account_id` is the linked account (null without one). Pushes of this message go to the connections that requested it through `bonds`, in this form. Request is an empty command. Response and push carry `portfolios` — the caller's own portfolios first, then the public ones visible to their tier, each with its composition `instrument_keys[]` — and `bonds`: the rows of the bonds of ALL listed compositions, without duplicates (`bondRow` as in `search`, with `market`, plus the screener-table fields `current_yield`, `days_to_event`, `value_avg`, `emitter_id` — `portfolioBondRow`) — and `emitters`: the issuers of those bonds by `emitter_id` (title, INN, rating) — so that the client draws the bond tiles and the screener table without extra requests — and `totals`: the portfolio totals (see the property) for the portfolios with an account. No payment list and no per-position analytics is computed for the list. Server push: the same body WITHOUT `request_id` whenever the STRUCTURE changes (a portfolio is created, deleted, renamed, its visibility, composition or order changes) and whenever the totals change (a market snapshot, an account operation) — to the other connections of the owner for a personal portfolio, to every connection with the `bonds` capability that requested the list for a public one; each recipient gets its own list by its tier.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsBondsChannelV1_Portfolios".
@@ -868,7 +868,7 @@ export type AfbwsBondsChannelV1_Visibility = 'personal' | 'guest' | 'user' | 'ma
 export type AfbwsBondsChannelV1_FavoriteColor =
   'yellow' | 'red' | 'blue' | 'green' | 'gray' | 'orange' | 'cyan' | 'purple' | 'pink' | 'teal';
 /**
- * Request: `id`. Response: the same `id` and `payments` — the table of the future payments of the portfolio's account positions (see `paymentsTable`); the portfolio itself (`portfolioRef`) and its totals are in `portfolios`, the received payments and the operation journal are in the account log (afbws.account.ledger.v2). A portfolio without an account or without held positions has an empty table. A public portfolio is read-only. Server push: the same body WITHOUT `request_id` once per market snapshot and after each account change (cash, set, income credit) or composition edit — to the connections that requested this id last. Unknown or foreign personal id — error `not_found`.
+ * Deprecated: see afbws.portfolio.channel.v1 (kept for older clients for a release window; removal only by an explicit decision). OLD-CLIENT BEHAVIOUR: unchanged in form; served over the `portfolio` channel, the push goes to the connections that requested it through `bonds`. Request: `id`. Response: the same `id` and `payments` — the table of the future payments of the portfolio's account positions (see `paymentsTable`); the portfolio itself (`portfolioRef`) and its totals are in `portfolios`, the received payments and the operation journal are in the account log (afbws.account.ledger.v2). A portfolio without an account or without held positions has an empty table. A public portfolio is read-only. Server push: the same body WITHOUT `request_id` once per market snapshot and after each account change (cash, set, income credit) or composition edit — to the connections that requested this id last. Unknown or foreign personal id — error `not_found`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsBondsChannelV1_Portfolio".
@@ -886,7 +886,7 @@ export type AfbwsBondsChannelV1_Portfolio = {
   payments?: AfbwsBondsChannelV1_PaymentsTable;
 };
 /**
- * Request: `portfolios[]` — upsert by `id` (an unknown id creates), each with its WHOLE composition `instrument_keys[]` in final order (omit `instrument_keys` to leave a composition untouched); the order of `portfolios[]` is the display order (personal ones and public ones are ordered separately); `remove[]` — ids to delete (their purchases go with them); at least one of `portfolios`/`remove`. Rules: a personal portfolio — for everybody with the `bonds` capability; a public visibility — staff only (`forbidden`); the switch of an existing portfolio between personal and public is made by its owner only (`forbidden` otherwise), the tier of a public one by any staff member, making it public is staff-only (`forbidden`) and the composition rules of a public portfolio apply (`validation_error`), the account does not change and the portfolio moves to the end of the zone of the new visibility; a foreign personal portfolio is `not_found`; an id taken by a set of another type is `validation_error`. Composition: every instrument key must exist (otherwise `validation_error`, the unknown ones are listed in the message), duplicates are dropped, at most 200 bonds (`maxItems`; the backend constant gives `validation_error`), a public portfolio cannot contain a `category=default` bond; bonds removed from the composition of a personal portfolio lose their purchases there. A refused item goes to `rejected[]`, the others are applied. Response: the caller's whole current list in `portfolios` (with `instrument_keys`), the bond rows of all compositions in `bonds` and their issuers in `emitters` (as in `portfolios`) and the refused items in `rejected` (empty when all applied). Other connections receive the changed structure as a `portfolios` push.
+ * Deprecated: see afbws.portfolio.channel.v1 (kept for older clients for a release window; removal only by an explicit decision). OLD-CLIENT BEHAVIOUR: served by an adapter over the `portfolio` channel. Creating a portfolio also creates and links its account, as older clients expect; any public `visibility` on write means `scope: global` (the tier is ignored); the order of bonds in `instrument_keys` and the order of `portfolios[]` are IGNORED (not stored); bonds added to `instrument_keys` without a position become `add` candidates, bonds removed from the candidates are dropped from them, held bonds removed from the list are auto-sold (as before); a bond sold down to zero leaves the composition; deleting a portfolio closes its account. Request: `portfolios[]` — upsert by `id` (an unknown id creates), each with its WHOLE composition `instrument_keys[]` in final order (omit `instrument_keys` to leave a composition untouched); the order of `portfolios[]` is the display order (personal ones and public ones are ordered separately); `remove[]` — ids to delete (their purchases go with them); at least one of `portfolios`/`remove`. Rules: a personal portfolio — for everybody with the `bonds` capability; a public visibility — staff only (`forbidden`); the switch of an existing portfolio between personal and public is made by its owner only (`forbidden` otherwise), the tier of a public one by any staff member, making it public is staff-only (`forbidden`) and the composition rules of a public portfolio apply (`validation_error`), the account does not change and the portfolio moves to the end of the zone of the new visibility; a foreign personal portfolio is `not_found`; an id taken by a set of another type is `validation_error`. Composition: every instrument key must exist (otherwise `validation_error`, the unknown ones are listed in the message), duplicates are dropped, at most 200 bonds (`maxItems`; the backend constant gives `validation_error`), a public portfolio cannot contain a `category=default` bond; bonds removed from the composition of a personal portfolio lose their purchases there. A refused item goes to `rejected[]`, the others are applied. Response: the caller's whole current list in `portfolios` (with `instrument_keys`), the bond rows of all compositions in `bonds` and their issuers in `emitters` (as in `portfolios`) and the refused items in `rejected` (empty when all applied). Other connections receive the changed structure as a `portfolios` push.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsBondsChannelV1_PortfoliosSet".
@@ -927,7 +927,7 @@ export type AfbwsBondsChannelV1_PortfoliosSet = {
   };
 };
 /**
- * Request: `id` (portfolio id), `targets[]` (1..200, target quantity per instrument key). Each row is executed separately on the account of that portfolio (see afbws.account.channel.v2, `account_id` = `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced)): delta > 0 is an emulated `buy`, delta < 0 a `sell`, both at LAST MOEX; partial success is allowed. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (refused rows with `reason`; empty when all went through). A whole-request failure is `afbws.bonds.error.v1` (unknown portfolio: `not_found`; a portfolio of somebody else — personal, or public for a non-staff caller: `forbidden`). After the edit the owner receives the `afbws.account.list.v2` push for `bond`, `portfolios` and `portfolio` pushes. No other server push.
+ * Deprecated: see afbws.portfolio.channel.v1 (kept for older clients for a release window; removal only by an explicit decision). OLD-CLIENT BEHAVIOUR: unchanged in form (the reason list of this message is not extended: portfolios created through this channel always have an account); a bond sold down to zero leaves the portfolio and does not return to the candidates. Request: `id` (portfolio id), `targets[]` (1..200, target quantity per instrument key). Each row is executed separately on the account of that portfolio (see afbws.account.channel.v2, `account_id` = `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced)): delta > 0 is an emulated `buy`, delta < 0 a `sell`, both at LAST MOEX; partial success is allowed. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (refused rows with `reason`; empty when all went through). A whole-request failure is `afbws.bonds.error.v1` (unknown portfolio: `not_found`; a portfolio of somebody else — personal, or public for a non-staff caller: `forbidden`). After the edit the owner receives the `afbws.account.list.v2` push for `bond`, `portfolios` and `portfolio` pushes. No other server push.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsBondsChannelV1_PositionsSet".
@@ -2397,6 +2397,491 @@ export type MarketV2CandlesTable = MarketV2Table & {
   source?: 'candles';
   columns?: ['time', 'open', 'high', 'low', 'close', 'volume'];
 };
+/**
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an optionally linked account, candidates (bonds to add / to remove), marks (viewed / not interested) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `accounts.free`, `state`, `event`, `journal`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio may have a linked bond account (`account_id`), and linking is an explicit action of `set` (a new account, a free account of the owner, or none); without an account the portfolio is a plan without money — it has a filter and candidates, but buying, reconciliation and payments answer `no_account`. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_Root".
+ */
+export type AfbwsPortfolioChannelV1_Root =
+  | AfbwsPortfolioChannelV1_MsgList
+  | AfbwsPortfolioChannelV1_MsgListSet
+  | AfbwsPortfolioChannelV1_MsgPositionsSet
+  | AfbwsPortfolioChannelV1_MsgPayments
+  | AfbwsPortfolioChannelV1_MsgAccountsFree
+  | AfbwsPortfolioChannelV1_MsgState
+  | AfbwsPortfolioChannelV1_MsgEvent
+  | AfbwsPortfolioChannelV1_MsgJournal
+  | AfbwsPortfolioChannelV1_MsgError;
+/**
+ * Request is an empty command. Response and push carry `portfolios` (the caller's own, then the visible `global` ones), `bonds` (rows of every bond of every portfolio: positions and both candidate lists), `emitters` and `totals` — the same shape as `afbws.bonds.portfolios.v1`. Server push: the same body WITHOUT `request_id` to every connection that requested the list, whenever the structure changes (a portfolio is created, changed, deleted, an account is linked or unlinked, a candidate is added or dropped, a position opens or closes) and whenever the totals change (a market snapshot, an account operation); each recipient gets its own list. Access requires the `bonds` capability (`forbidden`).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgList".
+ */
+export type AfbwsPortfolioChannelV1_MsgList = {
+  [k: string]: unknown;
+} & {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.list.v1';
+  request_id?: AfbwsCommonV1_RequestId;
+  /**
+   * Response and push. The caller's own portfolios first, then the `global` ones, each group by name.
+   */
+  portfolios?: AfbwsPortfolioChannelV1_PortfolioRef[];
+  /**
+   * Response and push. Rows of the bonds of ALL listed portfolios — compositions and both candidate lists — without duplicates (`bondRow` plus the screener-table fields), so that the client draws tiles and tables without extra requests.
+   */
+  bonds?: AfbwsBondsChannelV1_PortfolioBondRow[];
+  /**
+   * Response and push. Totals of the portfolios with an account, by portfolio id. A portfolio without an account, without read access or without held positions has no key.
+   */
+  totals?: {
+    [k: string]: AfbwsBondsChannelV1_Totals;
+  };
+  /**
+   * Response and push. Issuers of the bonds of `bonds` by issuer id (a string key); `{}` when no listed bond has a known issuer.
+   */
+  emitters?: {
+    [k: string]: AfbwsBondsChannelV1_BondEmitter;
+  };
+};
+/**
+ * What the portfolio holds: which instruments are allowed, the registry of filter fields and the source of the bond data (for `bond` — the `bonds` channel). Open for additive extension.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_Kind".
+ */
+export type AfbwsPortfolioChannelV1_Kind = 'bond';
+/**
+ * Who sees a portfolio. `user` — the owner only (any user with the `bonds` capability may create these). `global` — every user with the `bonds` capability; created, changed and deleted by staff only (`forbidden` otherwise). The switch of an existing portfolio between `user` and `global` is made by its owner only (`forbidden` for anybody else, staff included). There is no tier: a portfolio is visible to all or to its owner.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_Scope".
+ */
+export type AfbwsPortfolioChannelV1_Scope = 'user' | 'global';
+/**
+ * Request: `portfolios[]` — upsert by `id` (an unknown id creates; the server assigns the real id), `remove[]` — portfolios to delete; at least one of them. A portfolio has no composition and no order here: bonds come through `event` (candidates) and `positions.set` (positions). Rules: a `user` portfolio — for everybody with the `bonds` capability; `global` — staff only (`forbidden`); the switch of an existing portfolio between `user` and `global` — its owner only; a foreign `user` portfolio is `not_found`. The account is managed by `account` of an item: `{create}` makes a new bond account of the portfolio owner and links it, `{link}` links a free account (`accounts.free`), `{unlink: {close}}` detaches it, keeping it free or closing it. The same choice, `close_account`, is made when a portfolio is deleted. Closing an account does not sell its positions. A refused item goes to `rejected[]`, the others are applied. Response (same `request_id`): the whole current list as in `afbws.portfolio.list.v1` plus `rejected` (empty when all applied). The other connections of the owner (and, for a `global` portfolio, of everybody who requested the list) get the `list` push.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgListSet".
+ */
+export type AfbwsPortfolioChannelV1_MsgListSet = {
+  [k: string]: unknown;
+} & {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.set.v1';
+  request_id: AfbwsCommonV1_RequestId;
+  /**
+   * Request: upserts (`portfolioEdit`). Response: the resulting list (`portfolioRef`).
+   */
+  portfolios?: unknown[];
+  /**
+   * Request. Portfolios to delete, with the fate of their accounts.
+   */
+  remove?: AfbwsPortfolioChannelV1_PortfolioRemove[];
+  /**
+   * Response only; empty when everything was applied.
+   */
+  rejected?: AfbwsPortfolioChannelV1_PortfolioRejection[];
+  /**
+   * Response only. Rows of the bonds of ALL listed portfolios — compositions and both candidate lists — without duplicates (`bondRow` plus the screener-table fields), so that the client draws tiles and tables without extra requests.
+   */
+  bonds?: AfbwsBondsChannelV1_PortfolioBondRow[];
+  /**
+   * Response only. Totals of the portfolios with an account, by portfolio id. A portfolio without an account, without read access or without held positions has no key.
+   */
+  totals?: {
+    [k: string]: AfbwsBondsChannelV1_Totals;
+  };
+  /**
+   * Response only. Issuers of the bonds of `bonds` by issuer id (a string key); `{}` when no listed bond has a known issuer.
+   */
+  emitters?: {
+    [k: string]: AfbwsBondsChannelV1_BondEmitter;
+  };
+};
+/**
+ * not_found: unknown portfolio id, or a personal portfolio of somebody else (its existence is not revealed); forbidden: no `bonds` capability, or the caller may not write this portfolio (a `global` one is written by staff only, a `user` one by its owner only); validation_error: the request is well-formed but wrong (no filter for `candidate.add_filtered` / `review.done`, an unknown account to link, a name missing on create, an invalid filter); limit: the whole mass add would exceed `bonds.max_portfolio_members` (the message says how many bonds are over); no_account: the operation needs an account linked to the portfolio and there is none; invalid_schema: the message does not match the protocol schema.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_ErrorCode".
+ */
+export type AfbwsPortfolioChannelV1_ErrorCode =
+  'not_found' | 'forbidden' | 'validation_error' | 'limit' | 'no_account' | 'invalid_schema';
+/**
+ * Same as `afbws.bonds.positions.set.v1`, now on this channel. Request: `id` (portfolio id), `targets[]` (1..200, target quantity per instrument key). Each row is executed separately on the account linked to the portfolio (see afbws.account.channel.v2): delta > 0 is an emulated `buy`, delta < 0 a `sell`, both at LAST MOEX; partial success. A portfolio WITHOUT an account refuses every row with `no_account`. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (empty when all went through). A whole-request failure is `afbws.portfolio.error.v1` (unknown portfolio: `not_found`; a portfolio the caller may not write: `forbidden`). Side effects on the journal made by the backend (source `system`): a position that opens on a bond of `add` drops it from the candidates (`candidate.drop`, cause `bought`); a position that closes on a bond of `remove` drops it (cause `sold`); a bond sold down to zero leaves the portfolio. After the edit the owner receives the `afbws.account.list.v2` push for `bond`, and the `list` and `state` pushes of this channel.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgPositionsSet".
+ */
+export type AfbwsPortfolioChannelV1_MsgPositionsSet = {
+  [k: string]: unknown;
+} & {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.positions.set.v1';
+  request_id: AfbwsCommonV1_RequestId;
+  /**
+   * Request only: portfolio id.
+   */
+  id?: string;
+  /**
+   * Request only.
+   *
+   * @minItems 1
+   * @maxItems 200
+   */
+  targets?: [
+    {
+      instrument_key: AfbwsCommonV1_InstrumentKey;
+      /**
+       * Target quantity (not a delta); 0 closes the position.
+       */
+      quantity: number;
+    },
+    ...{
+      instrument_key: AfbwsCommonV1_InstrumentKey;
+      /**
+       * Target quantity (not a delta); 0 closes the position.
+       */
+      quantity: number;
+    }[]
+  ];
+  item?: AccountV2Snapshot5;
+  /**
+   * Response only.
+   */
+  rejected?: {
+    instrument_key: AfbwsCommonV1_InstrumentKey;
+    /**
+     * no_last_price: no known LAST MOEX; no_fx: no exchange rate to the base currency; insufficient_cash: not enough money for a buy; not_in_set: the bond is neither held nor a candidate of `add` of the portfolio; not_supported: instrument class has no provider; forbidden: not allowed for the caller; no_account: the portfolio has no linked account.
+     */
+    reason:
+      'no_last_price' | 'no_fx' | 'insufficient_cash' | 'not_in_set' | 'not_supported' | 'forbidden' | 'no_account';
+  }[];
+};
+/**
+ * Replaces `afbws.bonds.portfolio.v1`. Request: `id`. Response: the same `id` and `payments` — the table of the future payments of the positions of the linked account (`paymentsTable`); the portfolio itself and its totals are in `list`, received payments and the operation journal in `journal` and in the account log. A portfolio without an account or without held positions has an empty table. Server push: the same body WITHOUT `request_id` once per market snapshot and after each account change — to the connections that requested a portfolio last (the subscription is to the LAST requested id of the connection). Unknown or foreign `user` id — `not_found`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgPayments".
+ */
+export type AfbwsPortfolioChannelV1_MsgPayments = {
+  [k: string]: unknown;
+} & {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.payments.v1';
+  request_id?: AfbwsCommonV1_RequestId;
+  /**
+   * Portfolio id (request, response and push).
+   */
+  id: string;
+  payments?: AfbwsBondsChannelV1_PaymentsTable2;
+};
+/**
+ * Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after each event of the portfolio (by any connection or by the backend) and after each market snapshot (the comparison is recomputed). Unknown or foreign `user` id — `not_found`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgState".
+ */
+export type AfbwsPortfolioChannelV1_MsgState = {
+  [k: string]: unknown;
+} & {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.state.v1';
+  request_id?: AfbwsCommonV1_RequestId;
+  /**
+   * Portfolio id (request, response and push).
+   */
+  id: string;
+  /**
+   * Id of the last journal event of the portfolio (0 — the journal is empty); grows monotonically, the client uses it to drop stale states.
+   */
+  event_id?: number;
+  /**
+   * Search filter; null — not set (then `candidate.add_filtered` and `review.done` answer `validation_error`).
+   */
+  search?: AfbwsPortfolioChannelV1_Search | null;
+  marks?: AfbwsPortfolioChannelV1_Marks;
+  /**
+   * 'Since last time'; null — there is no base yet (`review.done` was never made) or no filter.
+   */
+  review?: AfbwsPortfolioChannelV1_Review | null;
+};
+/**
+ * Request: `id`, `idempotency_key` and `event` (`portfolioEvent`, one of `candidate.add`, `candidate.add_filtered`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`). A repeated request with the same `idempotency_key` for the same portfolio returns the result without a new journal entry. Partial success: refused bonds go to `rejected[]` with a `reason`, the others are applied. Whole-request failures: `not_found`, `forbidden` (the caller may not write the portfolio), `validation_error` (no filter for `candidate.add_filtered` / `review.done`; invalid filter), `limit` (a mass add over `bonds.max_portfolio_members` is refused whole; the message says how many bonds are over). Response (same `request_id`): `id`, `event_id` (the journal id of the event; unchanged when nothing was applied), `portfolio` (`portfolioRef` after the event), `state` and `rejected`. The other connections get the `list` and `state` pushes. Adding a candidate starts the background preparation of the bond data.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgEvent".
+ */
+export type AfbwsPortfolioChannelV1_MsgEvent = {
+  [k: string]: unknown;
+} & {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.event.v1';
+  request_id: AfbwsCommonV1_RequestId;
+  /**
+   * Portfolio id.
+   */
+  id: string;
+  /**
+   * Request only. Client-generated key of the action (e.g. uuid4); a repeat with the same key is not applied twice.
+   */
+  idempotency_key?: string;
+  /**
+   * Request only.
+   */
+  event?:
+    | {
+        type: 'candidate.add';
+        /**
+         * Target list.
+         */
+        list: 'add' | 'remove';
+        /**
+         * Bonds to add (1..200).
+         *
+         * @minItems 1
+         * @maxItems 200
+         */
+        instrument_keys: [AfbwsCommonV1_InstrumentKey, ...AfbwsCommonV1_InstrumentKey[]];
+      }
+    | {
+        type: 'candidate.add_filtered';
+      }
+    | {
+        type: 'candidate.drop';
+        /**
+         * Bonds to drop (1..200).
+         *
+         * @minItems 1
+         * @maxItems 200
+         */
+        instrument_keys: [AfbwsCommonV1_InstrumentKey, ...AfbwsCommonV1_InstrumentKey[]];
+      }
+    | {
+        type: 'mark.set';
+        /**
+         * `not_interested` includes `viewed`.
+         */
+        mark: 'viewed' | 'not_interested';
+        /**
+         * Bonds to mark (1..200).
+         *
+         * @minItems 1
+         * @maxItems 200
+         */
+        instrument_keys: [AfbwsCommonV1_InstrumentKey, ...AfbwsCommonV1_InstrumentKey[]];
+      }
+    | {
+        type: 'mark.clear';
+        /**
+         * Bonds to clear (1..200).
+         *
+         * @minItems 1
+         * @maxItems 200
+         */
+        instrument_keys: [AfbwsCommonV1_InstrumentKey, ...AfbwsCommonV1_InstrumentKey[]];
+      }
+    | {
+        type: 'search.set';
+        filter: AfbwsBondsChannelV1_ScreenerFilters1;
+        view: AfbwsPortfolioChannelV1_SearchView;
+      }
+    | {
+        type: 'review.done';
+      };
+  /**
+   * Response only. Id of the journal event written by the request (the last one when nothing was applied).
+   */
+  event_id?: number;
+  portfolio?: AfbwsPortfolioChannelV1_PortfolioRef1;
+  state?: AfbwsPortfolioChannelV1_PortfolioState;
+  /**
+   * Response only; empty when all bonds were applied.
+   */
+  rejected?: AfbwsPortfolioChannelV1_ItemRejection[];
+};
+/**
+ * Why one bond of an `event` was refused (the others are applied, partial success). held: `candidate.add` into `add` for a bond that already has a position on the portfolio account (it is in the portfolio already); not_held: `candidate.add` into `remove` for a bond without a position; in_list: the bond is already a candidate in the same list; unknown: the instrument key is not in the bond directory, or `candidate.drop` / `mark.clear` for a bond that has no such candidate / mark; default_in_public: a `category=default` bond cannot be a candidate of a `global` portfolio; limit: the portfolio is full (positions + `add` candidates reached `bonds.max_portfolio_members`) — for a single-item add; a mass add over the limit is refused whole with the error `limit`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_Reason".
+ */
+export type AfbwsPortfolioChannelV1_Reason =
+  'held' | 'not_held' | 'in_list' | 'unknown' | 'default_in_public' | 'limit';
+/**
+ * Request: `id`, `before` (cursor, omitted — from the newest), `limit` (1..200, omitted — the server default). Response: `items` — ONE feed from newer to older, merged by the server from the events of the portfolio (`kind: portfolio`) and the operations of the linked account (`kind: account`, only for the time the account was linked to this portfolio), and `next` — the cursor of the next page (`before` of the next request), null when the feed ends. The cursor is opaque: the client only passes it back. Unknown or foreign `user` id — `not_found`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgJournal".
+ */
+export type AfbwsPortfolioChannelV1_MsgJournal = {
+  [k: string]: unknown;
+} & {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.journal.v1';
+  request_id: AfbwsCommonV1_RequestId;
+  /**
+   * Portfolio id.
+   */
+  id: string;
+  /**
+   * Request only. Opaque cursor from `next`; omitted — the first page.
+   */
+  before?: string;
+  /**
+   * Request only.
+   */
+  limit?: number;
+  /**
+   * Response only. Newest first.
+   */
+  items?: AfbwsPortfolioChannelV1_JournalItem[];
+  /**
+   * Response only. Cursor of the next page; null — no more.
+   */
+  next?: string | null;
+};
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_JournalItem".
+ */
+export type AfbwsPortfolioChannelV1_JournalItem =
+  | {
+      kind: 'portfolio';
+      /**
+       * Order of the events: the source of truth (`at` is for display only).
+       */
+      event_id: number;
+      /**
+       * Time of the event, ISO 8601 UTC with milliseconds; for display.
+       */
+      at: string;
+      /**
+       * Event type: `portfolio.create`, `portfolio.update`, `account.link`, `account.unlink`, `candidate.add`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`. Open for additive extension: a client shows an unknown type as a generic row.
+       */
+      type: string;
+      /**
+       * user: an action of a user; system: made by the backend (for example `candidate.drop` after a purchase or a sale); migration: made by the upgrade that created the portfolio from a bond set.
+       */
+      source: 'user' | 'system' | 'migration';
+      /**
+       * Who made it; null for `system` and `migration`.
+       */
+      actor: {
+        /**
+         * Display name of the user; null — unknown (e.g. deleted).
+         */
+        name: string | null;
+      } | null;
+      /**
+       * Event data by `type` (for example `{list, instrument_keys[]}` for `candidate.add`, `{instrument_keys[], cause: removed|bought|sold}` for `candidate.drop`, `{account_id, created}` for `account.link`). Open object: its form is described in AFB/docs/ws/portfolio.md.
+       */
+      payload: {};
+    }
+  | {
+      kind: 'account';
+      op: AfbwsAccountChannelV2_AccountOp1;
+    };
+/**
+ * What to do with the account of a portfolio in `set`; exactly one of the three forms. `{create}` — create a new bond account of the portfolio owner and link it (the portfolio must have no account); `{link}` — link a free account of the caller (see `accounts.free`: a bond account of the portfolio owner, neither linked nor closed; bonds of `add` that are already held on it are dropped from the candidates); `{unlink}` — detach the current account, keeping it free or closing it. Positions and the journal stay in the account either way.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_AccountAction".
+ */
+export type AfbwsPortfolioChannelV1_AccountAction =
+  | {
+      /**
+       * Create and link a new bond account (base currency RUB).
+       */
+      create: {
+        /**
+         * Account name; omitted — the name of the portfolio.
+         */
+        name?: string;
+      };
+    }
+  | {
+      /**
+       * Id of the free account to link.
+       */
+      link: string;
+    }
+  | {
+      unlink: {
+        /**
+         * true — close the account (without selling the positions, like a deletion of an account); false — leave it free.
+         */
+        close: boolean;
+      };
+    };
+/**
+ * One action of the user on a portfolio; written to its journal. Candidates and marks are projections of the journal, `search.set` and `review.done` change the state of the portfolio.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_PortfolioEvent".
+ */
+export type AfbwsPortfolioChannelV1_PortfolioEvent =
+  | {
+      type: 'candidate.add';
+      /**
+       * Target list.
+       */
+      list: 'add' | 'remove';
+      /**
+       * Bonds to add (1..200).
+       *
+       * @minItems 1
+       * @maxItems 200
+       */
+      instrument_keys: [AfbwsCommonV1_InstrumentKey, ...AfbwsCommonV1_InstrumentKey[]];
+    }
+  | {
+      type: 'candidate.add_filtered';
+    }
+  | {
+      type: 'candidate.drop';
+      /**
+       * Bonds to drop (1..200).
+       *
+       * @minItems 1
+       * @maxItems 200
+       */
+      instrument_keys: [AfbwsCommonV1_InstrumentKey, ...AfbwsCommonV1_InstrumentKey[]];
+    }
+  | {
+      type: 'mark.set';
+      /**
+       * `not_interested` includes `viewed`.
+       */
+      mark: 'viewed' | 'not_interested';
+      /**
+       * Bonds to mark (1..200).
+       *
+       * @minItems 1
+       * @maxItems 200
+       */
+      instrument_keys: [AfbwsCommonV1_InstrumentKey, ...AfbwsCommonV1_InstrumentKey[]];
+    }
+  | {
+      type: 'mark.clear';
+      /**
+       * Bonds to clear (1..200).
+       *
+       * @minItems 1
+       * @maxItems 200
+       */
+      instrument_keys: [AfbwsCommonV1_InstrumentKey, ...AfbwsCommonV1_InstrumentKey[]];
+    }
+  | {
+      type: 'search.set';
+      filter: AfbwsBondsChannelV1_ScreenerFilters1;
+      view: AfbwsPortfolioChannelV1_SearchView;
+    }
+  | {
+      type: 'review.done';
+    };
 /**
  * Negotiated via auth.support/auth_ok.support (capability id afbws.screener.channel.v1). Read-only access to the screener's published JSON exports (contract v1, see AFB/docs/SCREENER_RESULTS.md); the backend never opens the screener database. Same convention as afbws.market/afbws.config: ONE schema id per message (`afbws.screener.<op>.v1`, no .request/.response suffixes); the same schema is the request and its response. `request_id` is required in every client request. The only server push is `afbws.screener.participants.v1` without `request_id` (see its description); the other operations are answered on demand. A failed request is answered with `afbws.screener.error.v1`. Operations: `list` (available exports, newest first, content not read), `get` (one export by id) and `participants` (market participants snapshot: four lists now/d1/d2/w1 of derivatives with fiz/yur positions, open interest and volume, computed by the backend from market_cache). Export ids: `night:YYYY-MM-DD` (night result of a trading day), `intraday:YYYY-MM-DDTHHMM` (intraday snapshot), or the aliases `latest` (newest night export) and `intraday_latest` (newest intraday snapshot). Access requires the `screener` capability of the user's role; otherwise `forbidden`. The exported document is intentionally an open object: only `contract_version` is relied upon; the screener's fields (signals, reliability, models, errors) evolve and are described in AFB/docs/SCREENER_RESULTS.md. A document with an unsupported `contract_version` is answered with `unsupported_action`. See AFB/docs/ws/screener.md.
  *
@@ -5148,6 +5633,12 @@ export interface AfbwsBondsChannelV1_Totals {
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsBondsChannelV1_BondEmitter".
+ *
+ * This interface was referenced by `undefined`'s JSON-Schema definition
+ * via the `patternProperty` "^[0-9]+$".
+ *
+ * This interface was referenced by `undefined`'s JSON-Schema definition
+ * via the `patternProperty` "^[0-9]+$".
  */
 export interface AfbwsBondsChannelV1_BondEmitter {
   /**
@@ -9406,6 +9897,642 @@ export interface MarketV2Error {
    * code=busy only: seconds the client should wait before retrying the same request once.
    */
   retry_after_sec?: number;
+}
+/**
+ * A portfolio in a list: attributes, linked account and composition. No analytics (totals are next to the list).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_PortfolioRef".
+ */
+export interface AfbwsPortfolioChannelV1_PortfolioRef {
+  /**
+   * Portfolio id: `portfolio-xxxx-xxxx-xxxx`, generated by the server on create (a portfolio migrated from a bond set keeps the former set id).
+   */
+  id: string;
+  kind: AfbwsPortfolioChannelV1_Kind;
+  scope: AfbwsPortfolioChannelV1_Scope;
+  /**
+   * Display name.
+   */
+  name: string;
+  /**
+   * Opaque icon key; null — none.
+   */
+  icon_id: string | null;
+  /**
+   * Icon color; null — none.
+   */
+  icon_color: AfbwsBondsChannelV1_FavoriteColor | null;
+  /**
+   * Owner of the portfolio. An EMPTY object `{}` means the portfolio is the caller's own (a `user` one, or a `global` one created by the caller). For a `global` portfolio of somebody else (the caller reads it, and writes it only when staff) `name` and `tier` describe the owner.
+   */
+  owner: {
+    /**
+     * Display name of the owner; null — unknown. Absent for the caller's own portfolio.
+     */
+    name?: string | null;
+    /**
+     * Tier of the owner (e.g. `admin`, `manager`); null — unknown. Absent for the caller's own portfolio.
+     */
+    tier?: string | null;
+  };
+  /**
+   * Id of the linked bond account (see afbws.account.channel.v2); null — the portfolio has no account: it is a plan without money, with a filter and candidates, and cannot buy, reconcile or receive payments (`no_account`). Changed only by `set` (`account` action). One account belongs to at most one portfolio.
+   */
+  account_id: string | null;
+  /**
+   * Composition: the bonds held on the linked account (open positions) united with `candidates.add`; no duplicates. The order carries no meaning (a portfolio has no manual order of bonds). At most `bonds.max_portfolio_members` (200).
+   *
+   * @maxItems 200
+   */
+  instrument_keys: AfbwsCommonV1_InstrumentKey[];
+  /**
+   * Candidates of the portfolio (a projection of its journal). A bond stands in exactly one list. A bond sold down to zero leaves the portfolio and does not return to the candidates.
+   */
+  candidates: {
+    /**
+     * Bonds without a position that are intended to be bought; they are part of the composition. Removed automatically (`candidate.drop`, cause `bought`) when a position opens.
+     *
+     * @maxItems 200
+     */
+    add: AfbwsCommonV1_InstrumentKey[];
+    /**
+     * Held bonds intended to be sold. Removed automatically (`candidate.drop`, cause `sold`) when the position closes.
+     *
+     * @maxItems 200
+     */
+    remove: AfbwsCommonV1_InstrumentKey[];
+  };
+}
+/**
+ * A portfolio to delete. The journal of the portfolio is deleted with it.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_PortfolioRemove".
+ */
+export interface AfbwsPortfolioChannelV1_PortfolioRemove {
+  /**
+   * Portfolio id.
+   */
+  id: string;
+  /**
+   * true — close the linked account (without selling the positions); false — leave it free. Ignored when the portfolio has no account.
+   */
+  close_account: boolean;
+}
+/**
+ * A refused item of `set` (an upsert or a removal); the other items are applied.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_PortfolioRejection".
+ */
+export interface AfbwsPortfolioChannelV1_PortfolioRejection {
+  /**
+   * Id of the refused item as the client sent it.
+   */
+  id: string;
+  code: AfbwsPortfolioChannelV1_ErrorCode;
+  /**
+   * Human-readable reason.
+   */
+  message: string;
+}
+/**
+ * Response only.
+ */
+export interface AccountV2Snapshot5 {
+  bf_id: AccountV2BfId;
+  /**
+   * Id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for `virtual` and broker accounts; for a `bond` account — `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced).
+   */
+  account_id: string;
+  /**
+   * Account kind: `virtual` (trading simulation), `bond` (portfolio account), `broker` (the trading account of a broker connector).
+   */
+  kind: 'virtual' | 'bond' | 'broker';
+  /**
+   * Display name: the account name for `virtual`, the portfolio name for `bond` (for a closed `bond` account: the portfolio name at the moment of closing); null for a broker account.
+   */
+  name: string | null;
+  /**
+   * Broker accounts only: the account number at the broker (as reported by the connector); null for `virtual` and `bond`.
+   */
+  external_id: string | null;
+  /**
+   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
+   */
+  lifecycle: 'active' | 'suspended' | 'closed' | 'blocked';
+  /**
+   * True for the account orders are placed on. Only the trading account of a connector is listed, so it is true for every broker account; always true for `virtual` and `bond`.
+   */
+  tradable: boolean;
+  /**
+   * Broker / virtual accounts only (every `bf_id` except `bond`; required there, forbidden for `bond`).
+   */
+  readonly?: boolean;
+  /**
+   * `bf_id: bond` only (required there, forbidden for other accounts). Owner of the portfolio account. An EMPTY object `{}` means the account is the caller's own. For a public account of somebody else (read-only for the caller) `name` and `tier` describe the owner; `null` means the owner is unknown.
+   */
+  owner?: {
+    /**
+     * Display name of the owner; null — unknown. Absent for the caller's own account.
+     */
+    name?: string | null;
+    /**
+     * Tier of the owner (e.g. `admin`, `manager`); null — unknown. Absent for the caller's own account.
+     */
+    tier?: string | null;
+  };
+  status: 'ok' | 'stale' | 'error';
+  /**
+   * Account value in the base currency. For a `virtual` account: cash + the valuation of positions; `null` when a position has no price or a needed currency rate.
+   */
+  equity: string | null;
+  /**
+   * Cash balances, one entry per currency. For `bf_id: bond` account money is held ONLY in the account base currency: at most one element. A `virtual` account is the same: `cash[]` has one element in the base currency; a bought currency is a position of the CETS pair, not a cash element.
+   */
+  cash: PayloadsBrokerAccounts_CashBalance[];
+  positions: AfbwsAccountChannelV2_Position[];
+  as_of?: string;
+}
+/**
+ * Response and push.
+ */
+export interface AfbwsBondsChannelV1_PaymentsTable2 {
+  /**
+   * @minItems 1
+   */
+  columns: [
+    'date' | 'instrument_key' | 'kind' | 'amount' | 'amount_rub' | 'faceunit' | 'mark',
+    ...('date' | 'instrument_key' | 'kind' | 'amount' | 'amount_rub' | 'faceunit' | 'mark')[]
+  ];
+  /**
+   * Each row has the same length and column order as `columns`. `date` is YYYY-MM-DD; `kind` is `coupon` | `amortization` | `maturity` | `offer_redemption`; `faceunit` is a currency code of `#/$defs/faceunit`; `mark` is `assumed` | `projected` | null.
+   */
+  rows: (number | string | null)[][];
+}
+/**
+ * Request is an empty command. Response: `accounts` — the bond accounts of the caller that are neither linked to a portfolio nor closed, the candidates for the `{link}` action of `set`. Empty array when there are none. Response only, no push.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgAccountsFree".
+ */
+export interface AfbwsPortfolioChannelV1_MsgAccountsFree {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.accounts.free.v1';
+  request_id: AfbwsCommonV1_RequestId;
+  /**
+   * Response only.
+   */
+  accounts?: {
+    account_id: AccountV2AccountId;
+    /**
+     * Account name.
+     */
+    name: string;
+    /**
+     * Money in the base currency (at most one element, as in the account snapshot); empty — none.
+     */
+    cash: PayloadsBrokerAccounts_CashBalance[];
+    /**
+     * Number of open positions.
+     */
+    positions_count: number;
+  }[];
+}
+/**
+ * The search filter of the portfolio: ONE per portfolio. State of the portfolio, written by `search.set`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_Search".
+ */
+export interface AfbwsPortfolioChannelV1_Search {
+  filter: AfbwsBondsChannelV1_ScreenerFilters2;
+  view: AfbwsPortfolioChannelV1_SearchView;
+}
+/**
+ * Filter in the format of the bond screener (key = column, a range is `{min, max}`); evaluated on the server by the same calculation as the screener.
+ */
+export interface AfbwsBondsChannelV1_ScreenerFilters2 {
+  /**
+   * Case-insensitive text search over secid, ISIN, bond name, issuer name and issuer INN; at least 2 characters.
+   */
+  query?: string;
+  /**
+   * Category is one of the listed; empty or absent — all.
+   */
+  category?: AfbwsBondsChannelV1_Category[];
+  /**
+   * Face value currency is one of the listed; empty or absent — all.
+   */
+  faceunit?: AfbwsBondsChannelV1_Faceunit[];
+  /**
+   * Coupon type is one of the listed; empty or absent — all.
+   */
+  coupon_kind?: AfbwsBondsChannelV1_CouponKind[];
+  /**
+   * Exchange liquidity class (0 low, 1 medium, 2 high) is one of the listed; empty or absent — all.
+   */
+  liquidity_class?: (0 | 1 | 2)[];
+  /**
+   * `true` — only bonds with a future amortization, `false` — only without; absent — any.
+   */
+  has_amortization?: boolean;
+  /**
+   * `true` — only bonds with a future put or call offer ahead, `false` — only without; absent — any.
+   */
+  has_offer?: boolean;
+  rating_group?: AfbwsBondsChannelV1_RatingRange;
+  value_avg?: AfbwsBondsChannelV1_Range;
+  numtrades_avg?: AfbwsBondsChannelV1_Range1;
+  price_pct?: AfbwsBondsChannelV1_Range2;
+  coupon_frequency?: AfbwsBondsChannelV1_Range3;
+  /**
+   * Deprecated: use `category` (kept for older clients). Multi-select by category; empty or absent — all.
+   */
+  categories?: AfbwsBondsChannelV1_Category[];
+  /**
+   * Deprecated: use `faceunit` (kept for older clients). Multi-select by face value currency; empty or absent — all.
+   */
+  faceunits?: AfbwsBondsChannelV1_Faceunit[];
+  /**
+   * Deprecated: use `coupon_kind` (kept for older clients). Multi-select by coupon type; empty or absent — all.
+   */
+  coupon_kinds?: AfbwsBondsChannelV1_CouponKind[];
+  /**
+   * Rating group of the ISSUER as given by the exchange (no agency, scale or outlook), best first: AAA ... D. An issuer without a rating has `null` where the field is nullable.
+   */
+  rating_min?:
+    | 'AAA'
+    | 'AA+'
+    | 'AA'
+    | 'AA-'
+    | 'A+'
+    | 'A'
+    | 'A-'
+    | 'BBB+'
+    | 'BBB'
+    | 'BBB-'
+    | 'BB+'
+    | 'BB'
+    | 'BB-'
+    | 'B+'
+    | 'B'
+    | 'B-'
+    | 'CCC'
+    | 'CC'
+    | 'C'
+    | 'D';
+  /**
+   * Used together with `rating_group` (or deprecated `rating_min`): whether bonds of unrated issuers pass. Default true.
+   */
+  include_unrated?: boolean;
+  ytm?: AfbwsBondsChannelV1_Range4;
+  current_yield?: AfbwsBondsChannelV1_Range5;
+  coupon_percent?: AfbwsBondsChannelV1_Range6;
+  days_to_event?: AfbwsBondsChannelV1_Range7;
+  duration_days?: AfbwsBondsChannelV1_Range8;
+  /**
+   * Deprecated: use `has_amortization` (kept for older clients). `with` — only bonds with a future amortization, `without` — only without; default `any`.
+   */
+  amortization?: 'any' | 'with' | 'without';
+  /**
+   * Deprecated: use `has_offer` (kept for older clients). `with` — only bonds with a future put/call offer, `without` — only without; default `any`.
+   */
+  offer?: 'any' | 'with' | 'without';
+  /**
+   * Deprecated: use `liquidity_class` (kept for older clients). Exchange liquidity classes (0 low, 1 medium, 2 high); empty or absent — all.
+   */
+  liquidity_classes?: (0 | 1 | 2)[];
+  /**
+   * Deprecated: use `value_avg` `{min}` (kept for older clients). Minimum average daily turnover, rubles, over `liquidity_days`.
+   */
+  min_value_avg?: number;
+  /**
+   * Deprecated: use `numtrades_avg` `{min}` (kept for older clients). Minimum average daily number of trades over `liquidity_days`.
+   */
+  min_numtrades_avg?: number;
+  /**
+   * Only the bonds of this issuer.
+   */
+  emitter_id?: number;
+  /**
+   * Include bonds for qualified investors only. Default false.
+   */
+  include_qualified?: boolean;
+  /**
+   * Include bonds of defaulted issuers. Default false.
+   */
+  include_default?: boolean;
+  /**
+   * Include bonds the exchange marks as high-risk. Default false.
+   */
+  include_high_risk?: boolean;
+}
+/**
+ * The axes of the screener diagram on which the area of the portfolio filter is drawn. The area is the ranges of `filter` along these two axes; it is not stored separately.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_SearchView".
+ */
+export interface AfbwsPortfolioChannelV1_SearchView {
+  /**
+   * Column key of the horizontal axis (a column of the bond screener).
+   */
+  x: string;
+  /**
+   * Column key of the vertical axis.
+   */
+  y: string;
+}
+/**
+ * Marks of the bonds in this portfolio. A bond has one mark: `not_interested` includes `viewed`, so a bond is in at most one of the lists.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_Marks".
+ */
+export interface AfbwsPortfolioChannelV1_Marks {
+  /**
+   * Bonds the user has looked at.
+   *
+   * @maxItems 100000
+   */
+  viewed: AfbwsCommonV1_InstrumentKey[];
+  /**
+   * Bonds the user is not interested in: excluded from `candidate.add_filtered` and drawn as outside the area.
+   *
+   * @maxItems 100000
+   */
+  not_interested: AfbwsCommonV1_InstrumentKey[];
+}
+/**
+ * 'Since last time': the current filter result compared with the base fixed by `review.done` (the keys that passed the filter at that moment). Computed by the server; recomputed after each market snapshot.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_Review".
+ */
+export interface AfbwsPortfolioChannelV1_Review {
+  /**
+   * Time of the base (`review.done`), ISO 8601 UTC with milliseconds.
+   */
+  at: string;
+  /**
+   * Pass the filter now, were not in the base.
+   *
+   * @maxItems 100000
+   */
+  entered: AfbwsCommonV1_InstrumentKey[];
+  /**
+   * Were in the base, do not pass the filter now.
+   */
+  left: {
+    instrument_key: AfbwsCommonV1_InstrumentKey;
+    /**
+     * Filter keys the bond does not pass now, or `gone` when the bond has left the market.
+     */
+    reasons: string[];
+  }[];
+}
+/**
+ * A portfolio in a list: attributes, linked account and composition. No analytics (totals are next to the list).
+ */
+export interface AfbwsPortfolioChannelV1_PortfolioRef1 {
+  /**
+   * Portfolio id: `portfolio-xxxx-xxxx-xxxx`, generated by the server on create (a portfolio migrated from a bond set keeps the former set id).
+   */
+  id: string;
+  kind: AfbwsPortfolioChannelV1_Kind;
+  scope: AfbwsPortfolioChannelV1_Scope;
+  /**
+   * Display name.
+   */
+  name: string;
+  /**
+   * Opaque icon key; null — none.
+   */
+  icon_id: string | null;
+  /**
+   * Icon color; null — none.
+   */
+  icon_color: AfbwsBondsChannelV1_FavoriteColor | null;
+  /**
+   * Owner of the portfolio. An EMPTY object `{}` means the portfolio is the caller's own (a `user` one, or a `global` one created by the caller). For a `global` portfolio of somebody else (the caller reads it, and writes it only when staff) `name` and `tier` describe the owner.
+   */
+  owner: {
+    /**
+     * Display name of the owner; null — unknown. Absent for the caller's own portfolio.
+     */
+    name?: string | null;
+    /**
+     * Tier of the owner (e.g. `admin`, `manager`); null — unknown. Absent for the caller's own portfolio.
+     */
+    tier?: string | null;
+  };
+  /**
+   * Id of the linked bond account (see afbws.account.channel.v2); null — the portfolio has no account: it is a plan without money, with a filter and candidates, and cannot buy, reconcile or receive payments (`no_account`). Changed only by `set` (`account` action). One account belongs to at most one portfolio.
+   */
+  account_id: string | null;
+  /**
+   * Composition: the bonds held on the linked account (open positions) united with `candidates.add`; no duplicates. The order carries no meaning (a portfolio has no manual order of bonds). At most `bonds.max_portfolio_members` (200).
+   *
+   * @maxItems 200
+   */
+  instrument_keys: AfbwsCommonV1_InstrumentKey[];
+  /**
+   * Candidates of the portfolio (a projection of its journal). A bond stands in exactly one list. A bond sold down to zero leaves the portfolio and does not return to the candidates.
+   */
+  candidates: {
+    /**
+     * Bonds without a position that are intended to be bought; they are part of the composition. Removed automatically (`candidate.drop`, cause `bought`) when a position opens.
+     *
+     * @maxItems 200
+     */
+    add: AfbwsCommonV1_InstrumentKey[];
+    /**
+     * Held bonds intended to be sold. Removed automatically (`candidate.drop`, cause `sold`) when the position closes.
+     *
+     * @maxItems 200
+     */
+    remove: AfbwsCommonV1_InstrumentKey[];
+  };
+}
+/**
+ * Response only. The state after the event (its `event_id` equals the top-level one).
+ */
+export interface AfbwsPortfolioChannelV1_PortfolioState {
+  /**
+   * Id of the last journal event of the portfolio (0 — the journal is empty); grows monotonically, the client uses it to drop stale states.
+   */
+  event_id: number;
+  /**
+   * Search filter; null — not set (then `candidate.add_filtered` and `review.done` answer `validation_error`).
+   */
+  search: AfbwsPortfolioChannelV1_Search | null;
+  marks: AfbwsPortfolioChannelV1_Marks;
+  /**
+   * 'Since last time'; null — there is no base yet (`review.done` was never made) or no filter.
+   */
+  review: AfbwsPortfolioChannelV1_Review | null;
+}
+/**
+ * A refused bond of an `event`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_ItemRejection".
+ */
+export interface AfbwsPortfolioChannelV1_ItemRejection {
+  instrument_key: AfbwsCommonV1_InstrumentKey;
+  reason: AfbwsPortfolioChannelV1_Reason;
+}
+/**
+ * A light journal of facts: rows are independent (no ids, no links between rows). Decimal strings for money and prices. ALL account money is in the account base currency, so `amount` is always in the base currency; the instrument currency appears only in `price` / `accrued_int` and, when it differs from the base one, in `fx_currency` / `fx_rate`. No spread and no fees. `kind`: deposit | withdraw (user cash movement), buy | sell (emulated at LAST MOEX, by a quantity edit or an auto-sale), coupon | amortization | redemption (income credited by the schedule), reconcile (manual or broker-sync correction, written by `afbws.account.reconcile.v2`: a position row has the NEW quantity / average price and amount 0; a cash row has no instrument_key and `amount` = new balance minus the previous one), futures_result (virtual account only: the result of a futures position reduction, see `kind`). Futures `buy` / `sell` of a virtual account move no money (`amount` = 0); the realized result is a separate `futures_result` row. `deal_id` is present on `buy` / `sell` of a deal and on `futures_result` of the execution that closes (reduces) the position; it is absent on `deposit` / `withdraw` / `reconcile`.
+ */
+export interface AfbwsAccountChannelV2_AccountOp1 {
+  /**
+   * ISO 8601 UTC time of the record; for an income row, the time it was credited.
+   */
+  ts: string;
+  /**
+   * Operation kind. `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it. In the journal (`afbws.account.journal.v2`) `buy` / `sell` also describes an execution WITHOUT a deal of any account (`source`: `expiration`, `redemption`, `manual`, `migration`): `instrument_key`, `quantity`, `price` and `amount` (signed, base currency) come from the execution row.
+   */
+  kind:
+    'deposit' | 'withdraw' | 'buy' | 'sell' | 'coupon' | 'amortization' | 'redemption' | 'reconcile' | 'futures_result';
+  /**
+   * Signed cash movement in the account BASE currency, decimal string: negative for buy / withdraw, positive for the rest. For a reconcile cash row it is the correction (new balance minus the previous one); for a reconcile position row it is 0.
+   */
+  amount: string;
+  /**
+   * Instrument key. Present for buy / sell / coupon / amortization / redemption / reconcile; absent for deposit / withdraw.
+   */
+  instrument_key?: string;
+  /**
+   * Number of units. Present together with instrument_key; for income rows it is the quantity held at the moment of crediting; for a reconcile row it is the NEW quantity of the position (a reference point, not a delta).
+   */
+  quantity?: number;
+  /**
+   * buy / sell / reconcile (position row) only: clean price per unit in the INSTRUMENT currency (decimal string); for reconcile it is the new average price.
+   */
+  price?: string;
+  /**
+   * buy / sell / reconcile (position row) only: accrued interest per unit in the INSTRUMENT currency (decimal string); for reconcile it is the new average accrued interest.
+   */
+  accrued_int?: string;
+  /**
+   * coupon / amortization / redemption only: YYYY-MM-DD payment date by the schedule (used to match the row with the schedule).
+   */
+  event_date?: string;
+  /**
+   * Present only if the instrument currency differs from the account base currency: the currency the amount was converted from / to (for a reconcile row that opens a new position — the instrument currency).
+   */
+  fx_currency?: string;
+  /**
+   * Present together with fx_currency: base-currency units per 1 unit of fx_currency (CETS LAST, decimal string). The amount in the instrument currency is amount / fx_rate (informational for a reconcile row: its amount is 0).
+   */
+  fx_rate?: string;
+  /**
+   * Deal id (`deal-xxxx-xxxx-xxxx`). Present on `buy` / `sell` of a deal and on `futures_result` of the execution that closes (reduces) the position; absent on `deposit` / `withdraw` / `reconcile`. Optional.
+   */
+  deal_id?: string;
+  /**
+   * What produced the row: `manual` (user cash movement or reconcile), `deal` (execution of a deal), `redemption` (bond redemption), `expiration` (expiration policy), `migration` (opening row written by the migration of an old account). Optional.
+   */
+  source?: 'manual' | 'deal' | 'redemption' | 'expiration' | 'migration';
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgError".
+ */
+export interface AfbwsPortfolioChannelV1_MsgError {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.error.v1';
+  request_id?: AfbwsCommonV1_RequestId;
+  code: AfbwsPortfolioChannelV1_ErrorCode;
+  /**
+   * Human-readable reason.
+   */
+  message: string;
+}
+/**
+ * A portfolio upsert item. There is NO composition and no order: bonds are added through candidates and positions.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_PortfolioEdit".
+ */
+export interface AfbwsPortfolioChannelV1_PortfolioEdit {
+  /**
+   * Portfolio id; an unknown id creates a portfolio (the server then assigns its own id and returns it in `portfolios`; the client id is only a correlation key for `rejected`).
+   */
+  id: string;
+  /**
+   * What the portfolio holds: which instruments are allowed, the registry of filter fields and the source of the bond data (for `bond` — the `bonds` channel). Open for additive extension.
+   */
+  kind?: 'bond';
+  /**
+   * Who sees a portfolio. `user` — the owner only (any user with the `bonds` capability may create these). `global` — every user with the `bonds` capability; created, changed and deleted by staff only (`forbidden` otherwise). The switch of an existing portfolio between `user` and `global` is made by its owner only (`forbidden` for anybody else, staff included). There is no tier: a portfolio is visible to all or to its owner.
+   */
+  scope?: 'user' | 'global';
+  /**
+   * Display name. Required on create (`validation_error` otherwise); omitted on update — unchanged.
+   */
+  name?: string;
+  /**
+   * Omitted: unchanged; null: clears.
+   */
+  icon_id?: string | null;
+  /**
+   * Omitted: unchanged; null: clears.
+   */
+  icon_color?: AfbwsBondsChannelV1_FavoriteColor | null;
+  /**
+   * Omitted: the account is untouched, and a new portfolio is created without an account.
+   */
+  account?:
+    | {
+        /**
+         * Create and link a new bond account (base currency RUB).
+         */
+        create: {
+          /**
+           * Account name; omitted — the name of the portfolio.
+           */
+          name?: string;
+        };
+      }
+    | {
+        /**
+         * Id of the free account to link.
+         */
+        link: string;
+      }
+    | {
+        unlink: {
+          /**
+           * true — close the account (without selling the positions, like a deletion of an account); false — leave it free.
+           */
+          close: boolean;
+        };
+      };
+}
+/**
+ * State of one portfolio: filter, marks and the comparison with the base (see `state`).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_PortfolioState".
+ */
+export interface AfbwsPortfolioChannelV1_PortfolioState1 {
+  /**
+   * Id of the last journal event of the portfolio (0 — the journal is empty); grows monotonically, the client uses it to drop stale states.
+   */
+  event_id: number;
+  /**
+   * Search filter; null — not set (then `candidate.add_filtered` and `review.done` answer `validation_error`).
+   */
+  search: AfbwsPortfolioChannelV1_Search | null;
+  marks: AfbwsPortfolioChannelV1_Marks;
+  /**
+   * 'Since last time'; null — there is no base yet (`review.done` was never made) or no filter.
+   */
+  review: AfbwsPortfolioChannelV1_Review | null;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema

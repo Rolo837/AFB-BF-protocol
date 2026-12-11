@@ -1,0 +1,1577 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/portfolio.channel.v1.json",
+  "x-afbws-support-id": "afbws.portfolio.channel.v1",
+  "title": "portfolio channel — schema-first (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
+  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an optionally linked account, candidates (bonds to add / to remove), marks (viewed / not interested) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `accounts.free`, `state`, `event`, `journal`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio may have a linked bond account (`account_id`), and linking is an explicit action of `set` (a new account, a free account of the owner, or none); without an account the portfolio is a plan without money — it has a filter and candidates, but buying, reconciliation and payments answer `no_account`. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/msgList"
+    },
+    {
+      "$ref": "#/$defs/msgListSet"
+    },
+    {
+      "$ref": "#/$defs/msgPositionsSet"
+    },
+    {
+      "$ref": "#/$defs/msgPayments"
+    },
+    {
+      "$ref": "#/$defs/msgAccountsFree"
+    },
+    {
+      "$ref": "#/$defs/msgState"
+    },
+    {
+      "$ref": "#/$defs/msgEvent"
+    },
+    {
+      "$ref": "#/$defs/msgJournal"
+    },
+    {
+      "$ref": "#/$defs/msgError"
+    }
+  ],
+  "$defs": {
+    "errorCode": {
+      "enum": [
+        "not_found",
+        "forbidden",
+        "validation_error",
+        "limit",
+        "no_account",
+        "invalid_schema"
+      ],
+      "description": "not_found: unknown portfolio id, or a personal portfolio of somebody else (its existence is not revealed); forbidden: no `bonds` capability, or the caller may not write this portfolio (a `global` one is written by staff only, a `user` one by its owner only); validation_error: the request is well-formed but wrong (no filter for `candidate.add_filtered` / `review.done`, an unknown account to link, a name missing on create, an invalid filter); limit: the whole mass add would exceed `bonds.max_portfolio_members` (the message says how many bonds are over); no_account: the operation needs an account linked to the portfolio and there is none; invalid_schema: the message does not match the protocol schema."
+    },
+    "reason": {
+      "enum": [
+        "held",
+        "not_held",
+        "in_list",
+        "unknown",
+        "default_in_public",
+        "limit"
+      ],
+      "description": "Why one bond of an `event` was refused (the others are applied, partial success). held: `candidate.add` into `add` for a bond that already has a position on the portfolio account (it is in the portfolio already); not_held: `candidate.add` into `remove` for a bond without a position; in_list: the bond is already a candidate in the same list; unknown: the instrument key is not in the bond directory, or `candidate.drop` / `mark.clear` for a bond that has no such candidate / mark; default_in_public: a `category=default` bond cannot be a candidate of a `global` portfolio; limit: the portfolio is full (positions + `add` candidates reached `bonds.max_portfolio_members`) — for a single-item add; a mass add over the limit is refused whole with the error `limit`."
+    },
+    "scope": {
+      "enum": [
+        "user",
+        "global"
+      ],
+      "description": "Who sees a portfolio. `user` — the owner only (any user with the `bonds` capability may create these). `global` — every user with the `bonds` capability; created, changed and deleted by staff only (`forbidden` otherwise). The switch of an existing portfolio between `user` and `global` is made by its owner only (`forbidden` for anybody else, staff included). There is no tier: a portfolio is visible to all or to its owner."
+    },
+    "kind": {
+      "enum": [
+        "bond"
+      ],
+      "description": "What the portfolio holds: which instruments are allowed, the registry of filter fields and the source of the bond data (for `bond` — the `bonds` channel). Open for additive extension."
+    },
+    "portfolioRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A portfolio in a list: attributes, linked account and composition. No analytics (totals are next to the list).",
+      "required": [
+        "id",
+        "kind",
+        "scope",
+        "name",
+        "icon_id",
+        "icon_color",
+        "owner",
+        "account_id",
+        "instrument_keys",
+        "candidates"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portfolio id: `portfolio-xxxx-xxxx-xxxx`, generated by the server on create (a portfolio migrated from a bond set keeps the former set id)."
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name."
+        },
+        "icon_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128,
+          "description": "Opaque icon key; null — none."
+        },
+        "icon_color": {
+          "anyOf": [
+            {
+              "$ref": "bonds.channel.v1.json#/$defs/favoriteColor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Icon color; null — none."
+        },
+        "owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Owner of the portfolio. An EMPTY object `{}` means the portfolio is the caller's own (a `user` one, or a `global` one created by the caller). For a `global` portfolio of somebody else (the caller reads it, and writes it only when staff) `name` and `tier` describe the owner.",
+          "properties": {
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Display name of the owner; null — unknown. Absent for the caller's own portfolio."
+            },
+            "tier": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Tier of the owner (e.g. `admin`, `manager`); null — unknown. Absent for the caller's own portfolio."
+            }
+          }
+        },
+        "account_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the linked bond account (see afbws.account.channel.v2); null — the portfolio has no account: it is a plan without money, with a filter and candidates, and cannot buy, reconcile or receive payments (`no_account`). Changed only by `set` (`account` action). One account belongs to at most one portfolio."
+        },
+        "instrument_keys": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 200,
+          "items": {
+            "$ref": "common.v1.json#/$defs/instrumentKey"
+          },
+          "description": "Composition: the bonds held on the linked account (open positions) united with `candidates.add`; no duplicates. The order carries no meaning (a portfolio has no manual order of bonds). At most `bonds.max_portfolio_members` (200)."
+        },
+        "candidates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "add",
+            "remove"
+          ],
+          "description": "Candidates of the portfolio (a projection of its journal). A bond stands in exactly one list. A bond sold down to zero leaves the portfolio and does not return to the candidates.",
+          "properties": {
+            "add": {
+              "type": "array",
+              "uniqueItems": true,
+              "maxItems": 200,
+              "items": {
+                "$ref": "common.v1.json#/$defs/instrumentKey"
+              },
+              "description": "Bonds without a position that are intended to be bought; they are part of the composition. Removed automatically (`candidate.drop`, cause `bought`) when a position opens."
+            },
+            "remove": {
+              "type": "array",
+              "uniqueItems": true,
+              "maxItems": 200,
+              "items": {
+                "$ref": "common.v1.json#/$defs/instrumentKey"
+              },
+              "description": "Held bonds intended to be sold. Removed automatically (`candidate.drop`, cause `sold`) when the position closes."
+            }
+          }
+        }
+      }
+    },
+    "accountAction": {
+      "description": "What to do with the account of a portfolio in `set`; exactly one of the three forms. `{create}` — create a new bond account of the portfolio owner and link it (the portfolio must have no account); `{link}` — link a free account of the caller (see `accounts.free`: a bond account of the portfolio owner, neither linked nor closed; bonds of `add` that are already held on it are dropped from the candidates); `{unlink}` — detach the current account, keeping it free or closing it. Positions and the journal stay in the account either way.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "create"
+          ],
+          "properties": {
+            "create": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Create and link a new bond account (base currency RUB).",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Account name; omitted — the name of the portfolio."
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "link"
+          ],
+          "properties": {
+            "link": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Id of the free account to link."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "unlink"
+          ],
+          "properties": {
+            "unlink": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "close"
+              ],
+              "properties": {
+                "close": {
+                  "type": "boolean",
+                  "description": "true — close the account (without selling the positions, like a deletion of an account); false — leave it free."
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "portfolioEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A portfolio upsert item. There is NO composition and no order: bonds are added through candidates and positions.",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portfolio id; an unknown id creates a portfolio (the server then assigns its own id and returns it in `portfolios`; the client id is only a correlation key for `rejected`)."
+        },
+        "kind": {
+          "$ref": "#/$defs/kind",
+          "description": "Create only; omitted — `bond`. Cannot be changed on an existing portfolio (`validation_error`)."
+        },
+        "scope": {
+          "$ref": "#/$defs/scope",
+          "description": "Omitted: `user` on create, unchanged on update. `global` is staff-only; a switch of an existing portfolio is made by its owner only."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name. Required on create (`validation_error` otherwise); omitted on update — unchanged."
+        },
+        "icon_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128,
+          "description": "Omitted: unchanged; null: clears."
+        },
+        "icon_color": {
+          "anyOf": [
+            {
+              "$ref": "bonds.channel.v1.json#/$defs/favoriteColor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Omitted: unchanged; null: clears."
+        },
+        "account": {
+          "$ref": "#/$defs/accountAction",
+          "description": "Omitted: the account is untouched, and a new portfolio is created without an account."
+        }
+      }
+    },
+    "portfolioRemove": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "close_account"
+      ],
+      "description": "A portfolio to delete. The journal of the portfolio is deleted with it.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portfolio id."
+        },
+        "close_account": {
+          "type": "boolean",
+          "description": "true — close the linked account (without selling the positions); false — leave it free. Ignored when the portfolio has no account."
+        }
+      }
+    },
+    "portfolioRejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "code",
+        "message"
+      ],
+      "description": "A refused item of `set` (an upsert or a removal); the other items are applied.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Id of the refused item as the client sent it."
+        },
+        "code": {
+          "$ref": "#/$defs/errorCode"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable reason."
+        }
+      }
+    },
+    "itemRejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrument_key",
+        "reason"
+      ],
+      "description": "A refused bond of an `event`.",
+      "properties": {
+        "instrument_key": {
+          "$ref": "common.v1.json#/$defs/instrumentKey"
+        },
+        "reason": {
+          "$ref": "#/$defs/reason"
+        }
+      }
+    },
+    "searchView": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "description": "The axes of the screener diagram on which the area of the portfolio filter is drawn. The area is the ranges of `filter` along these two axes; it is not stored separately.",
+      "properties": {
+        "x": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Column key of the horizontal axis (a column of the bond screener)."
+        },
+        "y": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Column key of the vertical axis."
+        }
+      }
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "filter",
+        "view"
+      ],
+      "description": "The search filter of the portfolio: ONE per portfolio. State of the portfolio, written by `search.set`.",
+      "properties": {
+        "filter": {
+          "$ref": "bonds.channel.v1.json#/$defs/screenerFilters",
+          "description": "Filter in the format of the bond screener (key = column, a range is `{min, max}`); evaluated on the server by the same calculation as the screener."
+        },
+        "view": {
+          "$ref": "#/$defs/searchView"
+        }
+      }
+    },
+    "marks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "viewed",
+        "not_interested"
+      ],
+      "description": "Marks of the bonds in this portfolio. A bond has one mark: `not_interested` includes `viewed`, so a bond is in at most one of the lists.",
+      "properties": {
+        "viewed": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100000,
+          "items": {
+            "$ref": "common.v1.json#/$defs/instrumentKey"
+          },
+          "description": "Bonds the user has looked at."
+        },
+        "not_interested": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100000,
+          "items": {
+            "$ref": "common.v1.json#/$defs/instrumentKey"
+          },
+          "description": "Bonds the user is not interested in: excluded from `candidate.add_filtered` and drawn as outside the area."
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "entered",
+        "left"
+      ],
+      "description": "'Since last time': the current filter result compared with the base fixed by `review.done` (the keys that passed the filter at that moment). Computed by the server; recomputed after each market snapshot.",
+      "properties": {
+        "at": {
+          "type": "string",
+          "description": "Time of the base (`review.done`), ISO 8601 UTC with milliseconds."
+        },
+        "entered": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100000,
+          "items": {
+            "$ref": "common.v1.json#/$defs/instrumentKey"
+          },
+          "description": "Pass the filter now, were not in the base."
+        },
+        "left": {
+          "type": "array",
+          "description": "Were in the base, do not pass the filter now.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "instrument_key",
+              "reasons"
+            ],
+            "properties": {
+              "instrument_key": {
+                "$ref": "common.v1.json#/$defs/instrumentKey"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Filter keys the bond does not pass now, or `gone` when the bond has left the market."
+              }
+            }
+          }
+        }
+      }
+    },
+    "portfolioState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "search",
+        "marks",
+        "review"
+      ],
+      "description": "State of one portfolio: filter, marks and the comparison with the base (see `state`).",
+      "properties": {
+        "event_id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Id of the last journal event of the portfolio (0 — the journal is empty); grows monotonically, the client uses it to drop stale states."
+        },
+        "search": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/search"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Search filter; null — not set (then `candidate.add_filtered` and `review.done` answer `validation_error`)."
+        },
+        "marks": {
+          "$ref": "#/$defs/marks"
+        },
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/review"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "'Since last time'; null — there is no base yet (`review.done` was never made) or no filter."
+        }
+      }
+    },
+    "portfolioEvent": {
+      "title": "A portfolio action, discriminated by `type`.",
+      "description": "One action of the user on a portfolio; written to its journal. Candidates and marks are projections of the journal, `search.set` and `review.done` change the state of the portfolio.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "list",
+            "instrument_keys"
+          ],
+          "description": "Add bonds to a candidate list. `add`: bonds without a position (forbidden for held bonds: `held`); `remove`: held bonds (`not_held` otherwise). A bond already in a list is `in_list`; a bond in the other list is moved there.",
+          "properties": {
+            "type": {
+              "const": "candidate.add"
+            },
+            "list": {
+              "enum": [
+                "add",
+                "remove"
+              ],
+              "description": "Target list."
+            },
+            "instrument_keys": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "maxItems": 200,
+              "items": {
+                "$ref": "common.v1.json#/$defs/instrumentKey"
+              },
+              "description": "Bonds to add (1..200)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "description": "Add to `add` ALL the bonds that pass the filter of the portfolio, except those marked `not_interested` and those already in the portfolio (held or candidates). The server evaluates the filter; the journal gets an ordinary `candidate.add` with the computed keys. No filter: `validation_error`. Over `bonds.max_portfolio_members`: the whole add is refused with `limit`.",
+          "properties": {
+            "type": {
+              "const": "candidate.add_filtered"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "instrument_keys"
+          ],
+          "description": "Remove bonds from the candidate lists (either list); the bonds themselves are not touched. A bond that is not a candidate is `unknown`.",
+          "properties": {
+            "type": {
+              "const": "candidate.drop"
+            },
+            "instrument_keys": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "maxItems": 200,
+              "items": {
+                "$ref": "common.v1.json#/$defs/instrumentKey"
+              },
+              "description": "Bonds to drop (1..200)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "mark",
+            "instrument_keys"
+          ],
+          "description": "Mark bonds; replaces a previous mark of a bond.",
+          "properties": {
+            "type": {
+              "const": "mark.set"
+            },
+            "mark": {
+              "enum": [
+                "viewed",
+                "not_interested"
+              ],
+              "description": "`not_interested` includes `viewed`."
+            },
+            "instrument_keys": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "maxItems": 200,
+              "items": {
+                "$ref": "common.v1.json#/$defs/instrumentKey"
+              },
+              "description": "Bonds to mark (1..200)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "instrument_keys"
+          ],
+          "description": "Clear marks of bonds. A bond without a mark is `unknown`.",
+          "properties": {
+            "type": {
+              "const": "mark.clear"
+            },
+            "instrument_keys": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "maxItems": 200,
+              "items": {
+                "$ref": "common.v1.json#/$defs/instrumentKey"
+              },
+              "description": "Bonds to clear (1..200)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "filter",
+            "view"
+          ],
+          "description": "Set the search filter and the axes of the portfolio (replaces the previous ones).",
+          "properties": {
+            "type": {
+              "const": "search.set"
+            },
+            "filter": {
+              "$ref": "bonds.channel.v1.json#/$defs/screenerFilters"
+            },
+            "view": {
+              "$ref": "#/$defs/searchView"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "description": "Mark everything viewed: the bonds that pass the current filter become the base of 'since last time' (`state.review`), with the current time. No filter: `validation_error`.",
+          "properties": {
+            "type": {
+              "const": "review.done"
+            }
+          }
+        }
+      ]
+    },
+    "journalItem": {
+      "title": "One row of the journal, discriminated by `kind`.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "event_id",
+            "at",
+            "type",
+            "source",
+            "actor",
+            "payload"
+          ],
+          "title": "An event of the portfolio.",
+          "properties": {
+            "kind": {
+              "const": "portfolio"
+            },
+            "event_id": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Order of the events: the source of truth (`at` is for display only)."
+            },
+            "at": {
+              "type": "string",
+              "description": "Time of the event, ISO 8601 UTC with milliseconds; for display."
+            },
+            "type": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Event type: `portfolio.create`, `portfolio.update`, `account.link`, `account.unlink`, `candidate.add`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`. Open for additive extension: a client shows an unknown type as a generic row."
+            },
+            "source": {
+              "enum": [
+                "user",
+                "system",
+                "migration"
+              ],
+              "description": "user: an action of a user; system: made by the backend (for example `candidate.drop` after a purchase or a sale); migration: made by the upgrade that created the portfolio from a bond set."
+            },
+            "actor": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Display name of the user; null — unknown (e.g. deleted)."
+                }
+              },
+              "description": "Who made it; null for `system` and `migration`."
+            },
+            "payload": {
+              "type": "object",
+              "description": "Event data by `type` (for example `{list, instrument_keys[]}` for `candidate.add`, `{instrument_keys[], cause: removed|bought|sold}` for `candidate.drop`, `{account_id, created}` for `account.link`). Open object: its form is described in AFB/docs/ws/portfolio.md."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "op"
+          ],
+          "title": "An operation of the linked account.",
+          "properties": {
+            "kind": {
+              "const": "account"
+            },
+            "op": {
+              "$ref": "account.channel.v2.json#/$defs/accountOp",
+              "description": "Operation of the account (buy, sell, coupon, deposit, ...). Taken for the time the account was linked to this portfolio."
+            }
+          }
+        }
+      ]
+    },
+    "msgList": {
+      "type": "object",
+      "title": "afbws.portfolio.list.v1 — portfolio list with the bonds of their compositions (request / response / push).",
+      "description": "Request is an empty command. Response and push carry `portfolios` (the caller's own, then the visible `global` ones), `bonds` (rows of every bond of every portfolio: positions and both candidate lists), `emitters` and `totals` — the same shape as `afbws.bonds.portfolios.v1`. Server push: the same body WITHOUT `request_id` to every connection that requested the list, whenever the structure changes (a portfolio is created, changed, deleted, an account is linked or unlinked, a candidate is added or dropped, a position opens or closes) and whenever the totals change (a market snapshot, an account operation); each recipient gets its own list. Access requires the `bonds` capability (`forbidden`).",
+      "required": [
+        "channel",
+        "schema"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.list.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "portfolios": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/portfolioRef"
+          },
+          "description": "Response and push. The caller's own portfolios first, then the `global` ones, each group by name."
+        },
+        "bonds": {
+          "type": "array",
+          "items": {
+            "$ref": "bonds.channel.v1.json#/$defs/portfolioBondRow"
+          },
+          "description": "Response and push. Rows of the bonds of ALL listed portfolios — compositions and both candidate lists — without duplicates (`bondRow` plus the screener-table fields), so that the client draws tiles and tables without extra requests."
+        },
+        "totals": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "bonds.channel.v1.json#/$defs/totals"
+          },
+          "description": "Response and push. Totals of the portfolios with an account, by portfolio id. A portfolio without an account, without read access or without held positions has no key."
+        },
+        "emitters": {
+          "type": "object",
+          "patternProperties": {
+            "^[0-9]+$": {
+              "$ref": "bonds.channel.v1.json#/$defs/bondEmitter"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Response and push. Issuers of the bonds of `bonds` by issuer id (a string key); `{}` when no listed bond has a known issuer."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "request_id"
+            ]
+          },
+          "then": {
+            "dependentRequired": {
+              "portfolios": [
+                "bonds",
+                "totals",
+                "emitters"
+              ],
+              "bonds": [
+                "portfolios",
+                "totals",
+                "emitters"
+              ],
+              "totals": [
+                "portfolios",
+                "bonds",
+                "emitters"
+              ],
+              "emitters": [
+                "portfolios",
+                "bonds",
+                "totals"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "portfolios",
+              "bonds",
+              "totals",
+              "emitters"
+            ]
+          }
+        }
+      ]
+    },
+    "msgListSet": {
+      "type": "object",
+      "title": "afbws.portfolio.set.v1 — create / change / delete portfolios and bind their accounts (request / response).",
+      "description": "Request: `portfolios[]` — upsert by `id` (an unknown id creates; the server assigns the real id), `remove[]` — portfolios to delete; at least one of them. A portfolio has no composition and no order here: bonds come through `event` (candidates) and `positions.set` (positions). Rules: a `user` portfolio — for everybody with the `bonds` capability; `global` — staff only (`forbidden`); the switch of an existing portfolio between `user` and `global` — its owner only; a foreign `user` portfolio is `not_found`. The account is managed by `account` of an item: `{create}` makes a new bond account of the portfolio owner and links it, `{link}` links a free account (`accounts.free`), `{unlink: {close}}` detaches it, keeping it free or closing it. The same choice, `close_account`, is made when a portfolio is deleted. Closing an account does not sell its positions. A refused item goes to `rejected[]`, the others are applied. Response (same `request_id`): the whole current list as in `afbws.portfolio.list.v1` plus `rejected` (empty when all applied). The other connections of the owner (and, for a `global` portfolio, of everybody who requested the list) get the `list` push.",
+      "required": [
+        "channel",
+        "schema",
+        "request_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.set.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "portfolios": {
+          "type": "array",
+          "description": "Request: upserts (`portfolioEdit`). Response: the resulting list (`portfolioRef`)."
+        },
+        "remove": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/portfolioRemove"
+          },
+          "description": "Request. Portfolios to delete, with the fate of their accounts."
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/portfolioRejection"
+          },
+          "description": "Response only; empty when everything was applied."
+        },
+        "bonds": {
+          "type": "array",
+          "items": {
+            "$ref": "bonds.channel.v1.json#/$defs/portfolioBondRow"
+          },
+          "description": "Response only. Rows of the bonds of ALL listed portfolios — compositions and both candidate lists — without duplicates (`bondRow` plus the screener-table fields), so that the client draws tiles and tables without extra requests."
+        },
+        "totals": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "bonds.channel.v1.json#/$defs/totals"
+          },
+          "description": "Response only. Totals of the portfolios with an account, by portfolio id. A portfolio without an account, without read access or without held positions has no key."
+        },
+        "emitters": {
+          "type": "object",
+          "patternProperties": {
+            "^[0-9]+$": {
+              "$ref": "bonds.channel.v1.json#/$defs/bondEmitter"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Response only. Issuers of the bonds of `bonds` by issuer id (a string key); `{}` when no listed bond has a known issuer."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "rejected"
+            ]
+          },
+          "then": {
+            "required": [
+              "portfolios",
+              "bonds",
+              "totals",
+              "emitters",
+              "rejected"
+            ],
+            "not": {
+              "required": [
+                "remove"
+              ]
+            },
+            "properties": {
+              "portfolios": {
+                "items": {
+                  "$ref": "#/$defs/portfolioRef"
+                }
+              }
+            }
+          },
+          "else": {
+            "anyOf": [
+              {
+                "required": [
+                  "portfolios"
+                ]
+              },
+              {
+                "required": [
+                  "remove"
+                ]
+              }
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "bonds"
+                  ]
+                },
+                {
+                  "required": [
+                    "totals"
+                  ]
+                },
+                {
+                  "required": [
+                    "emitters"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "portfolios": {
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/portfolioEdit"
+                }
+              },
+              "remove": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "msgPositionsSet": {
+      "type": "object",
+      "title": "afbws.portfolio.positions.set.v1 — set target quantities of a portfolio account (request / response).",
+      "description": "Same as `afbws.bonds.positions.set.v1`, now on this channel. Request: `id` (portfolio id), `targets[]` (1..200, target quantity per instrument key). Each row is executed separately on the account linked to the portfolio (see afbws.account.channel.v2): delta > 0 is an emulated `buy`, delta < 0 a `sell`, both at LAST MOEX; partial success. A portfolio WITHOUT an account refuses every row with `no_account`. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (empty when all went through). A whole-request failure is `afbws.portfolio.error.v1` (unknown portfolio: `not_found`; a portfolio the caller may not write: `forbidden`). Side effects on the journal made by the backend (source `system`): a position that opens on a bond of `add` drops it from the candidates (`candidate.drop`, cause `bought`); a position that closes on a bond of `remove` drops it (cause `sold`); a bond sold down to zero leaves the portfolio. After the edit the owner receives the `afbws.account.list.v2` push for `bond`, and the `list` and `state` pushes of this channel.",
+      "required": [
+        "channel",
+        "schema",
+        "request_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.positions.set.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Request only: portfolio id."
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "description": "Request only.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "instrument_key",
+              "quantity"
+            ],
+            "description": "Target quantity of one instrument.",
+            "properties": {
+              "instrument_key": {
+                "$ref": "common.v1.json#/$defs/instrumentKey"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Target quantity (not a delta); 0 closes the position."
+              }
+            }
+          }
+        },
+        "item": {
+          "$ref": "account.channel.v2.json#/$defs/accountSnapshot",
+          "description": "Response only."
+        },
+        "rejected": {
+          "type": "array",
+          "description": "Response only.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "instrument_key",
+              "reason"
+            ],
+            "description": "A refused row of `positions.set`.",
+            "properties": {
+              "instrument_key": {
+                "$ref": "common.v1.json#/$defs/instrumentKey"
+              },
+              "reason": {
+                "enum": [
+                  "no_last_price",
+                  "no_fx",
+                  "insufficient_cash",
+                  "not_in_set",
+                  "not_supported",
+                  "forbidden",
+                  "no_account"
+                ],
+                "description": "no_last_price: no known LAST MOEX; no_fx: no exchange rate to the base currency; insufficient_cash: not enough money for a buy; not_in_set: the bond is neither held nor a candidate of `add` of the portfolio; not_supported: instrument class has no provider; forbidden: not allowed for the caller; no_account: the portfolio has no linked account."
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "item"
+            ]
+          },
+          "then": {
+            "required": [
+              "rejected"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "id"
+                  ]
+                },
+                {
+                  "required": [
+                    "targets"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "id",
+              "targets"
+            ],
+            "not": {
+              "required": [
+                "rejected"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "msgPayments": {
+      "type": "object",
+      "title": "afbws.portfolio.payments.v1 — expected payments of one portfolio (request / response / push).",
+      "description": "Replaces `afbws.bonds.portfolio.v1`. Request: `id`. Response: the same `id` and `payments` — the table of the future payments of the positions of the linked account (`paymentsTable`); the portfolio itself and its totals are in `list`, received payments and the operation journal in `journal` and in the account log. A portfolio without an account or without held positions has an empty table. Server push: the same body WITHOUT `request_id` once per market snapshot and after each account change — to the connections that requested a portfolio last (the subscription is to the LAST requested id of the connection). Unknown or foreign `user` id — `not_found`.",
+      "required": [
+        "channel",
+        "schema",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.payments.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portfolio id (request, response and push)."
+        },
+        "payments": {
+          "$ref": "bonds.channel.v1.json#/$defs/paymentsTable",
+          "description": "Response and push."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "not": {
+              "required": [
+                "request_id"
+              ]
+            }
+          },
+          "then": {
+            "required": [
+              "payments"
+            ]
+          }
+        }
+      ]
+    },
+    "msgAccountsFree": {
+      "type": "object",
+      "title": "afbws.portfolio.accounts.free.v1 — free bond accounts of the caller, for linking (request / response).",
+      "description": "Request is an empty command. Response: `accounts` — the bond accounts of the caller that are neither linked to a portfolio nor closed, the candidates for the `{link}` action of `set`. Empty array when there are none. Response only, no push.",
+      "required": [
+        "channel",
+        "schema",
+        "request_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.accounts.free.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "accounts": {
+          "type": "array",
+          "description": "Response only.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "account_id",
+              "name",
+              "cash",
+              "positions_count"
+            ],
+            "description": "A free bond account.",
+            "properties": {
+              "account_id": {
+                "$ref": "account.channel.v2.json#/$defs/accountId"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Account name."
+              },
+              "cash": {
+                "type": "array",
+                "items": {
+                  "$ref": "account.channel.v2.json#/$defs/cashBalance"
+                },
+                "description": "Money in the base currency (at most one element, as in the account snapshot); empty — none."
+              },
+              "positions_count": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Number of open positions."
+              }
+            }
+          }
+        }
+      }
+    },
+    "msgState": {
+      "type": "object",
+      "title": "afbws.portfolio.state.v1 — filter, marks and 'since last time' of one portfolio (request / response / push).",
+      "description": "Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after each event of the portfolio (by any connection or by the backend) and after each market snapshot (the comparison is recomputed). Unknown or foreign `user` id — `not_found`.",
+      "required": [
+        "channel",
+        "schema",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.state.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portfolio id (request, response and push)."
+        },
+        "event_id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Id of the last journal event of the portfolio (0 — the journal is empty); grows monotonically, the client uses it to drop stale states."
+        },
+        "search": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/search"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Search filter; null — not set (then `candidate.add_filtered` and `review.done` answer `validation_error`)."
+        },
+        "marks": {
+          "$ref": "#/$defs/marks"
+        },
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/review"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "'Since last time'; null — there is no base yet (`review.done` was never made) or no filter."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "event_id"
+            ]
+          },
+          "then": {
+            "required": [
+              "event_id",
+              "search",
+              "marks",
+              "review"
+            ]
+          },
+          "else": {
+            "required": [
+              "request_id"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "search"
+                  ]
+                },
+                {
+                  "required": [
+                    "marks"
+                  ]
+                },
+                {
+                  "required": [
+                    "review"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "msgEvent": {
+      "type": "object",
+      "title": "afbws.portfolio.event.v1 — an action on a portfolio: candidates, marks, filter, review (request / response).",
+      "description": "Request: `id`, `idempotency_key` and `event` (`portfolioEvent`, one of `candidate.add`, `candidate.add_filtered`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`). A repeated request with the same `idempotency_key` for the same portfolio returns the result without a new journal entry. Partial success: refused bonds go to `rejected[]` with a `reason`, the others are applied. Whole-request failures: `not_found`, `forbidden` (the caller may not write the portfolio), `validation_error` (no filter for `candidate.add_filtered` / `review.done`; invalid filter), `limit` (a mass add over `bonds.max_portfolio_members` is refused whole; the message says how many bonds are over). Response (same `request_id`): `id`, `event_id` (the journal id of the event; unchanged when nothing was applied), `portfolio` (`portfolioRef` after the event), `state` and `rejected`. The other connections get the `list` and `state` pushes. Adding a candidate starts the background preparation of the bond data.",
+      "required": [
+        "channel",
+        "schema",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.event.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portfolio id."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Request only. Client-generated key of the action (e.g. uuid4); a repeat with the same key is not applied twice."
+        },
+        "event": {
+          "$ref": "#/$defs/portfolioEvent",
+          "description": "Request only."
+        },
+        "event_id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Response only. Id of the journal event written by the request (the last one when nothing was applied)."
+        },
+        "portfolio": {
+          "$ref": "#/$defs/portfolioRef",
+          "description": "Response only. The portfolio after the event."
+        },
+        "state": {
+          "$ref": "#/$defs/portfolioState",
+          "description": "Response only. The state after the event (its `event_id` equals the top-level one)."
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/itemRejection"
+          },
+          "description": "Response only; empty when all bonds were applied."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "event_id"
+            ]
+          },
+          "then": {
+            "required": [
+              "event_id",
+              "portfolio",
+              "state",
+              "rejected"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "idempotency_key"
+                  ]
+                },
+                {
+                  "required": [
+                    "event"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "idempotency_key",
+              "event"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "portfolio"
+                  ]
+                },
+                {
+                  "required": [
+                    "state"
+                  ]
+                },
+                {
+                  "required": [
+                    "rejected"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "msgJournal": {
+      "type": "object",
+      "title": "afbws.portfolio.journal.v1 — journal of a portfolio and of its account (request / response).",
+      "description": "Request: `id`, `before` (cursor, omitted — from the newest), `limit` (1..200, omitted — the server default). Response: `items` — ONE feed from newer to older, merged by the server from the events of the portfolio (`kind: portfolio`) and the operations of the linked account (`kind: account`, only for the time the account was linked to this portfolio), and `next` — the cursor of the next page (`before` of the next request), null when the feed ends. The cursor is opaque: the client only passes it back. Unknown or foreign `user` id — `not_found`.",
+      "required": [
+        "channel",
+        "schema",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.journal.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portfolio id."
+        },
+        "before": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Request only. Opaque cursor from `next`; omitted — the first page."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "Request only."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/journalItem"
+          },
+          "description": "Response only. Newest first."
+        },
+        "next": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Response only. Cursor of the next page; null — no more."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "items"
+            ]
+          },
+          "then": {
+            "required": [
+              "items",
+              "next"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "before"
+                  ]
+                },
+                {
+                  "required": [
+                    "limit"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "next"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "msgError": {
+      "type": "object",
+      "title": "afbws.portfolio.error.v1 — typed error for a whole request (server -> client).",
+      "required": [
+        "channel",
+        "schema",
+        "code",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.error.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "code": {
+          "$ref": "#/$defs/errorCode"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable reason."
+        }
+      }
+    }
+  }
+}
