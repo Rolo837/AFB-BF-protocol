@@ -9,13 +9,17 @@
 ## Unreleased
 
 ### Added
-- Канал `portfolio` (аддитивно, только AFB backend<->frontend): схема `spec/schemas/afbws/portfolio.channel.v1.json`, capability `afbws.portfolio.channel.v1` (`PORTFOLIO_CHANNEL_V1`). Портфель как самостоятельная сущность (`scope` user/global, привязка счёта, кандидаты, отметки, поисковый фильтр, журнал): сообщения `afbws.portfolio.{list,set,positions.set,payments,accounts.free,state,event,journal,error}.v1`. В `afbws.bonds.{portfolios,portfolios.set,portfolio,positions.set}.v1` в описаниях — пометка deprecated и поведение для старых клиентов; формы не менялись.
 
 ### Changed
 
 ### Fixed
 
 ### Removed
+
+## v2.12.15 — 2026-12-12
+
+### Added
+- Канал `portfolio` (аддитивно, только AFB backend<->frontend): схема `spec/schemas/afbws/portfolio.channel.v1.json`, capability `afbws.portfolio.channel.v1` (`PORTFOLIO_CHANNEL_V1`). Портфель как самостоятельная сущность (`scope` user/global, привязка счёта, кандидаты, отметки, поисковый фильтр, журнал): сообщения `afbws.portfolio.{list,set,positions.set,payments,accounts.free,state,event,journal,error}.v1`. В `afbws.bonds.{portfolios,portfolios.set,portfolio,positions.set}.v1` в описаниях — пометка deprecated и поведение для старых клиентов; формы не менялись.
 
 ## v2.12.14 — 2026-12-09
 
