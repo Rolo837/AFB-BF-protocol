@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: e491123d910a1bb18761b12d0210fd98192ce2ad64ce4c3c5d46ca5dd78ff7b8
+# source-hash: 269db372dde713b7b73f0e3c68d84109eee1aa7d479222097a2e2151ea036ffa
 
 from __future__ import annotations
 
@@ -2861,7 +2861,7 @@ class AfbwsPortfolioChannelV1MsgList(TypedDict):
 
 class AfbwsPortfolioChannelV1MsgListSet(TypedDict):
     """
-    Request: `portfolios[]` — upsert by `id` (an unknown id creates; the server assigns the real id), `remove[]` — portfolios to delete; at least one of them. A portfolio has no composition and no order here: bonds come through `event` (candidates) and `positions.set` (positions). Rules: a `user` portfolio — for everybody with the `bonds` capability; `global` — staff only (`forbidden`); the switch of an existing portfolio between `user` and `global` — its owner only; a foreign `user` portfolio is `not_found`. The account is managed by `account` of an item: `{create}` makes a new bond account of the portfolio owner and links it, `{link}` links a free account (`accounts.free`), `{unlink: {close}}` detaches it, keeping it free or closing it. The same choice, `close_account`, is made when a portfolio is deleted. Closing an account does not sell its positions. A refused item goes to `rejected[]`, the others are applied. Response (same `request_id`): the whole current list as in `afbws.portfolio.list.v1` plus `rejected` (empty when all applied). The other connections of the owner (and, for a `global` portfolio, of everybody who requested the list) get the `list` push.
+    Request: `portfolios[]` — upsert by `id` (an unknown id creates a portfolio with this client-generated id; the server validates it), `remove[]` — portfolios to delete; at least one of them. A portfolio has no composition and no order here: bonds come through `event` (candidates) and `positions.set` (positions). Rules: a `user` portfolio — for everybody with the `bonds` capability; `global` — staff only (`forbidden`); the switch of an existing portfolio between `user` and `global` — its owner only; a foreign `user` portfolio is `not_found`. The account is managed by `account` of an item: `{create}` makes a new bond account of the portfolio owner and links it, `{link}` links a free account (`accounts.free`), `{unlink: {close}}` detaches it, keeping it free or closing it. The same choice, `close_account`, is made when a portfolio is deleted. Closing an account does not sell its positions. A refused item goes to `rejected[]`, the others are applied. Response (same `request_id`): the whole current list as in `afbws.portfolio.list.v1` plus `rejected` (empty when all applied). The other connections of the owner (and, for a `global` portfolio, of everybody who requested the list) get the `list` push.
     """
 
     channel: Literal["portfolio"]
