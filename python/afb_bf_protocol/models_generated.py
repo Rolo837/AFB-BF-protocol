@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 269db372dde713b7b73f0e3c68d84109eee1aa7d479222097a2e2151ea036ffa
+# source-hash: dc0bade3c95a188d36a715496fb045749815a296537c13df145e39da4a6af7e5
 
 from __future__ import annotations
 
@@ -2713,7 +2713,7 @@ class AfbwsMarketChannelV1SourceStatusEntry(TypedDict):
 
 class AfbwsPortfolioChannelV1AccountAction1(TypedDict):
     """
-    What to do with the account of a portfolio in `set`; exactly one of the three forms. `{create}` — create a new bond account of the portfolio owner and link it (the portfolio must have no account); `{link}` — link a free account of the caller (see `accounts.free`: a bond account of the portfolio owner, neither linked nor closed; bonds of `add` that are already held on it are dropped from the candidates); `{unlink}` — detach the current account, keeping it free or closing it. Positions and the journal stay in the account either way.
+    The account of a NEW portfolio in `set`; exactly one of the two forms. `{create}` — create a new bond account of the portfolio owner and link it; `{link}` — link a free account of the owner (see `accounts.free`: a bond account of the portfolio owner, neither linked nor closed; bonds of `add` that are already held on it are dropped from the candidates). Required when the portfolio is created (an unknown `id`); forbidden for an existing portfolio — the account is chosen once and never changed (the item goes to `rejected[]` with `validation_error`).
     """
 
     create: Create
@@ -2721,34 +2721,19 @@ class AfbwsPortfolioChannelV1AccountAction1(TypedDict):
 
 class AfbwsPortfolioChannelV1AccountAction2(TypedDict):
     """
-    What to do with the account of a portfolio in `set`; exactly one of the three forms. `{create}` — create a new bond account of the portfolio owner and link it (the portfolio must have no account); `{link}` — link a free account of the caller (see `accounts.free`: a bond account of the portfolio owner, neither linked nor closed; bonds of `add` that are already held on it are dropped from the candidates); `{unlink}` — detach the current account, keeping it free or closing it. Positions and the journal stay in the account either way.
+    The account of a NEW portfolio in `set`; exactly one of the two forms. `{create}` — create a new bond account of the portfolio owner and link it; `{link}` — link a free account of the owner (see `accounts.free`: a bond account of the portfolio owner, neither linked nor closed; bonds of `add` that are already held on it are dropped from the candidates). Required when the portfolio is created (an unknown `id`); forbidden for an existing portfolio — the account is chosen once and never changed (the item goes to `rejected[]` with `validation_error`).
     """
 
     link: str
 
 
-class AfbwsPortfolioChannelV1AccountAction3(TypedDict):
-    """
-    What to do with the account of a portfolio in `set`; exactly one of the three forms. `{create}` — create a new bond account of the portfolio owner and link it (the portfolio must have no account); `{link}` — link a free account of the caller (see `accounts.free`: a bond account of the portfolio owner, neither linked nor closed; bonds of `add` that are already held on it are dropped from the candidates); `{unlink}` — detach the current account, keeping it free or closing it. Positions and the journal stay in the account either way.
-    """
-
-    unlink: Unlink
-
-
 AfbwsPortfolioChannelV1AccountAction: TypeAlias = (
-    AfbwsPortfolioChannelV1AccountAction1
-    | AfbwsPortfolioChannelV1AccountAction2
-    | AfbwsPortfolioChannelV1AccountAction3
+    AfbwsPortfolioChannelV1AccountAction1 | AfbwsPortfolioChannelV1AccountAction2
 )
 
 
 AfbwsPortfolioChannelV1ErrorCode: TypeAlias = Literal[
-    "not_found",
-    "forbidden",
-    "validation_error",
-    "limit",
-    "no_account",
-    "invalid_schema",
+    "not_found", "forbidden", "validation_error", "limit", "invalid_schema"
 ]
 
 
@@ -2847,7 +2832,7 @@ class AfbwsPortfolioChannelV1MsgJournal(TypedDict):
 
 class AfbwsPortfolioChannelV1MsgList(TypedDict):
     """
-    Request is an empty command. Response and push carry `portfolios` (the caller's own, then the visible `global` ones), `bonds` (rows of every bond of every portfolio: positions and both candidate lists), `emitters` and `totals` — the same shape as `afbws.bonds.portfolios.v1`. Server push: the same body WITHOUT `request_id` to every connection that requested the list, whenever the structure changes (a portfolio is created, changed, deleted, an account is linked or unlinked, a candidate is added or dropped, a position opens or closes) and whenever the totals change (a market snapshot, an account operation); each recipient gets its own list. Access requires the `bonds` capability (`forbidden`).
+    Request is an empty command. Response and push carry `portfolios` (the caller's own, then the visible `global` ones), `bonds` (rows of every bond of every portfolio: positions and both candidate lists), `emitters` and `totals` — the same shape as `afbws.bonds.portfolios.v1`. Server push: the same body WITHOUT `request_id` to every connection that requested the list, whenever the structure changes (a portfolio is created, changed, deleted, a candidate is added or dropped, a position opens or closes) and whenever the totals change (a market snapshot, an account operation); each recipient gets its own list. Access requires the `bonds` capability (`forbidden`).
     """
 
     channel: Literal["portfolio"]
@@ -2861,7 +2846,7 @@ class AfbwsPortfolioChannelV1MsgList(TypedDict):
 
 class AfbwsPortfolioChannelV1MsgListSet(TypedDict):
     """
-    Request: `portfolios[]` — upsert by `id` (an unknown id creates a portfolio with this client-generated id; the server validates it), `remove[]` — portfolios to delete; at least one of them. A portfolio has no composition and no order here: bonds come through `event` (candidates) and `positions.set` (positions). Rules: a `user` portfolio — for everybody with the `bonds` capability; `global` — staff only (`forbidden`); the switch of an existing portfolio between `user` and `global` — its owner only; a foreign `user` portfolio is `not_found`. The account is managed by `account` of an item: `{create}` makes a new bond account of the portfolio owner and links it, `{link}` links a free account (`accounts.free`), `{unlink: {close}}` detaches it, keeping it free or closing it. The same choice, `close_account`, is made when a portfolio is deleted. Closing an account does not sell its positions. A refused item goes to `rejected[]`, the others are applied. Response (same `request_id`): the whole current list as in `afbws.portfolio.list.v1` plus `rejected` (empty when all applied). The other connections of the owner (and, for a `global` portfolio, of everybody who requested the list) get the `list` push.
+    Request: `portfolios[]` — upsert by `id` (an unknown id creates a portfolio with this client-generated id; the server validates it), `remove[]` — portfolios to delete; at least one of them. A portfolio has no composition and no order here: bonds come through `event` (candidates) and `positions.set` (positions). Rules: a `user` portfolio — for everybody with the `bonds` capability; `global` — staff only (`forbidden`); the switch of an existing portfolio between `user` and `global` — its owner only; a foreign `user` portfolio is `not_found`. The account is chosen once, when a portfolio is created: `account` of the item is required then — `{create}` makes a new bond account of the portfolio owner and links it, `{link}` links a free account (`accounts.free`) — and forbidden for an existing portfolio (the item goes to `rejected[]` with `validation_error`); the account is never changed or detached. When a portfolio is deleted, `close_account` chooses: close the account or leave it free. Closing an account does not sell its positions. A refused item goes to `rejected[]`, the others are applied. Response (same `request_id`): the whole current list as in `afbws.portfolio.list.v1` plus `rejected` (empty when all applied). The other connections of the owner (and, for a `global` portfolio, of everybody who requested the list) get the `list` push.
     """
 
     channel: Literal["portfolio"]
@@ -2877,7 +2862,7 @@ class AfbwsPortfolioChannelV1MsgListSet(TypedDict):
 
 class AfbwsPortfolioChannelV1MsgPayments(TypedDict):
     """
-    Replaces `afbws.bonds.portfolio.v1`. Request: `id`. Response: the same `id` and `payments` — the table of the future payments of the positions of the linked account (`paymentsTable`); the portfolio itself and its totals are in `list`, received payments and the operation journal in `journal` and in the account log. A portfolio without an account or without held positions has an empty table. Server push: the same body WITHOUT `request_id` once per market snapshot and after each account change — to the connections that requested a portfolio last (the subscription is to the LAST requested id of the connection). Unknown or foreign `user` id — `not_found`.
+    Replaces `afbws.bonds.portfolio.v1`. Request: `id`. Response: the same `id` and `payments` — the table of the future payments of the positions of the linked account (`paymentsTable`); the portfolio itself and its totals are in `list`, received payments and the operation journal in `journal` and in the account log. A portfolio without held positions has an empty table. Server push: the same body WITHOUT `request_id` once per market snapshot and after each account change — to the connections that requested a portfolio last (the subscription is to the LAST requested id of the connection). Unknown or foreign `user` id — `not_found`.
     """
 
     channel: Literal["portfolio"]
@@ -2889,7 +2874,7 @@ class AfbwsPortfolioChannelV1MsgPayments(TypedDict):
 
 class AfbwsPortfolioChannelV1MsgPositionsSet(TypedDict):
     """
-    Same as `afbws.bonds.positions.set.v1`, now on this channel. Request: `id` (portfolio id), `targets[]` (1..200, target quantity per instrument key). Each row is executed separately on the account linked to the portfolio (see afbws.account.channel.v2): delta > 0 is an emulated `buy`, delta < 0 a `sell`, both at LAST MOEX; partial success. A portfolio WITHOUT an account refuses every row with `no_account`. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (empty when all went through). A whole-request failure is `afbws.portfolio.error.v1` (unknown portfolio: `not_found`; a portfolio the caller may not write: `forbidden`). Side effects on the journal made by the backend (source `system`): a position that opens on a bond of `add` drops it from the candidates (`candidate.drop`, cause `bought`); a position that closes on a bond of `remove` drops it (cause `sold`); a bond sold down to zero leaves the portfolio. After the edit the owner receives the `afbws.account.list.v2` push for `bond`, and the `list` and `state` pushes of this channel.
+    Same as `afbws.bonds.positions.set.v1`, now on this channel. Request: `id` (portfolio id), `targets[]` (1..200, target quantity per instrument key). Each row is executed separately on the account linked to the portfolio (see afbws.account.channel.v2): delta > 0 is an emulated `buy`, delta < 0 a `sell`, both at LAST MOEX; partial success. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (empty when all went through). A whole-request failure is `afbws.portfolio.error.v1` (unknown portfolio: `not_found`; a portfolio the caller may not write: `forbidden`). Side effects on the journal made by the backend (source `system`): a position that opens on a bond of `add` drops it from the candidates (`candidate.drop`, cause `bought`); a position that closes on a bond of `remove` drops it (cause `sold`); a bond sold down to zero leaves the portfolio. After the edit the owner receives the `afbws.account.list.v2` push for `bond`, and the `list` and `state` pushes of this channel.
     """
 
     channel: Literal["portfolio"]
@@ -3017,7 +3002,7 @@ class AfbwsPortfolioChannelV1PortfolioRef(TypedDict):
     icon_id: str | None
     icon_color: AfbwsBondsChannelV1FavoriteColor | None
     owner: Owner2
-    account_id: str | None
+    account_id: str
     instrument_keys: list[AfbwsCommonV1InstrumentKey]
     candidates: Candidates
 
@@ -7029,7 +7014,6 @@ class RejectedItem2(TypedDict):
         "not_in_set",
         "not_supported",
         "forbidden",
-        "no_account",
     ]
 
 
@@ -7589,10 +7573,6 @@ TradeplanV2TpExitList: TypeAlias = list[TradeplanV2TpLeg]
 class Trend(TypedDict):
     start: GpV2Point
     stop: GpV2Point
-
-
-class Unlink(TypedDict):
-    close: bool
 
 
 class Usage(TypedDict):
