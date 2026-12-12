@@ -37,12 +37,12 @@ _REF = {
     "icon_id": None, "icon_color": "blue", "owner": {}, "account_id": "account-aaaa-bbbb-cccc",
     "instrument_keys": [K1, K2], "candidates": {"add": [K2], "remove": []},
 }
-_REF_NOACC = {**_REF, "scope": "global", "account_id": None, "owner": {"name": "Ann", "tier": "manager"},
+_REF_GLOBAL = {**_REF, "scope": "global", "owner": {"name": "Ann", "tier": "manager"},
               "instrument_keys": [], "candidates": {"add": [], "remove": []}}
 _SEARCH = {"filter": {"price_pct": {"min": 90, "max": 100}, "faceunit": ["SUR"]}, "view": {"x": "duration_days", "y": "ytm"}}
 _STATE = {"event_id": 7, "search": _SEARCH, "marks": {"viewed": [K1], "not_interested": []},
           "review": {"at": "2026-12-11T10:00:00.000Z", "entered": [K2], "left": [{"instrument_key": K1, "reasons": ["ytm", "gone"]}]}}
-_LIST_BODY = {"portfolios": [_REF, _REF_NOACC], "bonds": [], "totals": {}, "emitters": {}}
+_LIST_BODY = {"portfolios": [_REF, _REF_GLOBAL], "bonds": [], "totals": {}, "emitters": {}}
 _OP = {"ts": "2026-12-11T10:00:00.000Z", "kind": "deposit", "amount": "1000"}
 
 
@@ -76,7 +76,6 @@ VALID = [
     _msg("set", request_id="r", portfolios=[{"id": "new-1", "name": "P", "scope": "user", "kind": "bond", "account": {"create": {}}}]),
     _msg("set", request_id="r", portfolios=[{"id": "p", "account": {"create": {"name": "Acc"}}}]),
     _msg("set", request_id="r", portfolios=[{"id": "p", "name": "X", "icon_id": None, "icon_color": None, "account": {"link": "account-1"}}]),
-    _msg("set", request_id="r", portfolios=[{"id": "p", "account": {"unlink": {"close": False}}}]),
     _msg("set", request_id="r", remove=[{"id": "p", "close_account": True}]),
     _msg("set", request_id="r", rejected=[{"id": "p", "code": "forbidden", "message": "staff only"}], **_LIST_BODY),
     _msg("positions.set", request_id="r", id="p", targets=[{"instrument_key": K1, "quantity": 5}]),
@@ -109,7 +108,6 @@ VALID = [
         {"kind": "account", "op": _OP},
     ]),
     _msg("journal", request_id="r", id="p", items=[], next="cur"),
-    _msg("error", request_id="r", code="no_account", message="portfolio has no account"),
     _msg("error", code="limit", message="5 bonds over the limit"),
 ]
 
@@ -142,8 +140,7 @@ def test_invalid_account_variant_rejected(registry):
     for acc in (
         {"create": {}, "link": "a"},          # two variants at once
         {"link": ""},                          # empty id
-        {"unlink": {}},                        # close is required
-        {"unlink": {"close": "yes"}},          # not a boolean
+        {"unlink": {"close": False}},          # no unlinking: the account is set once
         {"attach": "a"},                       # unknown variant
         {},                                    # no variant
         {"create": {"title": "x"}},            # unknown field
@@ -169,9 +166,12 @@ def test_other_invalid_forms(registry):
     _bad(v, _msg("list", request_id="r", portfolios=[bad_ref], bonds=[], totals={}, emitters={}))
 
 
-def test_positions_set_no_account_reason():
+def test_no_account_removed_and_account_id_required(registry):
     doc = json.loads(SCHEMA_PATH.read_text())
+    assert "no_account" not in SCHEMA_PATH.read_text()
     reasons = doc["$defs"]["msgPositionsSet"]["properties"]["rejected"]["items"]["properties"]["reason"]["enum"]
-    assert "no_account" in reasons
-    bonds = json.loads((ROOT / "spec" / "schemas" / "afbws" / "bonds.channel.v1.json").read_text())
-    assert "no_account" not in bonds["$defs"]["positionsSet"]["properties"]["rejected"]["items"]["properties"]["reason"]["enum"]
+    assert "no_account" not in reasons
+    v = _validator(registry)
+    nullable = {**_REF, "account_id": None}
+    _bad(v, _msg("list", request_id="r", portfolios=[nullable], bonds=[], totals={}, emitters={}))
+    _bad(v, _msg("error", request_id="r", code="no_account", message="x"))
