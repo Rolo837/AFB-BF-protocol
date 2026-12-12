@@ -11,11 +11,15 @@
 ### Added
 
 ### Changed
-- Схема канала afbws.portfolio.channel.v1 (правка на месте, клиентов у канала ещё нет): у портфеля всегда есть счёт — он задаётся только при создании (`account` = `{create}` | `{link}`, обязателен для нового портфеля, запрещён для существующего), форма `{unlink}` и тип события `account.unlink` удалены, `account_id` обязателен (не nullable), ошибка/причина `no_account` удалена; пересозданы models_generated.py и ts/src/models.ts
 
 ### Fixed
 
 ### Removed
+
+## v2.12.16 — 2026-12-12
+
+### Changed
+- Схема канала afbws.portfolio.channel.v1 (правка на месте, клиентов у канала ещё нет): у портфеля всегда есть счёт — он задаётся только при создании (`account` = `{create}` | `{link}`, обязателен для нового портфеля, запрещён для существующего), форма `{unlink}` и тип события `account.unlink` удалены, `account_id` обязателен (не nullable), ошибка/причина `no_account` удалена; пересозданы models_generated.py и ts/src/models.ts
 
 ## v2.12.15 — 2026-12-12
 
