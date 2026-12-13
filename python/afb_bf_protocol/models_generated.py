@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: dc0bade3c95a188d36a715496fb045749815a296537c13df145e39da4a6af7e5
+# source-hash: 6f1c8f495064fbdc7dbc39779216b3a65aa4abae852f97850f6bb20c7aa1511f
 
 from __future__ import annotations
 
@@ -2886,6 +2886,20 @@ class AfbwsPortfolioChannelV1MsgPositionsSet(TypedDict):
     rejected: NotRequired[list[RejectedItem2]]
 
 
+class AfbwsPortfolioChannelV1MsgReviewValues(TypedDict):
+    """
+    Request: `id`. Response (same `request_id`): `at` (time of the base, null — there is no base), `view` (the axes `search.view` at the moment of the base, null — there were none or no base) and `values` — for each bond of the portfolio at that moment (held ∪ candidates of `add`, in the zone or not) the values of the screener fields `view.x` / `view.y` as `[x, y]`; empty when there is no base or no axes. The client draws the 'ghost' of a bond (where it stood last time) only when its current axes equal `view`. No push: the base changes only by `review.done`; the client requests it when it opens the diagram and after its own `review.done`. Unknown or foreign `user` id — `not_found`; no `bonds` capability — `forbidden`.
+    """
+
+    channel: Literal["portfolio"]
+    schema: Literal["afbws.portfolio.review.values.v1"]
+    request_id: AfbwsCommonV1RequestId
+    id: str
+    at: NotRequired[str | None]
+    view: NotRequired[AfbwsPortfolioChannelV1SearchView | None]
+    values: NotRequired[dict[AfbwsCommonV1InstrumentKey, list[float | None]]]
+
+
 class AfbwsPortfolioChannelV1MsgState(TypedDict):
     """
     Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after each event of the portfolio (by any connection or by the backend) and after each market snapshot (the comparison is recomputed). Unknown or foreign `user` id — `not_found`.
@@ -2963,7 +2977,7 @@ class AfbwsPortfolioChannelV1PortfolioEventMarkSet(TypedDict):
 
 class AfbwsPortfolioChannelV1PortfolioEventReviewDone(TypedDict):
     """
-    Mark everything viewed: the bonds that pass the current filter become the base of 'since last time' (`state.review`), with the current time. No filter: `validation_error`.
+    Mark everything viewed: fix a new base of 'since last time' with the current time. The server computes the base keys from the zone (the bonds that pass the filter of the portfolio): no base yet — the zone; a base exists — (zone ∩ previous base keys) ∪ (zone ∩ (bonds marked `viewed` or `not_interested` ∪ candidates of `add` and `remove` ∪ held bonds)); so a new bond that was not touched stays outside the base and is `entered` again. Together with the keys the server stores the axes (`search.view`) and, for the bonds of the portfolio only (held ∪ candidates of `add`, in the zone or not), their values of the screener fields of these axes; no `search.view` — no axes and no values. The base is read with `afbws.portfolio.review.values.v1`. No filter: `validation_error`.
     """
 
     type: Literal["review.done"]
@@ -3044,7 +3058,7 @@ AfbwsPortfolioChannelV1Reason: TypeAlias = Literal[
 
 class AfbwsPortfolioChannelV1Review(TypedDict):
     """
-    'Since last time': the current filter result compared with the base fixed by `review.done` (the keys that passed the filter at that moment). Computed by the server; recomputed after each market snapshot.
+    'Since last time': the current filter result compared with the base fixed by `review.done` (the keys of the base, see `portfolioEvent` `review.done`). Computed by the server; recomputed after each market snapshot. `entered` = the zone minus the base keys; the client shows as new those `entered` that are not marked, not candidates and not held.
     """
 
     at: str
@@ -3061,6 +3075,7 @@ AfbwsPortfolioChannelV1Root: TypeAlias = (
     | AfbwsPortfolioChannelV1MsgState
     | AfbwsPortfolioChannelV1MsgEvent
     | AfbwsPortfolioChannelV1MsgJournal
+    | AfbwsPortfolioChannelV1MsgReviewValues
     | AfbwsPortfolioChannelV1MsgError
 )
 

@@ -9,6 +9,7 @@
 ## Unreleased
 
 ### Added
+- afbws.portfolio: операция review.values (база «с прошлого раза» — время, оси и значения бумаг портфеля для призрака); review.done — новое правило базы, считает сервер
 
 ### Changed
 

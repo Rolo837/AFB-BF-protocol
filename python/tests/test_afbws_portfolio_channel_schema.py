@@ -66,7 +66,7 @@ def test_one_schema_id_per_message():
         d = doc["$defs"][ref["$ref"].split("/")[-1]]
         ids.append(d["properties"]["schema"]["const"])
     assert ids == [f"afbws.portfolio.{o}.v1" for o in
-                   ["list", "set", "positions.set", "payments", "accounts.free", "state", "event", "journal", "error"]]
+                   ["list", "set", "positions.set", "payments", "accounts.free", "state", "event", "journal", "review.values", "error"]]
 
 
 VALID = [
@@ -108,6 +108,11 @@ VALID = [
         {"kind": "account", "op": _OP},
     ]),
     _msg("journal", request_id="r", id="p", items=[], next="cur"),
+    _msg("review.values", request_id="r", id="p"),
+    _msg("review.values", request_id="r", id="p", at=None, view=None, values={}),
+    _msg("review.values", request_id="r", id="p", at="2026-12-13T10:00:00.000Z", view={"x": "ytm", "y": "duration"},
+         values={K1: [8.5, None], K2: [None, 1.2]}),
+    _msg("review.values", request_id="r", id="p", at="2026-12-13T10:00:00.000Z", view=None, values={}),
     _msg("error", code="limit", message="5 bonds over the limit"),
 ]
 
@@ -155,6 +160,11 @@ def test_other_invalid_forms(registry):
     _bad(v, _msg("list"))  # push without a body
     _bad(v, _msg("state", id="p"))  # push without a state
     _bad(v, _msg("journal", request_id="r", id="p", limit=201))
+    _bad(v, _msg("review.values", id="p", at=None, view=None, values={}))  # push is not defined
+    _bad(v, _msg("review.values", request_id="r", id="p", at=None))  # response without view/values
+    _bad(v, _msg("review.values", request_id="r", id="p", view=None, values={}))  # response without at
+    _bad(v, _msg("review.values", request_id="r", id="p", at=None, view=None, values={K1: [1]}))
+    _bad(v, _msg("review.values", request_id="r", id="p", at=None, view={"x": "a"}, values={}))
     _bad(v, _msg("event", request_id="r", id="p", idempotency_key="k", event={"type": "candidate.add", "list": "both", "instrument_keys": [K1]}))
     _bad(v, _msg("event", request_id="r", id="p", idempotency_key="k", event={"type": "candidate.add", "list": "add", "instrument_keys": []}))
     _bad(v, _msg("event", request_id="r", id="p", event_id=1, portfolio=_REF, state=_STATE,
