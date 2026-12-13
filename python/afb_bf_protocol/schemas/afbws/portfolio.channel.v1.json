@@ -3,7 +3,7 @@
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/portfolio.channel.v1.json",
   "x-afbws-support-id": "afbws.portfolio.channel.v1",
   "title": "portfolio channel — schema-first (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an always-linked account (chosen at creation, never changed), candidates (bonds to add / to remove), marks (viewed / not interested) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `accounts.free`, `state`, `event`, `journal`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio ALWAYS has a linked bond account (`account_id`), chosen when the portfolio is created (`account` of `set`: a new account or a free account of the owner) and never changed afterwards; the account is never detached and every portfolio has one. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.",
+  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an always-linked account (chosen at creation, never changed), candidates (bonds to add / to remove), marks (viewed / not interested) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `accounts.free`, `state`, `event`, `journal`, `review.values`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio ALWAYS has a linked bond account (`account_id`), chosen when the portfolio is created (`account` of `set`: a new account or a free account of the owner) and never changed afterwards; the account is never detached and every portfolio has one. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.",
   "type": "object",
   "oneOf": [
     {
@@ -29,6 +29,9 @@
     },
     {
       "$ref": "#/$defs/msgJournal"
+    },
+    {
+      "$ref": "#/$defs/msgReviewValues"
     },
     {
       "$ref": "#/$defs/msgError"
@@ -416,7 +419,7 @@
         "entered",
         "left"
       ],
-      "description": "'Since last time': the current filter result compared with the base fixed by `review.done` (the keys that passed the filter at that moment). Computed by the server; recomputed after each market snapshot.",
+      "description": "'Since last time': the current filter result compared with the base fixed by `review.done` (the keys of the base, see `portfolioEvent` `review.done`). Computed by the server; recomputed after each market snapshot. `entered` = the zone minus the base keys; the client shows as new those `entered` that are not marked, not candidates and not held.",
       "properties": {
         "at": {
           "type": "string",
@@ -657,7 +660,7 @@
           "required": [
             "type"
           ],
-          "description": "Mark everything viewed: the bonds that pass the current filter become the base of 'since last time' (`state.review`), with the current time. No filter: `validation_error`.",
+          "description": "Mark everything viewed: fix a new base of 'since last time' with the current time. The server computes the base keys from the zone (the bonds that pass the filter of the portfolio): no base yet — the zone; a base exists — (zone ∩ previous base keys) ∪ (zone ∩ (bonds marked `viewed` or `not_interested` ∪ candidates of `add` and `remove` ∪ held bonds)); so a new bond that was not touched stays outside the base and is `entered` again. Together with the keys the server stores the axes (`search.view`) and, for the bonds of the portfolio only (held ∪ candidates of `add`, in the zone or not), their values of the screener fields of these axes; no `search.view` — no axes and no values. The base is read with `afbws.portfolio.review.values.v1`. No filter: `validation_error`.",
           "properties": {
             "type": {
               "const": "review.done"
@@ -1511,6 +1514,103 @@
             "not": {
               "required": [
                 "next"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "msgReviewValues": {
+      "type": "object",
+      "title": "afbws.portfolio.review.values.v1 — the base of 'since last time': the axes and the values of the bonds of the portfolio (request / response).",
+      "description": "Request: `id`. Response (same `request_id`): `at` (time of the base, null — there is no base), `view` (the axes `search.view` at the moment of the base, null — there were none or no base) and `values` — for each bond of the portfolio at that moment (held ∪ candidates of `add`, in the zone or not) the values of the screener fields `view.x` / `view.y` as `[x, y]`; empty when there is no base or no axes. The client draws the 'ghost' of a bond (where it stood last time) only when its current axes equal `view`. No push: the base changes only by `review.done`; the client requests it when it opens the diagram and after its own `review.done`. Unknown or foreign `user` id — `not_found`; no `bonds` capability — `forbidden`.",
+      "required": [
+        "channel",
+        "schema",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.review.values.v1"
+        },
+        "request_id": {
+          "$ref": "common.v1.json#/$defs/requestId"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portfolio id."
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Response only. Time of the base (ISO 8601 UTC with milliseconds); null — there is no base."
+        },
+        "view": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/searchView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Response only. The axes at the moment of the base; null — none."
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "description": "[value of the x field, value of the y field] at the moment of the base; null — no value."
+          },
+          "propertyNames": {
+            "$ref": "common.v1.json#/$defs/instrumentKey"
+          },
+          "description": "Response only. `instrument_key` → `[x, y]`."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "at"
+            ]
+          },
+          "then": {
+            "required": [
+              "at",
+              "view",
+              "values"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "view"
+                  ]
+                },
+                {
+                  "required": [
+                    "values"
+                  ]
+                }
               ]
             }
           }
