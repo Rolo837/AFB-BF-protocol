@@ -11,11 +11,15 @@
 ### Added
 
 ### Changed
-- afbws.portfolio: отметки — состояние портфеля с версией rev (mark.set/mark.clear не пишутся в журнал); ответ event несёт только изменившуюся часть (marks / portfolio / state); новый пуш afbws.portfolio.marks.v1; state пушится только при search.set, review.done и снимке рынка (A7)
 
 ### Fixed
 
 ### Removed
+
+## v2.12.18 — 2026-12-14
+
+### Changed
+- afbws.portfolio: отметки — состояние портфеля с версией rev (mark.set/mark.clear не пишутся в журнал); ответ event несёт только изменившуюся часть (marks / portfolio / state); новый пуш afbws.portfolio.marks.v1; state пушится только при search.set, review.done и снимке рынка (A7)
 
 ## v2.12.17 — 2026-12-14
 
