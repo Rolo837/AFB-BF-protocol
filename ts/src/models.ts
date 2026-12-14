@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 6f1c8f495064fbdc7dbc39779216b3a65aa4abae852f97850f6bb20c7aa1511f
+ * source-hash: d73e877c32417cff9db28258002e3f76f0248d301c52d29e50cf865db0170f57
  */
 
 /**
@@ -2398,7 +2398,7 @@ export type MarketV2CandlesTable = MarketV2Table & {
   columns?: ['time', 'open', 'high', 'low', 'close', 'volume'];
 };
 /**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an always-linked account (chosen at creation, never changed), candidates (bonds to add / to remove), marks (viewed / not interested) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `accounts.free`, `state`, `event`, `journal`, `review.values`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio ALWAYS has a linked bond account (`account_id`), chosen when the portfolio is created (`account` of `set`: a new account or a free account of the owner) and never changed afterwards; the account is never detached and every portfolio has one. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an always-linked account (chosen at creation, never changed), candidates (bonds to add / to remove), marks (viewed / not interested; a state of the portfolio with a version `rev`, not journal events) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `accounts.free`, `state`, `marks` (push only), `event`, `journal`, `review.values`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio ALWAYS has a linked bond account (`account_id`), chosen when the portfolio is created (`account` of `set`: a new account or a free account of the owner) and never changed afterwards; the account is never detached and every portfolio has one. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsPortfolioChannelV1_Root".
@@ -2410,6 +2410,7 @@ export type AfbwsPortfolioChannelV1_Root =
   | AfbwsPortfolioChannelV1_MsgPayments
   | AfbwsPortfolioChannelV1_MsgAccountsFree
   | AfbwsPortfolioChannelV1_MsgState
+  | AfbwsPortfolioChannelV1_MsgMarks
   | AfbwsPortfolioChannelV1_MsgEvent
   | AfbwsPortfolioChannelV1_MsgJournal
   | AfbwsPortfolioChannelV1_MsgReviewValues
@@ -2579,7 +2580,7 @@ export type AfbwsPortfolioChannelV1_MsgPayments = {
   payments?: AfbwsBondsChannelV1_PaymentsTable2;
 };
 /**
- * Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after each event of the portfolio (by any connection or by the backend) and after each market snapshot (the comparison is recomputed). Unknown or foreign `user` id — `not_found`.
+ * Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` (with `rev`) and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after `search.set` and `review.done` (by any connection or by the backend) and after each market snapshot (the comparison is recomputed); marks changes are pushed by `afbws.portfolio.marks.v1` and candidate changes by `list`, not by `state`. Unknown or foreign `user` id — `not_found`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsPortfolioChannelV1_MsgState".
@@ -2609,7 +2610,7 @@ export type AfbwsPortfolioChannelV1_MsgState = {
   review?: AfbwsPortfolioChannelV1_Review | null;
 };
 /**
- * Request: `id`, `idempotency_key` and `event` (`portfolioEvent`, one of `candidate.add`, `candidate.add_filtered`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`). A repeated request with the same `idempotency_key` for the same portfolio returns the result without a new journal entry. Partial success: refused bonds go to `rejected[]` with a `reason`, the others are applied. Whole-request failures: `not_found`, `forbidden` (the caller may not write the portfolio), `validation_error` (no filter for `candidate.add_filtered` / `review.done`; invalid filter), `limit` (a mass add over `bonds.max_portfolio_members` is refused whole; the message says how many bonds are over). Response (same `request_id`): `id`, `event_id` (the journal id of the event; unchanged when nothing was applied), `portfolio` (`portfolioRef` after the event), `state` and `rejected`. The other connections get the `list` and `state` pushes. Adding a candidate starts the background preparation of the bond data.
+ * Request: `id`, `idempotency_key` and `event` (`portfolioEvent`, one of `candidate.add`, `candidate.add_filtered`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`). A repeated request with the same `idempotency_key` for the same portfolio returns the result without a new journal entry. Partial success: refused bonds go to `rejected[]` with a `reason`, the others are applied. Whole-request failures: `not_found`, `forbidden` (the caller may not write the portfolio), `validation_error` (no filter for `candidate.add_filtered` / `review.done`; invalid filter), `limit` (a mass add over `bonds.max_portfolio_members` is refused whole; the message says how many bonds are over). Response (same `request_id`): `id`, `rejected` and ONE changed part, by the type of the event. `mark.set` / `mark.clear` (not written to the journal): `event_id` is null and `marks` — the marks of the portfolio with `rev`, the zone and the comparison are not recomputed. `candidate.add` / `candidate.add_filtered` / `candidate.drop`: `event_id` (the journal id of the event; unchanged when nothing was applied) and `portfolio` (`portfolioRef` after the event), no `state`. `search.set` / `review.done`: `event_id` and `state` (the zone and the comparison are recomputed only here). Pushes to the other connections: `afbws.portfolio.marks.v1` on marks, `list` on candidates, `state` on `search.set` / `review.done`. Adding a candidate starts the background preparation of the bond data.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsPortfolioChannelV1_MsgEvent".
@@ -2692,15 +2693,16 @@ export type AfbwsPortfolioChannelV1_MsgEvent = {
         type: 'review.done';
       };
   /**
-   * Response only. Id of the journal event written by the request (the last one when nothing was applied).
+   * Response only. Id of the journal event written by the request (the last one when nothing was applied); null for `mark.set` / `mark.clear`, which are not written to the journal.
    */
-  event_id?: number;
+  event_id?: number | null;
   portfolio?: AfbwsPortfolioChannelV1_PortfolioRef1;
   state?: AfbwsPortfolioChannelV1_PortfolioState;
   /**
    * Response only; empty when all bonds were applied.
    */
   rejected?: AfbwsPortfolioChannelV1_ItemRejection[];
+  marks?: AfbwsPortfolioChannelV1_Marks1;
 };
 /**
  * Why one bond of an `event` was refused (the others are applied, partial success). held: `candidate.add` into `add` for a bond that already has a position on the portfolio account (it is in the portfolio already); not_held: `candidate.add` into `remove` for a bond without a position; in_list: the bond is already a candidate in the same list; unknown: the instrument key is not in the bond directory, or `candidate.drop` / `mark.clear` for a bond that has no such candidate / mark; default_in_public: a `category=default` bond cannot be a candidate of a `global` portfolio; limit: the portfolio is full (positions + `add` candidates reached `bonds.max_portfolio_members`) — for a single-item add; a mass add over the limit is refused whole with the error `limit`.
@@ -2846,7 +2848,7 @@ export type AfbwsPortfolioChannelV1_AccountAction =
       link: string;
     };
 /**
- * One action of the user on a portfolio; written to its journal. Candidates and marks are projections of the journal, `search.set` and `review.done` change the state of the portfolio.
+ * One action of the user on a portfolio. Candidates are a projection of the journal and `search.set` / `review.done` change the state of the portfolio, so these events are written to its journal; `mark.set` / `mark.clear` change the marks, which are a state of the portfolio, and are NOT written to the journal.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsPortfolioChannelV1_PortfolioEvent".
@@ -10275,12 +10277,16 @@ export interface AfbwsPortfolioChannelV1_SearchView {
   y: string;
 }
 /**
- * Marks of the bonds in this portfolio. A bond has one mark: `not_interested` includes `viewed`, so a bond is in at most one of the lists.
+ * Marks of the bonds in this portfolio. A bond has one mark: `not_interested` includes `viewed`, so a bond is in at most one of the lists. `rev` is the version of the marks; the marks are a state of the portfolio, not events of its journal.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsPortfolioChannelV1_Marks".
  */
 export interface AfbwsPortfolioChannelV1_Marks {
+  /**
+   * Version of the marks of the portfolio; grows with every change of the marks. The client applies marks only if `rev` is greater than the one it holds (a response of its own request and a push of another connection may arrive in any order).
+   */
+  rev: number;
   /**
    * Bonds the user has looked at.
    *
@@ -10321,6 +10327,21 @@ export interface AfbwsPortfolioChannelV1_Review {
      */
     reasons: string[];
   }[];
+}
+/**
+ * Server push only (there is no request and no `request_id`): the marks of the portfolio `id` after a `mark.set` / `mark.clear` of another connection, to the connections subscribed to the portfolio. `marks.rev` is the version of the marks: the client applies the marks only if `rev` is greater than the one it holds. Marks are not written to the journal and do not recompute the zone, so no `state` or `list` is pushed for them.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgMarks".
+ */
+export interface AfbwsPortfolioChannelV1_MsgMarks {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.marks.v1';
+  /**
+   * Portfolio id.
+   */
+  id: string;
+  marks: AfbwsPortfolioChannelV1_Marks;
 }
 /**
  * A portfolio in a list: attributes, linked account and composition. No analytics (totals are next to the list).
@@ -10386,7 +10407,7 @@ export interface AfbwsPortfolioChannelV1_PortfolioRef1 {
   };
 }
 /**
- * Response only. The state after the event (its `event_id` equals the top-level one).
+ * Response only, for `search.set` / `review.done`. The state after the event (its `event_id` equals the top-level one).
  */
 export interface AfbwsPortfolioChannelV1_PortfolioState {
   /**
@@ -10412,6 +10433,27 @@ export interface AfbwsPortfolioChannelV1_PortfolioState {
 export interface AfbwsPortfolioChannelV1_ItemRejection {
   instrument_key: AfbwsCommonV1_InstrumentKey;
   reason: AfbwsPortfolioChannelV1_Reason;
+}
+/**
+ * Marks of the bonds in this portfolio. A bond has one mark: `not_interested` includes `viewed`, so a bond is in at most one of the lists. `rev` is the version of the marks; the marks are a state of the portfolio, not events of its journal.
+ */
+export interface AfbwsPortfolioChannelV1_Marks1 {
+  /**
+   * Version of the marks of the portfolio; grows with every change of the marks. The client applies marks only if `rev` is greater than the one it holds (a response of its own request and a push of another connection may arrive in any order).
+   */
+  rev: number;
+  /**
+   * Bonds the user has looked at.
+   *
+   * @maxItems 100000
+   */
+  viewed: AfbwsCommonV1_InstrumentKey[];
+  /**
+   * Bonds the user is not interested in: excluded from `candidate.add_filtered` and drawn as outside the area.
+   *
+   * @maxItems 100000
+   */
+  not_interested: AfbwsCommonV1_InstrumentKey[];
 }
 /**
  * A light journal of facts: rows are independent (no ids, no links between rows). Decimal strings for money and prices. ALL account money is in the account base currency, so `amount` is always in the base currency; the instrument currency appears only in `price` / `accrued_int` and, when it differs from the base one, in `fx_currency` / `fx_rate`. No spread and no fees. `kind`: deposit | withdraw (user cash movement), buy | sell (emulated at LAST MOEX, by a quantity edit or an auto-sale), coupon | amortization | redemption (income credited by the schedule), reconcile (manual or broker-sync correction, written by `afbws.account.reconcile.v2`: a position row has the NEW quantity / average price and amount 0; a cash row has no instrument_key and `amount` = new balance minus the previous one), futures_result (virtual account only: the result of a futures position reduction, see `kind`). Futures `buy` / `sell` of a virtual account move no money (`amount` = 0); the realized result is a separate `futures_result` row. `deal_id` is present on `buy` / `sell` of a deal and on `futures_result` of the execution that closes (reduces) the position; it is absent on `deposit` / `withdraw` / `reconcile`.
