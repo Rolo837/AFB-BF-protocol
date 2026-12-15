@@ -40,8 +40,9 @@ _REF = {
 _REF_GLOBAL = {**_REF, "scope": "global", "owner": {"name": "Ann", "tier": "manager"},
               "instrument_keys": [], "candidates": {"add": [], "remove": []}}
 _SEARCH = {"filter": {"price_pct": {"min": 90, "max": 100}, "faceunit": ["SUR"]}, "view": {"x": "duration_days", "y": "ytm"}}
-_STATE = {"event_id": 7, "search": _SEARCH, "marks": {"viewed": [K1], "not_interested": []},
+_STATE = {"event_id": 7, "search": _SEARCH, "marks": {"rev": 3, "viewed": [K1], "not_interested": []},
           "review": {"at": "2026-12-11T10:00:00.000Z", "entered": [K2], "left": [{"instrument_key": K1, "reasons": ["ytm", "gone"]}]}}
+_MARKS = {"rev": 4, "viewed": [K1], "not_interested": [K2]}
 _LIST_BODY = {"portfolios": [_REF, _REF_GLOBAL], "bonds": [], "totals": {}, "emitters": {}}
 _OP = {"ts": "2026-12-11T10:00:00.000Z", "kind": "deposit", "amount": "1000"}
 
@@ -66,7 +67,7 @@ def test_one_schema_id_per_message():
         d = doc["$defs"][ref["$ref"].split("/")[-1]]
         ids.append(d["properties"]["schema"]["const"])
     assert ids == [f"afbws.portfolio.{o}.v1" for o in
-                   ["list", "set", "positions.set", "payments", "accounts.free", "state", "event", "journal", "review.values", "error"]]
+                   ["list", "set", "positions.set", "payments", "accounts.free", "state", "marks", "event", "journal", "review.values", "error"]]
 
 
 VALID = [
@@ -96,8 +97,11 @@ VALID = [
     _msg("event", request_id="r", id="p", idempotency_key="k5", event={"type": "mark.clear", "instrument_keys": [K1]}),
     _msg("event", request_id="r", id="p", idempotency_key="k6", event={"type": "search.set", **_SEARCH}),
     _msg("event", request_id="r", id="p", idempotency_key="k7", event={"type": "review.done"}),
-    _msg("event", request_id="r", id="p", event_id=8, portfolio=_REF, state={**_STATE, "event_id": 8},
+    _msg("event", request_id="r", id="p", event_id=8, state={**_STATE, "event_id": 8},
          rejected=[{"instrument_key": K1, "reason": "held"}]),
+    _msg("event", request_id="r", id="p", event_id=9, portfolio=_REF, rejected=[]),
+    _msg("event", request_id="r", id="p", event_id=None, marks=_MARKS, rejected=[]),
+    _msg("marks", id="p", marks=_MARKS),  # push
     _msg("journal", request_id="r", id="p"),
     _msg("journal", request_id="r", id="p", before="opaque", limit=200),
     _msg("journal", request_id="r", id="p", next=None, items=[
@@ -167,8 +171,22 @@ def test_other_invalid_forms(registry):
     _bad(v, _msg("review.values", request_id="r", id="p", at=None, view={"x": "a"}, values={}))
     _bad(v, _msg("event", request_id="r", id="p", idempotency_key="k", event={"type": "candidate.add", "list": "both", "instrument_keys": [K1]}))
     _bad(v, _msg("event", request_id="r", id="p", idempotency_key="k", event={"type": "candidate.add", "list": "add", "instrument_keys": []}))
-    _bad(v, _msg("event", request_id="r", id="p", event_id=1, portfolio=_REF, state=_STATE,
+    _bad(v, _msg("event", request_id="r", id="p", event_id=1, portfolio=_REF, state=_STATE, rejected=[]))  # two parts
+    _bad(v, _msg("event", request_id="r", id="p", event_id=1, state=_STATE,
                  rejected=[{"instrument_key": K1, "reason": "whatever"}]))
+    _bad(v, _msg("event", request_id="r", id="p", event_id=1, rejected=[]))  # no changed part
+    _bad(v, _msg("event", request_id="r", id="p", event_id=None, marks=_MARKS, state=_STATE, rejected=[]))
+    _bad(v, _msg("event", request_id="r", id="p", event_id=5, marks=_MARKS, rejected=[]))  # marks: event_id is null
+    _bad(v, _msg("event", request_id="r", id="p", marks=_MARKS, rejected=[]))  # no event_id
+    _bad(v, _msg("event", request_id="r", id="p", event_id=None, portfolio=_REF, rejected=[]))  # null only with marks
+    _bad(v, _msg("event", request_id="r", id="p", event_id=None, state=_STATE, rejected=[]))
+    _bad(v, _msg("event", request_id="r", id="p", event_id=1, portfolio=_REF))  # no rejected
+    _bad(v, _msg("event", request_id="r", id="p", idempotency_key="k", event={"type": "review.done"}, marks=_MARKS))
+    _bad(v, _msg("marks", request_id="r", id="p", marks=_MARKS))  # push only
+    _bad(v, _msg("marks", id="p"))
+    _bad(v, _msg("marks", id="p", marks={"viewed": [], "not_interested": []}))  # no rev
+    _bad(v, _msg("marks", id="p", marks={**_MARKS, "rev": -1}))
+    _bad(v, _msg("state", id="p", **{**_STATE, "marks": {"viewed": [], "not_interested": []}}))  # state marks need rev
     _bad(v, _msg("positions.set", request_id="r", id="p", targets=[]))
     _bad(v, _msg("error", request_id="r", code="internal_error", message="x"))
     bad_ref = copy.deepcopy(_REF)

@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 6f1c8f495064fbdc7dbc39779216b3a65aa4abae852f97850f6bb20c7aa1511f
+# source-hash: d73e877c32417cff9db28258002e3f76f0248d301c52d29e50cf865db0170f57
 
 from __future__ import annotations
 
@@ -2772,9 +2772,10 @@ AfbwsPortfolioChannelV1Kind: TypeAlias = Literal["bond"]
 
 class AfbwsPortfolioChannelV1Marks(TypedDict):
     """
-    Marks of the bonds in this portfolio. A bond has one mark: `not_interested` includes `viewed`, so a bond is in at most one of the lists.
+    Marks of the bonds in this portfolio. A bond has one mark: `not_interested` includes `viewed`, so a bond is in at most one of the lists. `rev` is the version of the marks; the marks are a state of the portfolio, not events of its journal.
     """
 
+    rev: int
     viewed: list[AfbwsCommonV1InstrumentKey]
     not_interested: list[AfbwsCommonV1InstrumentKey]
 
@@ -2800,7 +2801,7 @@ class AfbwsPortfolioChannelV1MsgError(TypedDict):
 
 class AfbwsPortfolioChannelV1MsgEvent(TypedDict):
     """
-    Request: `id`, `idempotency_key` and `event` (`portfolioEvent`, one of `candidate.add`, `candidate.add_filtered`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`). A repeated request with the same `idempotency_key` for the same portfolio returns the result without a new journal entry. Partial success: refused bonds go to `rejected[]` with a `reason`, the others are applied. Whole-request failures: `not_found`, `forbidden` (the caller may not write the portfolio), `validation_error` (no filter for `candidate.add_filtered` / `review.done`; invalid filter), `limit` (a mass add over `bonds.max_portfolio_members` is refused whole; the message says how many bonds are over). Response (same `request_id`): `id`, `event_id` (the journal id of the event; unchanged when nothing was applied), `portfolio` (`portfolioRef` after the event), `state` and `rejected`. The other connections get the `list` and `state` pushes. Adding a candidate starts the background preparation of the bond data.
+    Request: `id`, `idempotency_key` and `event` (`portfolioEvent`, one of `candidate.add`, `candidate.add_filtered`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`). A repeated request with the same `idempotency_key` for the same portfolio returns the result without a new journal entry. Partial success: refused bonds go to `rejected[]` with a `reason`, the others are applied. Whole-request failures: `not_found`, `forbidden` (the caller may not write the portfolio), `validation_error` (no filter for `candidate.add_filtered` / `review.done`; invalid filter), `limit` (a mass add over `bonds.max_portfolio_members` is refused whole; the message says how many bonds are over). Response (same `request_id`): `id`, `rejected` and ONE changed part, by the type of the event. `mark.set` / `mark.clear` (not written to the journal): `event_id` is null and `marks` — the marks of the portfolio with `rev`, the zone and the comparison are not recomputed. `candidate.add` / `candidate.add_filtered` / `candidate.drop`: `event_id` (the journal id of the event; unchanged when nothing was applied) and `portfolio` (`portfolioRef` after the event), no `state`. `search.set` / `review.done`: `event_id` and `state` (the zone and the comparison are recomputed only here). Pushes to the other connections: `afbws.portfolio.marks.v1` on marks, `list` on candidates, `state` on `search.set` / `review.done`. Adding a candidate starts the background preparation of the bond data.
     """
 
     channel: Literal["portfolio"]
@@ -2809,10 +2810,11 @@ class AfbwsPortfolioChannelV1MsgEvent(TypedDict):
     id: str
     idempotency_key: NotRequired[str]
     event: NotRequired[AfbwsPortfolioChannelV1PortfolioEvent]
-    event_id: NotRequired[int]
+    event_id: NotRequired[int | None]
     portfolio: NotRequired[AfbwsPortfolioChannelV1PortfolioRef]
     state: NotRequired[AfbwsPortfolioChannelV1PortfolioState]
     rejected: NotRequired[list[AfbwsPortfolioChannelV1ItemRejection]]
+    marks: NotRequired[AfbwsPortfolioChannelV1Marks]
 
 
 class AfbwsPortfolioChannelV1MsgJournal(TypedDict):
@@ -2860,6 +2862,17 @@ class AfbwsPortfolioChannelV1MsgListSet(TypedDict):
     emitters: NotRequired[dict[str, AfbwsBondsChannelV1BondEmitter]]
 
 
+class AfbwsPortfolioChannelV1MsgMarks(TypedDict):
+    """
+    Server push only (there is no request and no `request_id`): the marks of the portfolio `id` after a `mark.set` / `mark.clear` of another connection, to the connections subscribed to the portfolio. `marks.rev` is the version of the marks: the client applies the marks only if `rev` is greater than the one it holds. Marks are not written to the journal and do not recompute the zone, so no `state` or `list` is pushed for them.
+    """
+
+    channel: Literal["portfolio"]
+    schema: Literal["afbws.portfolio.marks.v1"]
+    id: str
+    marks: AfbwsPortfolioChannelV1Marks
+
+
 class AfbwsPortfolioChannelV1MsgPayments(TypedDict):
     """
     Replaces `afbws.bonds.portfolio.v1`. Request: `id`. Response: the same `id` and `payments` — the table of the future payments of the positions of the linked account (`paymentsTable`); the portfolio itself and its totals are in `list`, received payments and the operation journal in `journal` and in the account log. A portfolio without held positions has an empty table. Server push: the same body WITHOUT `request_id` once per market snapshot and after each account change — to the connections that requested a portfolio last (the subscription is to the LAST requested id of the connection). Unknown or foreign `user` id — `not_found`.
@@ -2902,7 +2915,7 @@ class AfbwsPortfolioChannelV1MsgReviewValues(TypedDict):
 
 class AfbwsPortfolioChannelV1MsgState(TypedDict):
     """
-    Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after each event of the portfolio (by any connection or by the backend) and after each market snapshot (the comparison is recomputed). Unknown or foreign `user` id — `not_found`.
+    Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` (with `rev`) and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after `search.set` and `review.done` (by any connection or by the backend) and after each market snapshot (the comparison is recomputed); marks changes are pushed by `afbws.portfolio.marks.v1` and candidate changes by `list`, not by `state`. Unknown or foreign `user` id — `not_found`.
     """
 
     channel: Literal["portfolio"]
@@ -2958,7 +2971,7 @@ class AfbwsPortfolioChannelV1PortfolioEventCandidateDrop(TypedDict):
 
 class AfbwsPortfolioChannelV1PortfolioEventMarkClear(TypedDict):
     """
-    Clear marks of bonds. A bond without a mark is `unknown`.
+    Clear marks of bonds. A bond without a mark is `unknown`. Not written to the journal.
     """
 
     type: Literal["mark.clear"]
@@ -2967,7 +2980,7 @@ class AfbwsPortfolioChannelV1PortfolioEventMarkClear(TypedDict):
 
 class AfbwsPortfolioChannelV1PortfolioEventMarkSet(TypedDict):
     """
-    Mark bonds; replaces a previous mark of a bond.
+    Mark bonds; replaces a previous mark of a bond. Not written to the journal.
     """
 
     type: Literal["mark.set"]
@@ -3073,6 +3086,7 @@ AfbwsPortfolioChannelV1Root: TypeAlias = (
     | AfbwsPortfolioChannelV1MsgPayments
     | AfbwsPortfolioChannelV1MsgAccountsFree
     | AfbwsPortfolioChannelV1MsgState
+    | AfbwsPortfolioChannelV1MsgMarks
     | AfbwsPortfolioChannelV1MsgEvent
     | AfbwsPortfolioChannelV1MsgJournal
     | AfbwsPortfolioChannelV1MsgReviewValues

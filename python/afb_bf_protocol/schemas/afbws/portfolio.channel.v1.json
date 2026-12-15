@@ -3,7 +3,7 @@
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/portfolio.channel.v1.json",
   "x-afbws-support-id": "afbws.portfolio.channel.v1",
   "title": "portfolio channel — schema-first (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an always-linked account (chosen at creation, never changed), candidates (bonds to add / to remove), marks (viewed / not interested) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `accounts.free`, `state`, `event`, `journal`, `review.values`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio ALWAYS has a linked bond account (`account_id`), chosen when the portfolio is created (`account` of `set`: a new account or a free account of the owner) and never changed afterwards; the account is never detached and every portfolio has one. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.",
+  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an always-linked account (chosen at creation, never changed), candidates (bonds to add / to remove), marks (viewed / not interested; a state of the portfolio with a version `rev`, not journal events) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `accounts.free`, `state`, `marks` (push only), `event`, `journal`, `review.values`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio ALWAYS has a linked bond account (`account_id`), chosen when the portfolio is created (`account` of `set`: a new account or a free account of the owner) and never changed afterwards; the account is never detached and every portfolio has one. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.",
   "type": "object",
   "oneOf": [
     {
@@ -23,6 +23,9 @@
     },
     {
       "$ref": "#/$defs/msgState"
+    },
+    {
+      "$ref": "#/$defs/msgMarks"
     },
     {
       "$ref": "#/$defs/msgEvent"
@@ -386,11 +389,17 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "rev",
         "viewed",
         "not_interested"
       ],
-      "description": "Marks of the bonds in this portfolio. A bond has one mark: `not_interested` includes `viewed`, so a bond is in at most one of the lists.",
+      "description": "Marks of the bonds in this portfolio. A bond has one mark: `not_interested` includes `viewed`, so a bond is in at most one of the lists. `rev` is the version of the marks; the marks are a state of the portfolio, not events of its journal.",
       "properties": {
+        "rev": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Version of the marks of the portfolio; grows with every change of the marks. The client applies marks only if `rev` is greater than the one it holds (a response of its own request and a push of another connection may arrive in any order)."
+        },
         "viewed": {
           "type": "array",
           "uniqueItems": true,
@@ -506,7 +515,7 @@
     },
     "portfolioEvent": {
       "title": "A portfolio action, discriminated by `type`.",
-      "description": "One action of the user on a portfolio; written to its journal. Candidates and marks are projections of the journal, `search.set` and `review.done` change the state of the portfolio.",
+      "description": "One action of the user on a portfolio. Candidates are a projection of the journal and `search.set` / `review.done` change the state of the portfolio, so these events are written to its journal; `mark.set` / `mark.clear` change the marks, which are a state of the portfolio, and are NOT written to the journal.",
       "oneOf": [
         {
           "type": "object",
@@ -585,7 +594,7 @@
             "mark",
             "instrument_keys"
           ],
-          "description": "Mark bonds; replaces a previous mark of a bond.",
+          "description": "Mark bonds; replaces a previous mark of a bond. Not written to the journal.",
           "properties": {
             "type": {
               "const": "mark.set"
@@ -616,7 +625,7 @@
             "type",
             "instrument_keys"
           ],
-          "description": "Clear marks of bonds. A bond without a mark is `unknown`.",
+          "description": "Clear marks of bonds. A bond without a mark is `unknown`. Not written to the journal.",
           "properties": {
             "type": {
               "const": "mark.clear"
@@ -1222,7 +1231,7 @@
     "msgState": {
       "type": "object",
       "title": "afbws.portfolio.state.v1 — filter, marks and 'since last time' of one portfolio (request / response / push).",
-      "description": "Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after each event of the portfolio (by any connection or by the backend) and after each market snapshot (the comparison is recomputed). Unknown or foreign `user` id — `not_found`.",
+      "description": "Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` (with `rev`) and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after `search.set` and `review.done` (by any connection or by the backend) and after each market snapshot (the comparison is recomputed); marks changes are pushed by `afbws.portfolio.marks.v1` and candidate changes by `list`, not by `state`. Unknown or foreign `user` id — `not_found`.",
       "required": [
         "channel",
         "schema",
@@ -1317,10 +1326,38 @@
         }
       ]
     },
+    "msgMarks": {
+      "type": "object",
+      "title": "afbws.portfolio.marks.v1 — marks of one portfolio (push only).",
+      "description": "Server push only (there is no request and no `request_id`): the marks of the portfolio `id` after a `mark.set` / `mark.clear` of another connection, to the connections subscribed to the portfolio. `marks.rev` is the version of the marks: the client applies the marks only if `rev` is greater than the one it holds. Marks are not written to the journal and do not recompute the zone, so no `state` or `list` is pushed for them.",
+      "required": [
+        "channel",
+        "schema",
+        "id",
+        "marks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "const": "portfolio"
+        },
+        "schema": {
+          "const": "afbws.portfolio.marks.v1"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Portfolio id."
+        },
+        "marks": {
+          "$ref": "#/$defs/marks"
+        }
+      }
+    },
     "msgEvent": {
       "type": "object",
       "title": "afbws.portfolio.event.v1 — an action on a portfolio: candidates, marks, filter, review (request / response).",
-      "description": "Request: `id`, `idempotency_key` and `event` (`portfolioEvent`, one of `candidate.add`, `candidate.add_filtered`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`). A repeated request with the same `idempotency_key` for the same portfolio returns the result without a new journal entry. Partial success: refused bonds go to `rejected[]` with a `reason`, the others are applied. Whole-request failures: `not_found`, `forbidden` (the caller may not write the portfolio), `validation_error` (no filter for `candidate.add_filtered` / `review.done`; invalid filter), `limit` (a mass add over `bonds.max_portfolio_members` is refused whole; the message says how many bonds are over). Response (same `request_id`): `id`, `event_id` (the journal id of the event; unchanged when nothing was applied), `portfolio` (`portfolioRef` after the event), `state` and `rejected`. The other connections get the `list` and `state` pushes. Adding a candidate starts the background preparation of the bond data.",
+      "description": "Request: `id`, `idempotency_key` and `event` (`portfolioEvent`, one of `candidate.add`, `candidate.add_filtered`, `candidate.drop`, `mark.set`, `mark.clear`, `search.set`, `review.done`). A repeated request with the same `idempotency_key` for the same portfolio returns the result without a new journal entry. Partial success: refused bonds go to `rejected[]` with a `reason`, the others are applied. Whole-request failures: `not_found`, `forbidden` (the caller may not write the portfolio), `validation_error` (no filter for `candidate.add_filtered` / `review.done`; invalid filter), `limit` (a mass add over `bonds.max_portfolio_members` is refused whole; the message says how many bonds are over). Response (same `request_id`): `id`, `rejected` and ONE changed part, by the type of the event. `mark.set` / `mark.clear` (not written to the journal): `event_id` is null and `marks` — the marks of the portfolio with `rev`, the zone and the comparison are not recomputed. `candidate.add` / `candidate.add_filtered` / `candidate.drop`: `event_id` (the journal id of the event; unchanged when nothing was applied) and `portfolio` (`portfolioRef` after the event), no `state`. `search.set` / `review.done`: `event_id` and `state` (the zone and the comparison are recomputed only here). Pushes to the other connections: `afbws.portfolio.marks.v1` on marks, `list` on candidates, `state` on `search.set` / `review.done`. Adding a candidate starts the background preparation of the bond data.",
       "required": [
         "channel",
         "schema",
@@ -1354,17 +1391,20 @@
           "description": "Request only."
         },
         "event_id": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0,
-          "description": "Response only. Id of the journal event written by the request (the last one when nothing was applied)."
+          "description": "Response only. Id of the journal event written by the request (the last one when nothing was applied); null for `mark.set` / `mark.clear`, which are not written to the journal."
         },
         "portfolio": {
           "$ref": "#/$defs/portfolioRef",
-          "description": "Response only. The portfolio after the event."
+          "description": "Response only, for `candidate.*`. The portfolio after the event."
         },
         "state": {
           "$ref": "#/$defs/portfolioState",
-          "description": "Response only. The state after the event (its `event_id` equals the top-level one)."
+          "description": "Response only, for `search.set` / `review.done`. The state after the event (its `event_id` equals the top-level one)."
         },
         "rejected": {
           "type": "array",
@@ -1372,20 +1412,22 @@
             "$ref": "#/$defs/itemRejection"
           },
           "description": "Response only; empty when all bonds were applied."
+        },
+        "marks": {
+          "$ref": "#/$defs/marks",
+          "description": "Response only, for `mark.set` / `mark.clear`. The marks of the portfolio after the event."
         }
       },
       "allOf": [
         {
           "if": {
             "required": [
-              "event_id"
+              "rejected"
             ]
           },
           "then": {
             "required": [
               "event_id",
-              "portfolio",
-              "state",
               "rejected"
             ],
             "not": {
@@ -1401,7 +1443,81 @@
                   ]
                 }
               ]
-            }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "marks"
+                ],
+                "properties": {
+                  "event_id": {
+                    "type": "null"
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "portfolio"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "state"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "portfolio"
+                ],
+                "properties": {
+                  "event_id": {
+                    "type": "integer"
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "marks"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "state"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "event_id": {
+                    "type": "integer"
+                  }
+                },
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "marks"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "portfolio"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
           },
           "else": {
             "required": [
@@ -1412,12 +1528,22 @@
               "anyOf": [
                 {
                   "required": [
+                    "event_id"
+                  ]
+                },
+                {
+                  "required": [
                     "portfolio"
                   ]
                 },
                 {
                   "required": [
                     "state"
+                  ]
+                },
+                {
+                  "required": [
+                    "marks"
                   ]
                 },
                 {
