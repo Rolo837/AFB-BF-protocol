@@ -13,6 +13,7 @@
 - Канал portfolio: сообщение afbws.portfolio.performance.v1 (доходность портфеля: metrics, history, forecast) и необязательные xirr_pct/result_rub в totals
 
 ### Changed
+- portfolio.performance.v1 и totals: поля без суффикса _rub (equity, income, realized, unrealized, result, deposits_cum, income_cum, coupons, amortization, redemption, cum; totals.result)
 
 ### Fixed
 

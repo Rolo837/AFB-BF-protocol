@@ -71,12 +71,12 @@ def test_one_schema_id_per_message():
 
 
 _PERF = {
-    "metrics": {"formed_at": "2026-01-05", "equity_rub": 1050000.5, "xirr_pct": 12.3, "income_rub": 4000, "realized_rub": 0,
-                "unrealized_rub": None, "result_rub": None, "forecast_ytm_pct": None},
-    "history": {"columns": ["day", "equity_rub", "deposits_cum_rub", "income_cum_rub"], "rows": [["2026-01-05", 1000000, 1000000, 0], ["2026-01-06", None, 1000000, 10]]},
-    "forecast": {"months": {"columns": ["month", "coupons_rub", "amortization_rub", "redemption_rub", "cum_rub", "mark"],
+    "metrics": {"formed_at": "2026-01-05", "equity": 1050000.5, "xirr_pct": 12.3, "income": 4000, "realized": 0,
+                "unrealized": None, "result": None, "forecast_ytm_pct": None},
+    "history": {"columns": ["day", "equity", "deposits_cum", "income_cum"], "rows": [["2026-01-05", 1000000, 1000000, 0], ["2026-01-06", None, 1000000, 10]]},
+    "forecast": {"months": {"columns": ["month", "coupons", "amortization", "redemption", "cum", "mark"],
                             "rows": [["2027-01", 100, 0, None, None, "assumed"], ["2027-02", 50, 10, 0, 160, None]]},
-                 "horizons": [{"years": 1, "equity_rub": 1100000}, {"years": 3, "equity_rub": None}]},
+                 "horizons": [{"years": 1, "equity": 1100000}, {"years": 3, "equity": None}]},
 }
 
 VALID = [
@@ -84,7 +84,7 @@ VALID = [
     _msg("list", request_id="r1", **_LIST_BODY),
     _msg("list", **_LIST_BODY),  # push
     _msg("list", request_id="r1", **{**_LIST_BODY, "totals": {"p": {"invested_rub": 1, "market_value_rub": 1, "received_rub": 0, "ytm": None, "current_yield": None,
-                                                                     "duration_days": None, "annual_coupons_rub": None, "xirr_pct": 5.5, "result_rub": None}}}),
+                                                                     "duration_days": None, "annual_coupons_rub": None, "xirr_pct": 5.5, "result": None}}}),
     _msg("set", request_id="r", portfolios=[{"id": "new-1", "name": "P", "scope": "user", "kind": "bond", "account": {"create": {}}}]),
     _msg("set", request_id="r", portfolios=[{"id": "p", "account": {"create": {"name": "Acc"}}}]),
     _msg("set", request_id="r", portfolios=[{"id": "p", "name": "X", "icon_id": None, "icon_color": None, "account": {"link": "account-1"}}]),
@@ -179,9 +179,9 @@ def test_other_invalid_forms(registry):
     _bad(v, _msg("state", id="p"))  # push without a state
     _bad(v, _msg("journal", request_id="r", id="p", limit=201))
     _bad(v, _msg("performance", id="p"))  # push without a body
-    _bad(v, _msg("performance", request_id="r", id="p", **{**_PERF, "history": {"columns": ["day", "equity_rub"], "rows": []}}))  # fixed columns
-    _bad(v, _msg("performance", request_id="r", id="p", **{**_PERF, "metrics": {**_PERF["metrics"], "income_rub": None}}))
-    _bad(v, _msg("performance", request_id="r", id="p", **{**_PERF, "forecast": {**_PERF["forecast"], "horizons": [{"years": 2, "equity_rub": 1}]}}))
+    _bad(v, _msg("performance", request_id="r", id="p", **{**_PERF, "history": {"columns": ["day", "equity"], "rows": []}}))  # fixed columns
+    _bad(v, _msg("performance", request_id="r", id="p", **{**_PERF, "metrics": {**_PERF["metrics"], "income": None}}))
+    _bad(v, _msg("performance", request_id="r", id="p", **{**_PERF, "forecast": {**_PERF["forecast"], "horizons": [{"years": 2, "equity": 1}]}}))
     _bad(v, _msg("review.values", id="p", at=None, view=None, values={}))  # push is not defined
     _bad(v, _msg("review.values", request_id="r", id="p", at=None))  # response without view/values
     _bad(v, _msg("review.values", request_id="r", id="p", view=None, values={}))  # response without at

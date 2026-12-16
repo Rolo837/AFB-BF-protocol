@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: c0271aca18057ac3d69781ff38272b80d2e4af904f5be90ccae708e8c8a9119c
+# source-hash: 7acc23b2845298917ea0ceaf76926d358744988df3972b3af62dc13fa046a42d
 
 from __future__ import annotations
 
@@ -1521,7 +1521,7 @@ class AfbwsBondsChannelV1Totals(TypedDict):
     duration_days: int | None
     annual_coupons_rub: float | None
     xirr_pct: NotRequired[float | None]
-    result_rub: NotRequired[float | None]
+    result: NotRequired[float | None]
 
 
 AfbwsBondsChannelV1Visibility: TypeAlias = Literal[
@@ -2890,7 +2890,7 @@ class AfbwsPortfolioChannelV1MsgPayments(TypedDict):
 
 class AfbwsPortfolioChannelV1MsgPerformance(TypedDict):
     """
-    Request: `id`. Response and push: `id`, `metrics`, `history`, `forecast`. All money is rubles of the account (the account base currency is RUB), yields are percent per year, a year is 365 days. Metrics come from the account journal replayed in order: income = coupons + accrued interest received on sales - accrued interest paid on purchases (the accrued interest paid on purchase comes back with the first coupon); amortization is a return of the face value, not income; a Reconciliation (`adjustment`) is an external flow (added securities are a deposit, removed ones a withdrawal at cost). IDENTITY: `result_rub` = `equity_rub` - external flows (deposits minus withdrawals, Reconciliations included); `result_rub` = `income_rub` + `realized_rub` + `unrealized_rub`. `xirr_pct` is the XIRR of the account money from `formed_at`: external flows with the sign of an investor (a deposit is minus, a withdrawal plus) and the equity of today as the last positive flow; shown from the first day. `forecast.horizons`: equity after 1/3/5 years = cash now + payments up to the horizon inclusive + bonds not yet redeemed by the horizon at the current price with the current accrued interest (a redeemed bond is not counted twice, no reinvestment). RIGHTS: as `afbws.portfolio.payments.v1` — a reader of the portfolio; without the right to the account the metrics other than `formed_at` are null (`income_rub` and `realized_rub` 0), the tables are empty, `horizons` carry null. Server push: the same body WITHOUT `request_id` after each market snapshot cycle and after each change of the account, only when the body changed; the subscription is to the LAST requested id of the connection and is separate from the one of `payments` (the windows are open independently). Unknown or foreign `user` id — `not_found`.
+    Request: `id`. Response and push: `id`, `metrics`, `history`, `forecast`. All money is rubles of the account (the account base currency is RUB), yields are percent per year, a year is 365 days. Metrics come from the account journal replayed in order: income = coupons + accrued interest received on sales - accrued interest paid on purchases (the accrued interest paid on purchase comes back with the first coupon); amortization is a return of the face value, not income; a Reconciliation (`adjustment`) is an external flow (added securities are a deposit, removed ones a withdrawal at cost). IDENTITY: `result` = `equity` - external flows (deposits minus withdrawals, Reconciliations included); `result` = `income` + `realized` + `unrealized`. `xirr_pct` is the XIRR of the account money from `formed_at`: external flows with the sign of an investor (a deposit is minus, a withdrawal plus) and the equity of today as the last positive flow; shown from the first day. `forecast.horizons`: equity after 1/3/5 years = cash now + payments up to the horizon inclusive + bonds not yet redeemed by the horizon at the current price with the current accrued interest (a redeemed bond is not counted twice, no reinvestment). RIGHTS: as `afbws.portfolio.payments.v1` — a reader of the portfolio; without the right to the account the metrics other than `formed_at` are null (`income` and `realized` 0), the tables are empty, `horizons` carry null. Server push: the same body WITHOUT `request_id` after each market snapshot cycle and after each change of the account, only when the body changed; the subscription is to the LAST requested id of the connection and is separate from the one of `payments` (the windows are open independently). Unknown or foreign `user` id — `not_found`.
     """
 
     channel: Literal["portfolio"]
@@ -2952,10 +2952,10 @@ class AfbwsPortfolioChannelV1PerformanceForecastTable(TypedDict):
 
     columns: tuple[
         Literal["month"],
-        Literal["coupons_rub"],
-        Literal["amortization_rub"],
-        Literal["redemption_rub"],
-        Literal["cum_rub"],
+        Literal["coupons"],
+        Literal["amortization"],
+        Literal["redemption"],
+        Literal["cum"],
         Literal["mark"],
     ]
     rows: list[list[float | str | None]]
@@ -2968,9 +2968,9 @@ class AfbwsPortfolioChannelV1PerformanceHistoryTable(TypedDict):
 
     columns: tuple[
         Literal["day"],
-        Literal["equity_rub"],
-        Literal["deposits_cum_rub"],
-        Literal["income_cum_rub"],
+        Literal["equity"],
+        Literal["deposits_cum"],
+        Literal["income_cum"],
     ]
     rows: list[list[float | str | None]]
 
@@ -5980,7 +5980,7 @@ class Health(TypedDict):
 
 class Horizon(TypedDict):
     years: Literal[1, 3, 5]
-    equity_rub: float | None
+    equity: float | None
 
 
 Id: TypeAlias = str
@@ -6711,12 +6711,12 @@ class Metrics(TypedDict):
     """
 
     formed_at: str
-    equity_rub: float | None
+    equity: float | None
     xirr_pct: float | None
-    income_rub: float
-    realized_rub: float
-    unrealized_rub: float | None
-    result_rub: float | None
+    income: float
+    realized: float
+    unrealized: float | None
+    result: float | None
     forecast_ytm_pct: float | None
 
 
