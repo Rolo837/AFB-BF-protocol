@@ -1229,14 +1229,14 @@
             "number",
             "null"
           ],
-          "description": "Optional (sent by the `portfolio` channel only). XIRR of the portfolio account money from its formation, percent per year (see `afbws.portfolio.performance.v1`); null when it cannot be computed."
+          "description": "Optional (both `bonds` and `portfolio` channels send it for portfolios with positions). XIRR of the portfolio account money from its formation, percent per year (see `afbws.portfolio.performance.v1`); null when it cannot be computed."
         },
         "result_rub": {
           "type": [
             "number",
             "null"
           ],
-          "description": "Optional (sent by the `portfolio` channel only). Total result of the portfolio, rubles: income + realized + unrealized; null when the equity is unknown."
+          "description": "Optional (both `bonds` and `portfolio` channels send it for portfolios with positions). Total result of the portfolio, rubles: income + realized + unrealized; null when the equity is unknown."
         }
       }
     },

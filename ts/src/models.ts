@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 23b39dc3695e5d84e9961bf17fa8009bf456358d3d225712556096967a039401
+ * source-hash: c0271aca18057ac3d69781ff38272b80d2e4af904f5be90ccae708e8c8a9119c
  */
 
 /**
@@ -5734,11 +5734,11 @@ export interface AfbwsBondsChannelV1_Totals {
    */
   annual_coupons_rub: number | null;
   /**
-   * Optional (sent by the `portfolio` channel only). XIRR of the portfolio account money from its formation, percent per year (see `afbws.portfolio.performance.v1`); null when it cannot be computed.
+   * Optional (both `bonds` and `portfolio` channels send it for portfolios with positions). XIRR of the portfolio account money from its formation, percent per year (see `afbws.portfolio.performance.v1`); null when it cannot be computed.
    */
   xirr_pct?: number | null;
   /**
-   * Optional (sent by the `portfolio` channel only). Total result of the portfolio, rubles: income + realized + unrealized; null when the equity is unknown.
+   * Optional (both `bonds` and `portfolio` channels send it for portfolios with positions). Total result of the portfolio, rubles: income + realized + unrealized; null when the equity is unknown.
    */
   result_rub?: number | null;
 }
