@@ -63,7 +63,7 @@
         "unrealized_pnl": { "type": ["string", "null"] },
         "instrument": { "type": "object", "description": "Instrument block restored by AFB; optional." },
         "instrument_key": { "type": "string", "minLength": 1, "description": "Catalog instrument key (`MISX:<board>:<secid>`, case-sensitive). Filled by AFB-side accounts (`bond`); optional for broker positions." },
-        "accrued_int": { "type": ["string", "null"], "description": "Accrued coupon interest per unit in the instrument currency (a bond position); null/absent when not applicable." },
+        "accrued_int": { "type": ["string", "null"], "description": "Текущий НКД (накопленный купонный доход) за штуку в валюте инструмента (у облигаций); null/отсутствует, если неприменимо или НКД неизвестен." },
         "broker_ref": { "type": "object" }
       }
     },
@@ -226,7 +226,7 @@
             "string",
             "null"
           ],
-          "description": "Account value in the base currency. For a `virtual` account: cash + the valuation of positions; `null` when a position has no price or a needed currency rate."
+          "description": "Стоимость счёта в базовой валюте. У облигационного (`bf_id: bond`) счёта: деньги + Σ qty × (чистая цена + текущий НКД) × курс; `null`, если при известной цене неизвестен НКД (или не хватает цены/курса для оценки). Для `virtual` счёта: деньги + оценка позиций; `null`, если у позиции нет цены или нужного курса валюты."
         },
         "cash": {
           "type": "array",

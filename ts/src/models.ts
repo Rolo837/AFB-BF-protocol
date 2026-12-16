@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 7acc23b2845298917ea0ceaf76926d358744988df3972b3af62dc13fa046a42d
+ * source-hash: fc24ecbb82f265faae4126767d3a8472c5a8aac11e1a0bd8bd60b9a4d9588cdf
  */
 
 /**
@@ -4029,7 +4029,7 @@ export interface AccountV2Snapshot {
   };
   status: 'ok' | 'stale' | 'error';
   /**
-   * Account value in the base currency. For a `virtual` account: cash + the valuation of positions; `null` when a position has no price or a needed currency rate.
+   * Стоимость счёта в базовой валюте. У облигационного (`bf_id: bond`) счёта: деньги + Σ qty × (чистая цена + текущий НКД) × курс; `null`, если при известной цене неизвестен НКД (или не хватает цены/курса для оценки). Для `virtual` счёта: деньги + оценка позиций; `null`, если у позиции нет цены или нужного курса валюты.
    */
   equity: string | null;
   /**
@@ -4065,7 +4065,7 @@ export interface AfbwsAccountChannelV2_Position {
    */
   instrument_key?: string;
   /**
-   * Accrued coupon interest per unit in the instrument currency (a bond position); null/absent when not applicable.
+   * Текущий НКД (накопленный купонный доход) за штуку в валюте инструмента (у облигаций); null/отсутствует, если неприменимо или НКД неизвестен.
    */
   accrued_int?: string | null;
   broker_ref?: {};
@@ -4152,7 +4152,7 @@ export interface AccountV2Snapshot1 {
   };
   status: 'ok' | 'stale' | 'error';
   /**
-   * Account value in the base currency. For a `virtual` account: cash + the valuation of positions; `null` when a position has no price or a needed currency rate.
+   * Стоимость счёта в базовой валюте. У облигационного (`bf_id: bond`) счёта: деньги + Σ qty × (чистая цена + текущий НКД) × курс; `null`, если при известной цене неизвестен НКД (или не хватает цены/курса для оценки). Для `virtual` счёта: деньги + оценка позиций; `null`, если у позиции нет цены или нужного курса валюты.
    */
   equity: string | null;
   /**
@@ -4210,7 +4210,7 @@ export interface AccountV2Snapshot2 {
   };
   status: 'ok' | 'stale' | 'error';
   /**
-   * Account value in the base currency. For a `virtual` account: cash + the valuation of positions; `null` when a position has no price or a needed currency rate.
+   * Стоимость счёта в базовой валюте. У облигационного (`bf_id: bond`) счёта: деньги + Σ qty × (чистая цена + текущий НКД) × курс; `null`, если при известной цене неизвестен НКД (или не хватает цены/курса для оценки). Для `virtual` счёта: деньги + оценка позиций; `null`, если у позиции нет цены или нужного курса валюты.
    */
   equity: string | null;
   /**
@@ -4280,7 +4280,7 @@ export interface AccountV2Snapshot3 {
   };
   status: 'ok' | 'stale' | 'error';
   /**
-   * Account value in the base currency. For a `virtual` account: cash + the valuation of positions; `null` when a position has no price or a needed currency rate.
+   * Стоимость счёта в базовой валюте. У облигационного (`bf_id: bond`) счёта: деньги + Σ qty × (чистая цена + текущий НКД) × курс; `null`, если при известной цене неизвестен НКД (или не хватает цены/курса для оценки). Для `virtual` счёта: деньги + оценка позиций; `null`, если у позиции нет цены или нужного курса валюты.
    */
   equity: string | null;
   /**
@@ -5863,7 +5863,7 @@ export interface AccountV2Snapshot4 {
   };
   status: 'ok' | 'stale' | 'error';
   /**
-   * Account value in the base currency. For a `virtual` account: cash + the valuation of positions; `null` when a position has no price or a needed currency rate.
+   * Стоимость счёта в базовой валюте. У облигационного (`bf_id: bond`) счёта: деньги + Σ qty × (чистая цена + текущий НКД) × курс; `null`, если при известной цене неизвестен НКД (или не хватает цены/курса для оценки). Для `virtual` счёта: деньги + оценка позиций; `null`, если у позиции нет цены или нужного курса валюты.
    */
   equity: string | null;
   /**
@@ -10165,7 +10165,7 @@ export interface AccountV2Snapshot5 {
   };
   status: 'ok' | 'stale' | 'error';
   /**
-   * Account value in the base currency. For a `virtual` account: cash + the valuation of positions; `null` when a position has no price or a needed currency rate.
+   * Стоимость счёта в базовой валюте. У облигационного (`bf_id: bond`) счёта: деньги + Σ qty × (чистая цена + текущий НКД) × курс; `null`, если при известной цене неизвестен НКД (или не хватает цены/курса для оценки). Для `virtual` счёта: деньги + оценка позиций; `null`, если у позиции нет цены или нужного курса валюты.
    */
   equity: string | null;
   /**
