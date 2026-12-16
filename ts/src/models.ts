@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: d73e877c32417cff9db28258002e3f76f0248d301c52d29e50cf865db0170f57
+ * source-hash: 9fe9892e359e8b14ff853872ede1a937af9c846938f6793f49149ca18b9842ca
  */
 
 /**
@@ -1045,6 +1045,12 @@ export type AfbwsBondsChannelV1_Screener = {
   schema: 'afbws.bonds.screener.v1';
   request_id?: AfbwsCommonV1_RequestId;
   filters?: AfbwsBondsChannelV1_ScreenerFilters;
+  /**
+   * Request only, optional, next to `filters` (NOT inside it). Ключи состава портфеля («Карта»): сервер возвращает строки, прошедшие фильтр, и строки этих бумаг той же формы, без дублей; несуществующий ключ пропускается. Соединение запоминает `keys` вместе с фильтрами, пуш считает так же. Со `summary: true` не учитывается. Response and push keep their shape.
+   *
+   * @maxItems 200
+   */
+  keys?: string[];
   /**
    * Request only, REQUIRED. `true` — summary: the filters are not stored on the connection, no rows are built; the response carries `total` (the number of bonds that pass the filters), an empty `rows` and an empty `emitters`. `false` — the full request: the filters are stored as THE filters of the connection and the whole filtered set is returned.
    */

@@ -2766,6 +2766,15 @@
           "$ref": "#/$defs/screenerFilters",
           "description": "Request only."
         },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "maxItems": 200,
+          "description": "Request only, optional, next to `filters` (NOT inside it). Ключи состава портфеля («Карта»): сервер возвращает строки, прошедшие фильтр, и строки этих бумаг той же формы, без дублей; несуществующий ключ пропускается. Соединение запоминает `keys` вместе с фильтрами, пуш считает так же. Со `summary: true` не учитывается. Response and push keep their shape."
+        },
         "summary": {
           "type": "boolean",
           "description": "Request only, REQUIRED. `true` — summary: the filters are not stored on the connection, no rows are built; the response carries `total` (the number of bonds that pass the filters), an empty `rows` and an empty `emitters`. `false` — the full request: the filters are stored as THE filters of the connection and the whole filtered set is returned."

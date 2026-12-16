@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: d73e877c32417cff9db28258002e3f76f0248d301c52d29e50cf865db0170f57
+# source-hash: 9fe9892e359e8b14ff853872ede1a937af9c846938f6793f49149ca18b9842ca
 
 from __future__ import annotations
 
@@ -1322,6 +1322,7 @@ class AfbwsBondsChannelV1Screener(TypedDict):
     schema: Literal["afbws.bonds.screener.v1"]
     request_id: NotRequired[AfbwsCommonV1RequestId]
     filters: NotRequired[AfbwsBondsChannelV1ScreenerFilters]
+    keys: NotRequired[list[str]]
     summary: NotRequired[bool]
     asof: NotRequired[str | None]
     liquidity_days: NotRequired[int]
