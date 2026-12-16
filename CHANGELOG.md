@@ -10,6 +10,7 @@
 
 ### Added
 - Запрос afbws.bonds.screener.v1: необязательное поле keys — ключи состава портфеля; сервер добавляет к строкам, прошедшим фильтр, строки этих бумаг (для «Карты»)
+- Канал portfolio: сообщение afbws.portfolio.performance.v1 (доходность портфеля: metrics, history, forecast) и необязательные xirr_pct/result_rub в totals
 
 ### Changed
 

@@ -1223,6 +1223,20 @@
             "null"
           ],
           "description": "Annual coupon income at the current balance, rubles."
+        },
+        "xirr_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional (sent by the `portfolio` channel only). XIRR of the portfolio account money from its formation, percent per year (see `afbws.portfolio.performance.v1`); null when it cannot be computed."
+        },
+        "result_rub": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional (sent by the `portfolio` channel only). Total result of the portfolio, rubles: income + realized + unrealized; null when the equity is unknown."
         }
       }
     },

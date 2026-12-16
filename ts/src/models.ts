@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 9fe9892e359e8b14ff853872ede1a937af9c846938f6793f49149ca18b9842ca
+ * source-hash: 23b39dc3695e5d84e9961bf17fa8009bf456358d3d225712556096967a039401
  */
 
 /**
@@ -2404,7 +2404,7 @@ export type MarketV2CandlesTable = MarketV2Table & {
   columns?: ['time', 'open', 'high', 'low', 'close', 'volume'];
 };
 /**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an always-linked account (chosen at creation, never changed), candidates (bonds to add / to remove), marks (viewed / not interested; a state of the portfolio with a version `rev`, not journal events) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `accounts.free`, `state`, `marks` (push only), `event`, `journal`, `review.values`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio ALWAYS has a linked bond account (`account_id`), chosen when the portfolio is created (`account` of `set`: a new account or a free account of the owner) and never changed afterwards; the account is never detached and every portfolio has one. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.portfolio.channel.v1). Portfolios as an entity of their own: a portfolio is NOT a set of instruments (it has no manual order of bonds); it has attributes, ONE search filter, an always-linked account (chosen at creation, never changed), candidates (bonds to add / to remove), marks (viewed / not interested; a state of the portfolio with a version `rev`, not journal events) and a journal of actions. Replaces the portfolio part of afbws.bonds.channel.v1 (`portfolios`, `portfolios.set`, `portfolio`, `positions.set` are deprecated there and kept for older clients for a release window). Same convention as afbws.bonds.channel.v1: ONE schema id per message (`afbws.portfolio.<op>.v1`); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.portfolio.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `list`, `set`, `positions.set`, `payments`, `performance`, `accounts.free`, `state`, `marks` (push only), `event`, `journal`, `review.values`. VIEW (`scope`): `user` is visible to its owner, `global` to every user with the `bonds` capability; there is no visibility tier. A `global` portfolio is written by staff only. ACCOUNT: a portfolio ALWAYS has a linked bond account (`account_id`), chosen when the portfolio is created (`account` of `set`: a new account or a free account of the owner) and never changed afterwards; the account is never detached and every portfolio has one. COMPOSITION: the bonds held on the account united with the candidates of `add` (`instrument_keys`); a bond sold down to zero leaves the portfolio and does not return to the candidates. IDENTITY: a bond is identified only by `instrument_key` (case-sensitive, never normalized). The bond data (rows, issuers, totals, payments, screener filters) have the same shapes as in afbws.bonds.channel.v1 and are referenced from there. Access requires the `bonds` capability (`forbidden`); while the backend has the channel disabled it answers `unsupported_action`. Description: AFB/docs/ws/portfolio.md.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsPortfolioChannelV1_Root".
@@ -2414,6 +2414,7 @@ export type AfbwsPortfolioChannelV1_Root =
   | AfbwsPortfolioChannelV1_MsgListSet
   | AfbwsPortfolioChannelV1_MsgPositionsSet
   | AfbwsPortfolioChannelV1_MsgPayments
+  | AfbwsPortfolioChannelV1_MsgPerformance
   | AfbwsPortfolioChannelV1_MsgAccountsFree
   | AfbwsPortfolioChannelV1_MsgState
   | AfbwsPortfolioChannelV1_MsgMarks
@@ -2584,6 +2585,80 @@ export type AfbwsPortfolioChannelV1_MsgPayments = {
    */
   id: string;
   payments?: AfbwsBondsChannelV1_PaymentsTable2;
+};
+/**
+ * Request: `id`. Response and push: `id`, `metrics`, `history`, `forecast`. All money is rubles of the account (the account base currency is RUB), yields are percent per year, a year is 365 days. Metrics come from the account journal replayed in order: income = coupons + accrued interest received on sales - accrued interest paid on purchases (the accrued interest paid on purchase comes back with the first coupon); amortization is a return of the face value, not income; a Reconciliation (`adjustment`) is an external flow (added securities are a deposit, removed ones a withdrawal at cost). IDENTITY: `result_rub` = `equity_rub` - external flows (deposits minus withdrawals, Reconciliations included); `result_rub` = `income_rub` + `realized_rub` + `unrealized_rub`. `xirr_pct` is the XIRR of the account money from `formed_at`: external flows with the sign of an investor (a deposit is minus, a withdrawal plus) and the equity of today as the last positive flow; shown from the first day. `forecast.horizons`: equity after 1/3/5 years = cash now + payments up to the horizon inclusive + bonds not yet redeemed by the horizon at the current price with the current accrued interest (a redeemed bond is not counted twice, no reinvestment). RIGHTS: as `afbws.portfolio.payments.v1` — a reader of the portfolio; without the right to the account the metrics other than `formed_at` are null (`income_rub` and `realized_rub` 0), the tables are empty, `horizons` carry null. Server push: the same body WITHOUT `request_id` after each market snapshot cycle and after each change of the account, only when the body changed; the subscription is to the LAST requested id of the connection and is separate from the one of `payments` (the windows are open independently). Unknown or foreign `user` id — `not_found`.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_MsgPerformance".
+ */
+export type AfbwsPortfolioChannelV1_MsgPerformance = {
+  [k: string]: unknown;
+} & {
+  channel: 'portfolio';
+  schema: 'afbws.portfolio.performance.v1';
+  request_id?: AfbwsCommonV1_RequestId;
+  /**
+   * Portfolio id (request, response and push).
+   */
+  id: string;
+  /**
+   * Response and push. Figures of the portfolio as of now.
+   */
+  metrics?: {
+    /**
+     * Market date YYYY-MM-DD from which the performance is counted (the formation of the portfolio account); the start of `history` and of the XIRR flows.
+     */
+    formed_at: string;
+    /**
+     * Equity now, rubles: cash plus the positions at the current price with accrued interest and the current FX rate. Null when a price or a rate of any position is unknown.
+     */
+    equity_rub: number | null;
+    /**
+     * XIRR of the account money from `formed_at`, percent per year (external flows plus the equity of today). Null when there is no `equity_rub`, no flows or no change of sign.
+     */
+    xirr_pct: number | null;
+    /**
+     * Income, rubles: coupons + accrued interest received on sales - accrued interest paid on purchases. Amortization is not income.
+     */
+    income_rub: number;
+    /**
+     * Realized result of the closed part of positions (sales and redemptions against the cost), rubles, accrued interest excluded.
+     */
+    realized_rub: number;
+    /**
+     * Unrealized result of the open positions: value at the current price minus cost, rubles. Null together with `equity_rub`.
+     */
+    unrealized_rub: number | null;
+    /**
+     * Total result, rubles: `income_rub` + `realized_rub` + `unrealized_rub`; equals `equity_rub` minus external flows. Null together with `equity_rub`.
+     */
+    result_rub: number | null;
+    /**
+     * Yield to maturity of the portfolio (`totals.ytm` of `list`), percent per year; null when it cannot be computed.
+     */
+    forecast_ytm_pct: number | null;
+  };
+  history?: AfbwsPortfolioChannelV1_PerformanceHistoryTable;
+  /**
+   * Response and push. Forecast of the future payments and of the equity.
+   */
+  forecast?: {
+    months: AfbwsPortfolioChannelV1_PerformanceForecastTable;
+    /**
+     * Equity at the horizons of 1, 3 and 5 years (no reinvestment): cash now + payments up to the horizon inclusive + bonds not redeemed by the horizon at the current price with the current accrued interest.
+     */
+    horizons: {
+      /**
+       * Horizon in years.
+       */
+      years: 1 | 3 | 5;
+      /**
+       * Equity at the horizon, rubles; null when it cannot be computed (no price or rate).
+       */
+      equity_rub: number | null;
+    }[];
+  };
 };
 /**
  * Request: `id`. Response and push: `id` and the state — `event_id` (the last journal event), `search` (the filter and the axes, null when not set), `marks` (with `rev`) and `review` ('since last time', null when there is no base). The connection is subscribed to the LAST requested `state`. Server push: the same body WITHOUT `request_id` after `search.set` and `review.done` (by any connection or by the backend) and after each market snapshot (the comparison is recomputed); marks changes are pushed by `afbws.portfolio.marks.v1` and candidate changes by `list`, not by `state`. Unknown or foreign `user` id — `not_found`.
@@ -5658,6 +5733,14 @@ export interface AfbwsBondsChannelV1_Totals {
    * Annual coupon income at the current balance, rubles.
    */
   annual_coupons_rub: number | null;
+  /**
+   * Optional (sent by the `portfolio` channel only). XIRR of the portfolio account money from its formation, percent per year (see `afbws.portfolio.performance.v1`); null when it cannot be computed.
+   */
+  xirr_pct?: number | null;
+  /**
+   * Optional (sent by the `portfolio` channel only). Total result of the portfolio, rubles: income + realized + unrealized; null when the equity is unknown.
+   */
+  result_rub?: number | null;
 }
 /**
  * Issuer entry of the `emitters` dictionary of a portfolio list (only the issuers of the listed bonds). The same fields as the `emitter` block of the bond card.
@@ -10109,6 +10192,48 @@ export interface AfbwsBondsChannelV1_PaymentsTable2 {
   rows: (number | string | null)[][];
 }
 /**
+ * Response and push.
+ */
+export interface AfbwsPortfolioChannelV1_PerformanceHistoryTable {
+  /**
+   * Fixed set and order: `day`, `equity_rub`, `deposits_cum_rub`, `income_cum_rub`.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  columns: never[];
+  /**
+   * Each row has the column order of `columns`. `day` is YYYY-MM-DD (market date). `equity_rub` — the account equity (cash plus positions with accrued interest) at the end of the day, rubles; null when it could not be valued that day (a gap in the line, the day is NOT skipped). `deposits_cum_rub` — cumulative external flows up to and including the day, rubles: deposits minus withdrawals, a Reconciliation (`adjustment`) counts as an external flow. `income_cum_rub` — cumulative income up to and including the day, rubles (coupons + accrued interest of sales - accrued interest of purchases).
+   */
+  rows: [number | string | null, number | string | null, number | string | null, number | string | null][];
+}
+/**
+ * Expected payments of the held positions by calendar month, columnar, oldest month first; only payments with status `expected`. Empty without access to the account or without positions.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_PerformanceForecastTable".
+ */
+export interface AfbwsPortfolioChannelV1_PerformanceForecastTable {
+  /**
+   * Fixed set and order: `month`, `coupons_rub`, `amortization_rub`, `redemption_rub`, `cum_rub`, `mark`.
+   *
+   * @minItems 6
+   * @maxItems 6
+   */
+  columns: never[];
+  /**
+   * Each row has the column order of `columns`. `month` is YYYY-MM. `coupons_rub`, `amortization_rub` (return of the face value), `redemption_rub` (redemption at maturity or offer) — the sums of the month in rubles; null when a payment of that kind has no ruble amount (no FX rate). `cum_rub` — the cumulative total of all payments up to and including the month; null from the first month with an unknown amount onwards. `mark` — how reliable the month is, the worst of its payments: `projected` (forecast from the base rate) > `assumed` (an assumption: floater coupon with an unknown rate, indexed nominal) > null (taken from the schedule).
+   */
+  rows: [
+    number | string | null,
+    number | string | null,
+    number | string | null,
+    number | string | null,
+    number | string | null,
+    number | string | null
+  ][];
+}
+/**
  * Request is an empty command. Response: `accounts` — the bond accounts of the caller that are neither linked to a portfolio nor closed, the candidates for the `{link}` action of `set`. Empty array when there are none. Response only, no push.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -10602,6 +10727,25 @@ export interface AfbwsPortfolioChannelV1_PortfolioState1 {
    * 'Since last time'; null — there is no base yet (`review.done` was never made) or no filter.
    */
   review: AfbwsPortfolioChannelV1_Review | null;
+}
+/**
+ * Daily history of the account of a portfolio, columnar, oldest day first, from `metrics.formed_at`. The series starts with the first day the daily equity was recorded (it is not restored retroactively); empty without access to the account.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsPortfolioChannelV1_PerformanceHistoryTable".
+ */
+export interface AfbwsPortfolioChannelV1_PerformanceHistoryTable1 {
+  /**
+   * Fixed set and order: `day`, `equity_rub`, `deposits_cum_rub`, `income_cum_rub`.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  columns: never[];
+  /**
+   * Each row has the column order of `columns`. `day` is YYYY-MM-DD (market date). `equity_rub` — the account equity (cash plus positions with accrued interest) at the end of the day, rubles; null when it could not be valued that day (a gap in the line, the day is NOT skipped). `deposits_cum_rub` — cumulative external flows up to and including the day, rubles: deposits minus withdrawals, a Reconciliation (`adjustment`) counts as an external flow. `income_cum_rub` — cumulative income up to and including the day, rubles (coupons + accrued interest of sales - accrued interest of purchases).
+   */
+  rows: [number | string | null, number | string | null, number | string | null, number | string | null][];
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema

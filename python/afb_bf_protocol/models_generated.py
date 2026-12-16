@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 9fe9892e359e8b14ff853872ede1a937af9c846938f6793f49149ca18b9842ca
+# source-hash: 23b39dc3695e5d84e9961bf17fa8009bf456358d3d225712556096967a039401
 
 from __future__ import annotations
 
@@ -1520,6 +1520,8 @@ class AfbwsBondsChannelV1Totals(TypedDict):
     current_yield: float | None
     duration_days: int | None
     annual_coupons_rub: float | None
+    xirr_pct: NotRequired[float | None]
+    result_rub: NotRequired[float | None]
 
 
 AfbwsBondsChannelV1Visibility: TypeAlias = Literal[
@@ -2886,6 +2888,20 @@ class AfbwsPortfolioChannelV1MsgPayments(TypedDict):
     payments: NotRequired[AfbwsBondsChannelV1PaymentsTable]
 
 
+class AfbwsPortfolioChannelV1MsgPerformance(TypedDict):
+    """
+    Request: `id`. Response and push: `id`, `metrics`, `history`, `forecast`. All money is rubles of the account (the account base currency is RUB), yields are percent per year, a year is 365 days. Metrics come from the account journal replayed in order: income = coupons + accrued interest received on sales - accrued interest paid on purchases (the accrued interest paid on purchase comes back with the first coupon); amortization is a return of the face value, not income; a Reconciliation (`adjustment`) is an external flow (added securities are a deposit, removed ones a withdrawal at cost). IDENTITY: `result_rub` = `equity_rub` - external flows (deposits minus withdrawals, Reconciliations included); `result_rub` = `income_rub` + `realized_rub` + `unrealized_rub`. `xirr_pct` is the XIRR of the account money from `formed_at`: external flows with the sign of an investor (a deposit is minus, a withdrawal plus) and the equity of today as the last positive flow; shown from the first day. `forecast.horizons`: equity after 1/3/5 years = cash now + payments up to the horizon inclusive + bonds not yet redeemed by the horizon at the current price with the current accrued interest (a redeemed bond is not counted twice, no reinvestment). RIGHTS: as `afbws.portfolio.payments.v1` — a reader of the portfolio; without the right to the account the metrics other than `formed_at` are null (`income_rub` and `realized_rub` 0), the tables are empty, `horizons` carry null. Server push: the same body WITHOUT `request_id` after each market snapshot cycle and after each change of the account, only when the body changed; the subscription is to the LAST requested id of the connection and is separate from the one of `payments` (the windows are open independently). Unknown or foreign `user` id — `not_found`.
+    """
+
+    channel: Literal["portfolio"]
+    schema: Literal["afbws.portfolio.performance.v1"]
+    request_id: NotRequired[AfbwsCommonV1RequestId]
+    id: str
+    metrics: NotRequired[Metrics]
+    history: NotRequired[AfbwsPortfolioChannelV1PerformanceHistoryTable]
+    forecast: NotRequired[Forecast]
+
+
 class AfbwsPortfolioChannelV1MsgPositionsSet(TypedDict):
     """
     Same as `afbws.bonds.positions.set.v1`, now on this channel. Request: `id` (portfolio id), `targets[]` (1..200, target quantity per instrument key). Each row is executed separately on the account linked to the portfolio (see afbws.account.channel.v2): delta > 0 is an emulated `buy`, delta < 0 a `sell`, both at LAST MOEX; partial success. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (empty when all went through). A whole-request failure is `afbws.portfolio.error.v1` (unknown portfolio: `not_found`; a portfolio the caller may not write: `forbidden`). Side effects on the journal made by the backend (source `system`): a position that opens on a bond of `add` drops it from the candidates (`candidate.drop`, cause `bought`); a position that closes on a bond of `remove` drops it (cause `sold`); a bond sold down to zero leaves the portfolio. After the edit the owner receives the `afbws.account.list.v2` push for `bond`, and the `list` and `state` pushes of this channel.
@@ -2927,6 +2943,36 @@ class AfbwsPortfolioChannelV1MsgState(TypedDict):
     search: NotRequired[AfbwsPortfolioChannelV1Search | None]
     marks: NotRequired[AfbwsPortfolioChannelV1Marks]
     review: NotRequired[AfbwsPortfolioChannelV1Review | None]
+
+
+class AfbwsPortfolioChannelV1PerformanceForecastTable(TypedDict):
+    """
+    Expected payments of the held positions by calendar month, columnar, oldest month first; only payments with status `expected`. Empty without access to the account or without positions.
+    """
+
+    columns: tuple[
+        Literal["month"],
+        Literal["coupons_rub"],
+        Literal["amortization_rub"],
+        Literal["redemption_rub"],
+        Literal["cum_rub"],
+        Literal["mark"],
+    ]
+    rows: list[list[float | str | None]]
+
+
+class AfbwsPortfolioChannelV1PerformanceHistoryTable(TypedDict):
+    """
+    Daily history of the account of a portfolio, columnar, oldest day first, from `metrics.formed_at`. The series starts with the first day the daily equity was recorded (it is not restored retroactively); empty without access to the account.
+    """
+
+    columns: tuple[
+        Literal["day"],
+        Literal["equity_rub"],
+        Literal["deposits_cum_rub"],
+        Literal["income_cum_rub"],
+    ]
+    rows: list[list[float | str | None]]
 
 
 class AfbwsPortfolioChannelV1PortfolioEdit(TypedDict):
@@ -3085,6 +3131,7 @@ AfbwsPortfolioChannelV1Root: TypeAlias = (
     | AfbwsPortfolioChannelV1MsgListSet
     | AfbwsPortfolioChannelV1MsgPositionsSet
     | AfbwsPortfolioChannelV1MsgPayments
+    | AfbwsPortfolioChannelV1MsgPerformance
     | AfbwsPortfolioChannelV1MsgAccountsFree
     | AfbwsPortfolioChannelV1MsgState
     | AfbwsPortfolioChannelV1MsgMarks
@@ -5540,6 +5587,15 @@ class Fill(TypedDict):
     timestamp: NotRequired[str | float | int | bool | dict[str, Any] | list[Any] | None]
 
 
+class Forecast(TypedDict):
+    """
+    Response and push. Forecast of the future payments and of the equity.
+    """
+
+    months: AfbwsPortfolioChannelV1PerformanceForecastTable
+    horizons: list[Horizon]
+
+
 class Frame(TypedDict):
     """
     Size in px of the `charts + addon` frame at save time.
@@ -5920,6 +5976,11 @@ GpV2StyleSeriesType: TypeAlias = Literal["Line", "Area", "Baseline", "Histogram"
 class Health(TypedDict):
     overall: NotRequired[Literal["ok", "warning", "critical"]]
     points: NotRequired[dict[str, Any]]
+
+
+class Horizon(TypedDict):
+    years: Literal[1, 3, 5]
+    equity_rub: float | None
 
 
 Id: TypeAlias = str
@@ -6642,6 +6703,21 @@ class MarketV2UnavailableEntry(TypedDict):
 
 class Meta(TypedDict):
     brokers: list[str]
+
+
+class Metrics(TypedDict):
+    """
+    Response and push. Figures of the portfolio as of now.
+    """
+
+    formed_at: str
+    equity_rub: float | None
+    xirr_pct: float | None
+    income_rub: float
+    realized_rub: float
+    unrealized_rub: float | None
+    result_rub: float | None
+    forecast_ytm_pct: float | None
 
 
 Model: TypeAlias = Any
