@@ -16,6 +16,15 @@
 
 ### Removed
 
+## v2.13.0 — 2026-12-18
+
+### Added
+- Запрос afbws.bonds.screener.v1: необязательное поле keys — ключи состава портфеля; сервер добавляет к строкам, прошедшим фильтр, строки этих бумаг (для «Карты»)
+- Канал portfolio: сообщение afbws.portfolio.performance.v1 (доходность портфеля: metrics, history, forecast) и необязательные xirr_pct/result_rub в totals
+
+### Changed
+- portfolio.performance.v1 и totals: поля без суффикса _rub (equity, income, realized, unrealized, result, deposits_cum, income_cum, coupons, amortization, redemption, cum; totals.result)
+
 ## v2.12.18 — 2026-12-14
 
 ### Changed

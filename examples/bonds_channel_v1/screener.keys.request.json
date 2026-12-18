@@ -1,0 +1,18 @@
+{
+  "channel": "bonds",
+  "schema": "afbws.bonds.screener.v1",
+  "request_id": "b-11",
+  "summary": false,
+  "filters": {
+    "categories": [
+      "ofz"
+    ],
+    "ytm": {
+      "min": 12
+    }
+  },
+  "keys": [
+    "MISX:TQCB:RU000A10A3Z4",
+    "MISX:TQOB:SU26238RMFS4"
+  ]
+}

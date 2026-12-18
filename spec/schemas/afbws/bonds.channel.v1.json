@@ -1223,6 +1223,20 @@
             "null"
           ],
           "description": "Annual coupon income at the current balance, rubles."
+        },
+        "xirr_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional (both `bonds` and `portfolio` channels send it for portfolios with positions). XIRR of the portfolio account money from its formation, percent per year (see `afbws.portfolio.performance.v1`); null when it cannot be computed."
+        },
+        "result": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Optional (both `bonds` and `portfolio` channels send it for portfolios with positions). Total result of the portfolio, rubles: income + realized + unrealized; null when the equity is unknown."
         }
       }
     },
@@ -2765,6 +2779,15 @@
         "filters": {
           "$ref": "#/$defs/screenerFilters",
           "description": "Request only."
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "maxItems": 200,
+          "description": "Request only, optional, next to `filters` (NOT inside it). Ключи состава портфеля («Карта»): сервер возвращает строки, прошедшие фильтр, и строки этих бумаг той же формы, без дублей; несуществующий ключ пропускается. Соединение запоминает `keys` вместе с фильтрами, пуш считает так же. Со `summary: true` не учитывается. Response and push keep their shape."
         },
         "summary": {
           "type": "boolean",
