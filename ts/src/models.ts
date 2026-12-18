@@ -11813,11 +11813,11 @@ export interface BrokerAccountsPayload {
 export interface PayloadsBrokerAccounts_Account {
   account_id: string;
   /**
-   * True only for the account matching default_account_id — see brokers/port.py::account_id docstring. Read-only mode does not change execution; it only reflects the broker token's own readonly flag (TokenDetails.readonly).
+   * True only for the account matching default_account_id — see brokers/port.py::account_id docstring. Read-only mode does not change execution; it only reflects the account's own readonly flag (see `readonly`).
    */
   tradable: boolean;
   /**
-   * TokenDetails.readonly for the broker token this account belongs to.
+   * The broker reports this account as read-only for BF (BF: AccountSource.account_access(account_id).readonly; for Finam — TokenDetails.readonly of the token that sees the account).
    */
   readonly: boolean;
   /**
