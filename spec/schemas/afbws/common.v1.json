@@ -24,7 +24,8 @@
         "not_paired",
         "superseded",
         "busy",
-        "not_supported"
+        "not_supported",
+        "limit"
       ]
     },
     "instrumentKey": {

@@ -1,0 +1,13 @@
+{
+  "channel": "link",
+  "schema": "afbws.link.set.v3",
+  "request_id": "r2",
+  "items": [],
+  "rejected": [
+    {
+      "id": "bf-32d4-4e2d-b9cd",
+      "code": "limit",
+      "message": "Достигнут предел коннекторов (2)"
+    }
+  ]
+}

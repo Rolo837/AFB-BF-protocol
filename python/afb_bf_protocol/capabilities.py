@@ -22,7 +22,7 @@ __all__ = [
     "DEAL_CHANNEL_V2",
     "GP_CHANNEL_V2",
     "INSTRUMENT_CHANNEL_V2",
-    "LINK_CHANNEL_V2",
+    "LINK_CHANNEL_V3",
     "MARKET_CHANNEL_V1",
     "MARKET_CHANNEL_V2",
     "PORTFOLIO_CHANNEL_V1",
@@ -42,7 +42,7 @@ DATASET_TREE_V1 = "afbws.dataset.tree.v1"
 DEAL_CHANNEL_V2 = "afbws.deal.channel.v2"
 GP_CHANNEL_V2 = "afbws.gp.channel.v2"
 INSTRUMENT_CHANNEL_V2 = "afbws.instrument.channel.v2"
-LINK_CHANNEL_V2 = "afbws.link.channel.v2"
+LINK_CHANNEL_V3 = "afbws.link.channel.v3"
 MARKET_CHANNEL_V1 = "afbws.market.channel.v1"
 MARKET_CHANNEL_V2 = "afbws.market.channel.v2"
 PORTFOLIO_CHANNEL_V1 = "afbws.portfolio.channel.v1"
@@ -61,7 +61,7 @@ ALL_CAPABILITY_IDS: frozenset[str] = frozenset({
     DEAL_CHANNEL_V2,
     GP_CHANNEL_V2,
     INSTRUMENT_CHANNEL_V2,
-    LINK_CHANNEL_V2,
+    LINK_CHANNEL_V3,
     MARKET_CHANNEL_V1,
     MARKET_CHANNEL_V2,
     PORTFOLIO_CHANNEL_V1,

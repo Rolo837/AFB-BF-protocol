@@ -13,7 +13,7 @@ export const DATASET_TREE_V1 = "afbws.dataset.tree.v1";
 export const DEAL_CHANNEL_V2 = "afbws.deal.channel.v2";
 export const GP_CHANNEL_V2 = "afbws.gp.channel.v2";
 export const INSTRUMENT_CHANNEL_V2 = "afbws.instrument.channel.v2";
-export const LINK_CHANNEL_V2 = "afbws.link.channel.v2";
+export const LINK_CHANNEL_V3 = "afbws.link.channel.v3";
 export const MARKET_CHANNEL_V1 = "afbws.market.channel.v1";
 export const MARKET_CHANNEL_V2 = "afbws.market.channel.v2";
 export const PORTFOLIO_CHANNEL_V1 = "afbws.portfolio.channel.v1";
@@ -32,7 +32,7 @@ export const ALL_CAPABILITY_IDS: ReadonlySet<string> = new Set([
   DEAL_CHANNEL_V2,
   GP_CHANNEL_V2,
   INSTRUMENT_CHANNEL_V2,
-  LINK_CHANNEL_V2,
+  LINK_CHANNEL_V3,
   MARKET_CHANNEL_V1,
   MARKET_CHANNEL_V2,
   PORTFOLIO_CHANNEL_V1,

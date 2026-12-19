@@ -5,10 +5,12 @@
       "type": "string"
     },
     "dry_run": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "AFB не читает."
     },
     "margin_trading": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "AFB не читает."
     },
     "heartbeat_interval_sec": {
       "type": "integer",

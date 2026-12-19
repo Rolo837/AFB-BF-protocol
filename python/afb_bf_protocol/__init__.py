@@ -66,7 +66,7 @@ from .taxonomy import (
 from .capabilities import (
     ALARM_CHANNEL_V2,
     TRADEPLAN_CHANNEL_V2,
-    LINK_CHANNEL_V2,
+    LINK_CHANNEL_V3,
     GP_CHANNEL_V2,
     DATASET_TREE_V1,
     DEAL_CHANNEL_V2,
@@ -164,7 +164,7 @@ __all__ = [
     "SUPPORTED_MARKETS",
     "ALARM_CHANNEL_V2",
     "TRADEPLAN_CHANNEL_V2",
-    "LINK_CHANNEL_V2",
+    "LINK_CHANNEL_V3",
     "GP_CHANNEL_V2",
     "DATASET_TREE_V1",
     "DEAL_CHANNEL_V2",

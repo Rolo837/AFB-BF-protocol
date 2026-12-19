@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: fc24ecbb82f265faae4126767d3a8472c5a8aac11e1a0bd8bd60b9a4d9588cdf
+# source-hash: 80fc4700e9fa5dda26453f0380dc493ea09b308e715acc907d2c5963a72ef9cd
 
 from __future__ import annotations
 
@@ -1988,6 +1988,7 @@ AfbwsCommonV1ErrorCode: TypeAlias = Literal[
     "superseded",
     "busy",
     "not_supported",
+    "limit",
 ]
 
 
@@ -3472,7 +3473,7 @@ class Backstop(TypedDict):
 
 class BfRegistryEntry(TypedDict):
     """
-    Shared public-view basis for `bfs` (registry push) and `connector` (record CRUD) — see BFRegistryEntry.to_public_dict() in AFB/backend/trade/models.py.
+    Shared public-view basis for `bfs` (registry push) — see BFRegistryEntry.to_public_dict() in AFB/backend/trade/models.py.
     """
 
     bf_id: str
@@ -3681,6 +3682,9 @@ class ChangedItem(TypedDict):
 
 
 Column: TypeAlias = str
+
+
+Command: TypeAlias = str
 
 
 class CommonV1InstrumentAddress(TypedDict):
@@ -4102,43 +4106,6 @@ class ConfigV1TradeNotify(TypedDict):
     position: NotRequired[bool]
     close: NotRequired[bool]
     link: NotRequired[bool]
-
-
-class ConnectorBackstop(TypedDict):
-    offset_steps: NotRequired[int]
-    max_loss_steps: NotRequired[int]
-
-
-class ConnectorExecutionPolicy(TypedDict):
-    max_spread_steps: NotRequired[int]
-    execution_mode: NotRequired[Literal["client", "hybrid"]]
-    backstop: NotRequired[ConnectorBackstop]
-
-
-class ConnectorListData(TypedDict):
-    """
-    See ExecutionService.list_connectors_for_user (AFB/backend/trade/service.py).
-    """
-
-    connectors: list[ConnectorRecord]
-    meta: Meta
-
-
-class ConnectorRecord(BfRegistryEntry):
-    """
-    One entry of the `connector` channel (list/get/create/update responses). Owner view (capability trade, user_id in allowed_users) gets everything except the manager-only block; manager gets all fields. See BFRegistryEntry.to_owner_dict()/to_manager_dict() (AFB/backend/trade/models.py) and connector_policy.py for execution_policy validation.
-    """
-
-    dry_run: bool | None
-    margin_trading: bool | None
-    execution_policy: ConnectorExecutionPolicy
-    paired: bool
-    pairing_pending: bool
-    pairing_expires_at: str | None
-    connected: NotRequired[bool]
-    public_key_id: NotRequired[str]
-    public_key_file: NotRequired[str]
-    allowed_users: NotRequired[list[str]]
 
 
 class Create(TypedDict):
@@ -6085,226 +6052,203 @@ class LimitsTemplate(TypedDict):
     defaults: dict[str, int]
 
 
-class LinkSetInputShared(TypedDict):
-    """
-    Owner-editable connector fields plus bf_id. Admin setInput composes this with broker/ACL/margin extras.
-    """
-
-    bf_id: NotRequired[str]
-    name: NotRequired[str]
-    enabled: NotRequired[bool]
-    description: NotRequired[str]
-    dry_run: NotRequired[bool | None]
-    execution_policy: NotRequired[ConnectorExecutionPolicy]
+class LinkConnectorBackstop(TypedDict):
+    offset_steps: NotRequired[int]
+    max_loss_steps: NotRequired[int]
 
 
-class LinkAdminSetInput(LinkSetInputShared):
+class LinkConnectorExecutionPolicy(TypedDict):
     """
-    Manager upsert: composes link.user.v1.json#/$defs/setInputShared with admin-only extras. `bf_id` omitted means create (backend assigns/validates id and requires broker + defaults); `bf_id` present and already registered means update. Backend enforces which combination is valid, not this schema.
+    База политики исполнения сделок на этом коннекторе.
     """
 
-    broker: NotRequired[str]
-    protocol: NotRequired[str]
-    margin_trading: NotRequired[bool | None]
-    allowed_users: NotRequired[list[str]]
+    max_spread_steps: NotRequired[int]
+    execution_mode: NotRequired[Literal["client", "hybrid"]]
+    backstop: NotRequired[LinkConnectorBackstop]
 
 
-class LinkSharedFields(TypedDict):
-    description: NotRequired[str]
-    dry_run: bool | None
-    margin_trading: bool | None
-    execution_policy: ConnectorExecutionPolicy
-    paired: bool
-    pairing_pending: bool
-    pairing_expires_at: str | None
-    kind: Literal["connector", "virtual"]
-    editable: bool
-
-
-class LinkAdminV1(BfRegistryEntry, LinkSharedFields):
+class LinkConnectorV3(TypedDict):
     """
-    Manager view of a BF connector config record — reuses link.user.v1.json#/$defs/sharedFields (via $ref, not redeclared, so the two views can't drift apart) plus ACL/key management fields. Never carries `connected`/`daemon`/session runtime — see link.channel.v2.json#/$defs/statusItem.
+    Запись коннектора BF (`afbws.link.connector.v3`). Одна для всех, без ролевых видов: пользователь видит только свои коннекторы (владелец — тот, кто создал). Рантайм-состояние (`connected`, `daemon`, `session`) в запись не входит — оно приходит отдельной записью `afbws.link.state.v3` (операция `status`). `type` и `broker` — открытые множества, не enum: допустимые значения задаёт бэкенд (реестр типов коннектора и каталог брокеров), новый тип или брокер не требует правки схемы; оба задаются при создании и не меняются. Что умеет коннектор, фронт определяет по `commands`, а не по `type`. См. AFB/docs/ws/link.md.
     """
 
-    schema: Literal["afbws.link.admin.v1"]
-    allowed_users: list[str]
-    public_key_id: str | None
-    public_key_file: str | None
-
-
-class LinkUserSetInput(LinkSetInputShared):
-    """
-    A non-manager caller may adjust name/enabled/description/dry_run/execution_policy on their own already-existing connector — never broker/protocol/allowed_*/margin_trading, and never create a new entry (bf_id must already exist and be owned by the caller; enforced by the backend, not this schema).
-    """
-
+    schema: Literal["afbws.link.connector.v3"]
     bf_id: str
+    type: str
+    broker: str
+    name: str
+    description: NotRequired[str]
+    enabled: bool
+    execution_policy: LinkConnectorExecutionPolicy
+    paired: bool
+    pairing_expires_at: str | None
+    commands: list[Command]
 
 
-class LinkUserV1(BfRegistryEntry, LinkSharedFields):
+class LinkV3Command(TypedDict):
     """
-    Caller-scoped BF connector config record for a non-manager viewer (owner: capability trade + user_id in allowed_users, or role-only access — role-only is read-only, enforced by the backend, not this schema). Never carries `connected`/`daemon`/session runtime — see link.channel.v2.json#/$defs/statusItem for that, delivered on a separate push. The synthetic `virtual` pseudo-connector also uses this exact shape (kind:"virtual") — see link.channel.v2.json. `$defs/sharedFields` is the single source of the fields link.admin.v1.json reuses (via $ref) so the two views can't drift apart independently. `$defs/setInputShared` is the same for set() payloads.
-    """
-
-    schema: Literal["afbws.link.user.v1"]
-
-
-class LinkV2Delete(TypedDict):
-    """
-    Request (`request_id`, no `rejected`): `ids[]`, at least one. Response (same `request_id`, `rejected` present): `ids[]` actually removed (possibly empty) + `rejected[]`. Push (no `request_id`): `ids[]` (at least one) removed from the registry — drop by `bf_id`; `rejected` is not allowed.
+    Запрос: `ids[]` (минимум один, явно, неявного «первого доступного» нет) + `command` — строка, НЕ enum. Допустимые команды определяет реестр бэкенда по типу коннектора (`commands` записи): неизвестная команда или не поддерживаемая типом — отказ `unsupported_action`, BF не на связи — `bf_offline`, не привязан — `not_paired`. Сейчас единственная команда — `restart` (у `daemon`). Новая команда — запись реестра, без новой операции канала; параметров у команд пока нет. Ответ (тот же `request_id`, `rejected` есть, `command` в ответе нет): `ids[]`, которым команда отправлена, + `rejected[]`. Пуша нет; результат команды отражается в `status`.
     """
 
     channel: Literal["link"]
-    schema: Literal["afbws.link.delete.v2"]
+    schema: Literal["afbws.link.command.v3"]
+    request_id: AfbwsCommonV1RequestId
+    ids: list[Id]
+    command: NotRequired[str]
+    rejected: NotRequired[list[LinkV3Rejection]]
+
+
+class LinkV3Delete(TypedDict):
+    """
+    Запрос (`request_id`, без `rejected`): `ids[]`, минимум один. Коннектор с активными сделками не удаляется — отказ `conflict`. Ответ (тот же `request_id`, `rejected` есть): `ids[]` реально удалённых (возможно пусто) + `rejected[]`. Пуш (без `request_id`): `ids[]` (минимум один) удалённых коннекторов — убрать по `bf_id`; `rejected` запрещён.
+    """
+
+    channel: Literal["link"]
+    schema: Literal["afbws.link.delete.v3"]
     request_id: NotRequired[AfbwsCommonV1RequestId]
     ids: list[Id]
-    rejected: NotRequired[list[LinkV2Rejection]]
+    rejected: NotRequired[list[LinkV3Rejection]]
 
 
-LinkV2Entity: TypeAlias = LinkUserV1 | LinkAdminV1
-
-
-class LinkV2Error(TypedDict):
+class LinkV3Error(TypedDict):
     """
-    Per-element failures of a batched operation are reported in that response's `rejected[]`, not here. `code` is the closed common errorCode set.
+    Поэлементные отказы массовой операции приходят в `rejected[]` ответа, не здесь. `code` — закрытое общее множество errorCode.
     """
 
     channel: Literal["link"]
-    schema: Literal["afbws.link.error.v2"]
+    schema: Literal["afbws.link.error.v3"]
     request_id: AfbwsCommonV1RequestId
     code: AfbwsCommonV1ErrorCode
     message: str
     details: NotRequired[dict[str, Any]]
 
 
-class LinkV2List(TypedDict):
+class LinkV3List(TypedDict):
     """
-    Request (`request_id`, no `items`): optional `scope` (usable = default, working accounts the caller may trade on incl. virtual; admin = full registry as admin views, managers only) and `ids[]` filter (none = all of the scope). Response (same `request_id`): `items[]` (afbws.link.user.v1 | afbws.link.admin.v1, role-chosen). Push (no `request_id`, server-initiated): `items[]` (at least one) created/changed connectors — upsert by `bf_id`, never a snapshot; removal is `afbws.link.delete.v2` push. The first list/status request subscribes the connection to link pushes. There is no separate `get`: use `ids`.
+    Запрос (`request_id`, без `items`): необязательный фильтр `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` — записи afbws.link.connector.v3 (только свои). Пуш (без `request_id`, по инициативе сервера): `items[]` (минимум один) созданных/изменённых коннекторов — upsert по `bf_id`, не снимок; удаление — пуш `afbws.link.delete.v3`. Первый запрос list/status подписывает соединение на пуши link. Отдельного `get` нет: используйте `ids`.
     """
 
     channel: Literal["link"]
-    schema: Literal["afbws.link.list.v2"]
+    schema: Literal["afbws.link.list.v3"]
     request_id: NotRequired[AfbwsCommonV1RequestId]
-    scope: NotRequired[Literal["usable", "admin"]]
     ids: NotRequired[list[Id]]
-    items: NotRequired[list[LinkV2Entity]]
+    items: NotRequired[list[LinkConnectorV3]]
 
 
-class LinkV2Pair1(TypedDict):
+class LinkV3Pair1(TypedDict):
     """
-    Request: `ids[]`, at least one (manager or owner; the virtual connector is rejected with `unsupported_action`). Response (same `request_id`): `items[]` — one `{id, item, pairing_string, expires_at}` per started pairing + `rejected[]`. No server push.
+    Запрос: `ids[]`, минимум один (только владелец). Ответ (тот же `request_id`): `items[]` — по одному `{id, item, pairing_string, expires_at}` на начатую привязку + `rejected[]`. Пуша нет (изменение записи — `paired`/`pairing_expires_at` — приходит пушем `afbws.link.set.v3`).
     """
 
     channel: Literal["link"]
-    schema: Literal["afbws.link.pair.v2"]
+    schema: Literal["afbws.link.pair.v3"]
     request_id: AfbwsCommonV1RequestId
     ids: list[Id]
-    items: NotRequired[list[LinkV2PairItem]]
-    rejected: NotRequired[list[LinkV2Rejection]]
+    items: NotRequired[list[LinkV3PairItem]]
+    rejected: NotRequired[list[LinkV3Rejection]]
 
 
-class LinkV2Pair2(TypedDict):
+class LinkV3Pair2(TypedDict):
     """
-    Request: `ids[]`, at least one (manager or owner; the virtual connector is rejected with `unsupported_action`). Response (same `request_id`): `items[]` — one `{id, item, pairing_string, expires_at}` per started pairing + `rejected[]`. No server push.
+    Запрос: `ids[]`, минимум один (только владелец). Ответ (тот же `request_id`): `items[]` — по одному `{id, item, pairing_string, expires_at}` на начатую привязку + `rejected[]`. Пуша нет (изменение записи — `paired`/`pairing_expires_at` — приходит пушем `afbws.link.set.v3`).
     """
 
     channel: Literal["link"]
-    schema: Literal["afbws.link.pair.v2"]
+    schema: Literal["afbws.link.pair.v3"]
     request_id: AfbwsCommonV1RequestId
     ids: NotRequired[list[Id]]
-    items: list[LinkV2PairItem]
-    rejected: list[LinkV2Rejection]
+    items: list[LinkV3PairItem]
+    rejected: list[LinkV3Rejection]
 
 
-LinkV2Pair: TypeAlias = LinkV2Pair1 | LinkV2Pair2
+LinkV3Pair: TypeAlias = LinkV3Pair1 | LinkV3Pair2
 
 
-class LinkV2PairItem(TypedDict):
+class LinkV3PairItem(TypedDict):
     id: str
-    item: LinkV2Entity
+    item: LinkConnectorV3
     pairing_string: str
     expires_at: str
 
 
-class LinkV2Rejection(TypedDict):
+class LinkV3Rejection(TypedDict):
     """
-    `item` (the current authoritative record) is only allowed with code `conflict`.
+    `item` (текущая авторитетная запись) допустим только с кодом `conflict`. Коды: forbidden — создание без capability `trade` или чужой коннектор; limit — достигнут предел `max_connectors`; conflict — у коннектора активные сделки (delete); validation_error — неверные данные, в т.ч. `type`/`broker` в правке; unsupported_action — команда неизвестна или не поддерживается типом коннектора; bf_offline — BF не на связи; not_paired — коннектор не привязан; not_found — нет такого коннектора (или он чужой).
     """
 
     id: str
     code: AfbwsCommonV1ErrorCode
     message: NotRequired[str]
     details: NotRequired[dict[str, Any]]
-    item: NotRequired[LinkV2Entity]
+    item: NotRequired[LinkConnectorV3]
 
 
-class LinkV2Restart(TypedDict):
-    """
-    Request: explicit `ids[]`, at least one — never implicitly picks the first accessible BF. Response (same `request_id`): `ids[]` for which the restart command was sent + `rejected[]`. No server push.
-    """
-
-    channel: Literal["link"]
-    schema: Literal["afbws.link.restart.v2"]
-    request_id: AfbwsCommonV1RequestId
-    ids: list[Id]
-    rejected: NotRequired[list[LinkV2Rejection]]
-
-
-class LinkV2Session(TypedDict):
+class LinkV3Session(TypedDict):
     account_id: str
-    dry_run: bool | None
     capabilities: dict[str, Any]
 
 
-class LinkV2Set(TypedDict):
+class LinkV3Set(TypedDict):
     """
-    Request (`request_id`, no `rejected`): `items[]` of role-chosen set input, at least one. Response (same `request_id`, `rejected` present): applied `items[]` (authoritative records, possibly empty) + `rejected[]` (per-item failures; `conflict` carries the current `item`). Push (no `request_id`): `items[]` (at least one) created/changed on the server's own initiative — upsert by `bf_id`; `rejected` is not allowed.
+    Запрос (`request_id`, без `rejected`): `items[]` входа set (link.connector.v3.json#/$defs/setInput), минимум один. Создание — элемент с новым `bf_id`; правка — существующий `bf_id` и изменяемые поля. Создание требует capability `trade` (иначе отказ `forbidden`) и укладывается в предел `max_connectors` (иначе отказ `limit`); `type`/`broker` в правке — отказ `validation_error`. Ответ (тот же `request_id`, `rejected` есть): применённые `items[]` (авторитетные записи, возможно пусто) + `rejected[]`. Пуш (без `request_id`): `items[]` (минимум один) созданных/изменённых — upsert по `bf_id`; `rejected` запрещён.
     """
 
     channel: Literal["link"]
-    schema: Literal["afbws.link.set.v2"]
+    schema: Literal["afbws.link.set.v3"]
     request_id: NotRequired[AfbwsCommonV1RequestId]
-    items: list[LinkV2Entity | LinkV2SetInput]
-    rejected: NotRequired[list[LinkV2Rejection]]
+    items: list[LinkConnectorV3 | LinkV3SetInput]
+    rejected: NotRequired[list[LinkV3Rejection]]
 
 
-LinkV2SetInput: TypeAlias = LinkUserSetInput | LinkAdminSetInput
-
-
-class LinkV2Status(TypedDict):
+class LinkV3SetInput(TypedDict):
     """
-    Request (`request_id`, no `items`): optional `ids[]` (none = every connector visible in the caller's usable view). Response (same `request_id`): `items[]` of status records (afbws.link.state.v2). Push (no `request_id`): `items[]` (at least one) of ONLY the statuses that changed — repeated heartbeats without a state change produce no push. `updated_at` of a record is the moment of its last state change. The first list/status request subscribes the connection to pushes.
+    Создание: новый `bf_id` (формат `bf-xxxx-xxxx-xxxx`, клиент задаёт сам), обязательны `type`, `broker`, `name` (проверяет бэкенд: схема допускает любой набор полей, обязательность по виду операции — не её дело). Правка: существующий `bf_id` и любые из `name`, `description`, `enabled`, `execution_policy`. `type` и `broker` в правке бэкенд отклоняет `rejected` с кодом `validation_error` (схема их допускает, решает бэкенд).
+    """
+
+    bf_id: str
+    type: NotRequired[str]
+    broker: NotRequired[str]
+    name: NotRequired[str]
+    description: NotRequired[str]
+    enabled: NotRequired[bool]
+    execution_policy: NotRequired[LinkConnectorExecutionPolicy]
+
+
+class LinkV3Status(TypedDict):
+    """
+    Запрос (`request_id`, без `items`): необязательный `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` записей статуса (afbws.link.state.v3). Пуш (без `request_id`): `items[]` (минимум один) ТОЛЬКО изменившихся статусов — повторные heartbeat без изменения состояния пуша не дают. `updated_at` записи — момент её последнего изменения. Первый запрос list/status подписывает соединение на пуши.
     """
 
     channel: Literal["link"]
-    schema: Literal["afbws.link.status.v2"]
+    schema: Literal["afbws.link.status.v3"]
     request_id: NotRequired[AfbwsCommonV1RequestId]
     ids: NotRequired[list[Id]]
-    items: NotRequired[list[LinkV2StatusItem]]
+    items: NotRequired[list[LinkV3StatusItem]]
 
 
-LinkChannelV2Message: TypeAlias = (
-    LinkV2List
-    | LinkV2Set
-    | LinkV2Delete
-    | LinkV2Pair
-    | LinkV2Restart
-    | LinkV2Status
-    | LinkV2Error
+LinkChannelV3Message: TypeAlias = (
+    LinkV3List
+    | LinkV3Set
+    | LinkV3Delete
+    | LinkV3Pair
+    | LinkV3Command
+    | LinkV3Status
+    | LinkV3Error
 )
 
 
-class LinkV2StatusItem(TypedDict):
+class LinkV3StatusItem(TypedDict):
     """
-    Runtime-only BF status — never carries name/broker/ACL/keys/policy/config, see link.user.v1.json/link.admin.v1.json for that. `updated_at` is the moment of the LAST STATE CHANGE (connected, heartbeat_stale, broker/daemon/session state), NOT of the last heartbeat: repeated session.heartbeat without any change neither move `updated_at` nor produce a push. There are no heartbeat timestamp/interval fields — the client only needs `heartbeat_stale`. `daemon` is null until the first daemon.status after connect; `session` is null whenever `connected` is false (disconnect resets both).
+    Только рантайм-состояние BF — никогда не несёт name/broker/type/политику/конфиг (это `afbws.link.connector.v3`). `updated_at` — момент ПОСЛЕДНЕГО ИЗМЕНЕНИЯ состояния (connected, heartbeat_stale, daemon/session), а не последнего heartbeat: повторные heartbeat без изменений не двигают `updated_at` и не дают пуша. Полей времени/интервала heartbeat нет, клиенту нужен только `heartbeat_stale`. `daemon` — null до первого daemon.status после подключения; `session` — null, пока `connected` = false (отключение сбрасывает оба). Для коннектора типа `session` `connected=false` — штатное состояние, не авария. `dry_run` в `session` нет: AFB его не хранит и не показывает.
     """
 
-    schema: Literal["afbws.link.state.v2"]
+    schema: Literal["afbws.link.state.v3"]
     bf_id: str
     connected: bool
     heartbeat_stale: bool
     updated_at: str
     daemon: DaemonStatusPayload | None
-    session: LinkV2Session | None
+    session: LinkV3Session | None
 
 
 class Liquidity(TypedDict):
@@ -6699,10 +6643,6 @@ class MarketV2DataTable(MarketV2Table):
 class MarketV2UnavailableEntry(TypedDict):
     field: str
     reason: Literal["unknown", "not_applicable", "no_access", "not_supported"]
-
-
-class Meta(TypedDict):
-    brokers: list[str]
 
 
 class Metrics(TypedDict):

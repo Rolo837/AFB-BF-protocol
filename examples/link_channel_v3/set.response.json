@@ -1,0 +1,20 @@
+{
+  "channel": "link",
+  "schema": "afbws.link.set.v3",
+  "request_id": "r2",
+  "items": [
+    {
+      "schema": "afbws.link.connector.v3",
+      "bf_id": "bf-32d4-4e2d-b9cd",
+      "type": "session",
+      "broker": "alfa",
+      "name": "Альфа",
+      "enabled": false,
+      "execution_policy": {},
+      "paired": false,
+      "pairing_expires_at": "2026-12-19T12:05:00Z",
+      "commands": []
+    }
+  ],
+  "rejected": []
+}

@@ -1,0 +1,7 @@
+{
+  "channel": "link",
+  "schema": "afbws.link.error.v3",
+  "request_id": "r8",
+  "code": "forbidden",
+  "message": "Создание коннектора требует права trade"
+}
