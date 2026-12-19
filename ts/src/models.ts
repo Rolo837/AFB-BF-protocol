@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: d2807565050e7b002f5b5940a7daac28723b135a1954a31c74bc5cd0c516199a
+ * source-hash: 01526333c4c7fc718af1d9e3b93de4b818294d48990109d2f01a1ead8f18b88c
  */
 
 /**
@@ -95,7 +95,7 @@ export type AccessV1UsersSetItem1 = {
   [k: string]: unknown;
 };
 /**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`orders`, the server push (a message WITHOUT `request_id`). `events` has no push; `journal` has a push of account events not tied to a deal; `error` is the single typed error. Operations: list, orders, events, cash, set, delete, reconcile, ledger, journal, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created together with the portfolio and CLOSED by the system when the portfolio is deleted: `lifecycle: closed`, it stays in `list`, read-only) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). A broker account of a connector is registered by the backend when the connector reports it; its number at the broker is `external_id` of the snapshot. Only the trading account of a connector is listed. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of an account is `set` (open / rename / reopen / unblock) and `delete` (a `virtual` account: physical removal without history, otherwise closing; a `closed` or `blocked` account of any kind: physical removal with the whole history); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it and a closed one is never reopened; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed | blocked`): `suspended`, `closed` and `blocked` accounts stay in `list`; `blocked` — the owner was blocked by staff, the account is read-only like a closed one and is unblocked by the owner with `set` + `lifecycle: active`; `closed` is read-only (`cash` / `reconcile` of a closed `virtual` or `bond` account: `conflict`; `ledger` stays available), a closed `virtual` account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot/order/eventRecord are this file's own strict shapes, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself.
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`orders`, the server push (a message WITHOUT `request_id`). `events` has no push; `journal` has a push of account events not tied to a deal; `error` is the single typed error. Operations: list, orders, events, cash, set, delete, reconcile, bind, ledger, journal, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created together with the portfolio and CLOSED by the system when the portfolio is deleted: `lifecycle: closed`, it stays in `list`, read-only) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). A broker account of a connector is registered by the backend when the connector reports it; its number at the broker is `external_id` of the snapshot. Only the trading account of a connector is listed. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of an account is `set` (open / rename / reopen / unblock) and `delete` (a `virtual` account: physical removal without history, otherwise closing; a `closed` or `blocked` account of any kind: physical removal with the whole history); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it and a closed one is never reopened; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed | blocked`): `suspended`, `closed` and `blocked` accounts stay in `list`; `blocked` — the owner was blocked by staff, the account is read-only like a closed one and is unblocked by the owner with `set` + `lifecycle: active`; `closed` is read-only (`cash` / `reconcile` of a closed `virtual` or `bond` account: `conflict`; `ledger` stays available), a closed `virtual` account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot/order/eventRecord are this file's own strict shapes, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself. `bind` links an AFB account (now a `bond` one) to a broker account or unlinks it (`afbws.account.bind.v2`): the link is stored ONLY on the account and is reported by the snapshot field `link`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccountChannelV2Message".
@@ -108,6 +108,7 @@ export type AccountChannelV2Message =
   | AfbwsAccountChannelV2_Set
   | AfbwsAccountChannelV2_Delete
   | AfbwsAccountChannelV2_Reconcile
+  | AfbwsAccountChannelV2_Bind
   | AfbwsAccountChannelV2_Ledger
   | AfbwsAccountChannelV2_Journal
   | AccountV2Error;
@@ -295,6 +296,37 @@ export type AfbwsAccountChannelV2_Reconcile = {
  */
 export type AfbwsCommonV1_InstrumentKey = string;
 /**
+ * Links an AFB account (now a `bond` one) to a broker account of a connector, or unlinks it. The link is stored only on the account (the connector record has no link). Request: `account_id` and `link` — an object `{bf_id, external_id}` links the account (the number must be in the `accounts` list of the connector, `afbws.link.connector.v3`), `null` unlinks it. Response (same `request_id`): `item` — the account snapshot after the change (its `link`). After unlinking the account is an ordinary one again (no link), its log is not changed. Refusals are `afbws.account.error.v2`: somebody else's account or connector — `forbidden`; no such connector, or the number is not in its list — `not_found`; the account is already linked (linking) or not linked (unlinking), the number is already taken by another account — `conflict`; an account of kind `broker` — `validation_error` (such accounts are created by the connector); a `closed` or `blocked` account — `conflict`. No server push.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsAccountChannelV2_Bind".
+ */
+export type AfbwsAccountChannelV2_Bind = {
+  [k: string]: unknown;
+} & {
+  channel: 'account';
+  schema: 'afbws.account.bind.v2';
+  request_id: AfbwsCommonV1_RequestId;
+  /**
+   * Id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for `virtual` and broker accounts; for a `bond` account — `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced).
+   */
+  account_id?: string;
+  /**
+   * Request only: `{bf_id, external_id}` — link, null — unlink.
+   */
+  link?: {
+    /**
+     * Id of the connector (BF) whose broker account is linked.
+     */
+    bf_id: string;
+    /**
+     * Account number at the broker; it must be in the `accounts` list of the connector record (afbws.link.connector.v3).
+     */
+    external_id: string;
+  } | null;
+  item?: AccountV2Snapshot4;
+};
+/**
  * Serves `virtual` and `bond` accounts (a broker account: `not_supported`). Request: `account_id`, optional `before` (opaque cursor string taken from a previous response `next`: return entries older than it), optional `limit` (1..200). Entries are returned newest first (new -> old). Response (same `request_id`, with `items`): `account_id`, `items[]` (accountOp), `next` — the opaque cursor to pass as `before` for the next page, or null at the end. The client must not parse or construct cursors. No server push.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -475,6 +507,22 @@ export type AfbwsCommonV1_ErrorCode =
   | 'busy'
   | 'not_supported'
   | 'limit';
+/**
+ * `{bf_id, external_id}` — the account is linked to the broker account `external_id` of the connector `bf_id`; null — not linked.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsAccountChannelV2_AccountLink".
+ */
+export type AfbwsAccountChannelV2_AccountLink = {
+  /**
+   * Id of the connector (BF) whose broker account is linked.
+   */
+  bf_id: string;
+  /**
+   * Account number at the broker; it must be in the `accounts` list of the connector record (afbws.link.connector.v3).
+   */
+  external_id: string;
+} | null;
 /**
  * Negotiated via auth.support/auth_ok.support (capability id afbws.alarm.channel.v2). Items are afb.alarm.v2 (`instrument_key` instead of `ticker`). Same convention as afbws.market: ONE schema id per message (`afbws.alarm.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request and its response (a response echoes `request_id`). Collections are arrays (`items[]`, `ids[]`, `instrument_keys[]`), so bulk operations are single messages; partial failures come back in `rejected[]`. `triggered` is the only server push (no `request_id`). See AFB/docs/ENTITY_WS_PROTOCOL.md.
  *
@@ -937,7 +985,7 @@ export type AfbwsBondsChannelV1_PositionsSet = {
       quantity: number;
     }[]
   ];
-  item?: AccountV2Snapshot4;
+  item?: AccountV2Snapshot5;
   /**
    * Response only.
    */
@@ -2447,7 +2495,7 @@ export type AfbwsPortfolioChannelV1_MsgPositionsSet = {
       quantity: number;
     }[]
   ];
-  item?: AccountV2Snapshot5;
+  item?: AccountV2Snapshot6;
   /**
    * Response only.
    */
@@ -3898,6 +3946,19 @@ export interface AccountV2Snapshot {
    */
   external_id: string | null;
   /**
+   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   */
+  link: {
+    /**
+     * Id of the connector (BF) whose broker account is linked.
+     */
+    bf_id: string;
+    /**
+     * Account number at the broker; it must be in the `accounts` list of the connector record (afbws.link.connector.v3).
+     */
+    external_id: string;
+  } | null;
+  /**
    * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
   lifecycle: 'active' | 'suspended' | 'closed' | 'blocked';
@@ -4021,6 +4082,19 @@ export interface AccountV2Snapshot1 {
    */
   external_id: string | null;
   /**
+   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   */
+  link: {
+    /**
+     * Id of the connector (BF) whose broker account is linked.
+     */
+    bf_id: string;
+    /**
+     * Account number at the broker; it must be in the `accounts` list of the connector record (afbws.link.connector.v3).
+     */
+    external_id: string;
+  } | null;
+  /**
    * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
   lifecycle: 'active' | 'suspended' | 'closed' | 'blocked';
@@ -4078,6 +4152,19 @@ export interface AccountV2Snapshot2 {
    * Broker accounts only: the account number at the broker (as reported by the connector); null for `virtual` and `bond`.
    */
   external_id: string | null;
+  /**
+   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   */
+  link: {
+    /**
+     * Id of the connector (BF) whose broker account is linked.
+     */
+    bf_id: string;
+    /**
+     * Account number at the broker; it must be in the `accounts` list of the connector record (afbws.link.connector.v3).
+     */
+    external_id: string;
+  } | null;
   /**
    * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
@@ -4148,6 +4235,90 @@ export interface AccountV2Snapshot3 {
    * Broker accounts only: the account number at the broker (as reported by the connector); null for `virtual` and `bond`.
    */
   external_id: string | null;
+  /**
+   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   */
+  link: {
+    /**
+     * Id of the connector (BF) whose broker account is linked.
+     */
+    bf_id: string;
+    /**
+     * Account number at the broker; it must be in the `accounts` list of the connector record (afbws.link.connector.v3).
+     */
+    external_id: string;
+  } | null;
+  /**
+   * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
+   */
+  lifecycle: 'active' | 'suspended' | 'closed' | 'blocked';
+  /**
+   * True for the account orders are placed on. Only the trading account of a connector is listed, so it is true for every broker account; always true for `virtual` and `bond`.
+   */
+  tradable: boolean;
+  /**
+   * Broker / virtual accounts only (every `bf_id` except `bond`; required there, forbidden for `bond`).
+   */
+  readonly?: boolean;
+  /**
+   * `bf_id: bond` only (required there, forbidden for other accounts). Owner of the portfolio account. An EMPTY object `{}` means the account is the caller's own. For a public account of somebody else (read-only for the caller) `name` and `tier` describe the owner; `null` means the owner is unknown.
+   */
+  owner?: {
+    /**
+     * Display name of the owner; null — unknown. Absent for the caller's own account.
+     */
+    name?: string | null;
+    /**
+     * Tier of the owner (e.g. `admin`, `manager`); null — unknown. Absent for the caller's own account.
+     */
+    tier?: string | null;
+  };
+  status: 'ok' | 'stale' | 'error';
+  /**
+   * Стоимость счёта в базовой валюте. У облигационного (`bf_id: bond`) счёта: деньги + Σ qty × (чистая цена + текущий НКД) × курс; `null`, если при известной цене неизвестен НКД (или не хватает цены/курса для оценки). Для `virtual` счёта: деньги + оценка позиций; `null`, если у позиции нет цены или нужного курса валюты.
+   */
+  equity: string | null;
+  /**
+   * Cash balances, one entry per currency. For `bf_id: bond` account money is held ONLY in the account base currency: at most one element. A `virtual` account is the same: `cash[]` has one element in the base currency; a bought currency is a position of the CETS pair, not a cash element.
+   */
+  cash: PayloadsBrokerAccounts_CashBalance[];
+  positions: AfbwsAccountChannelV2_Position[];
+  as_of?: string;
+}
+/**
+ * Response only.
+ */
+export interface AccountV2Snapshot4 {
+  bf_id: AccountV2BfId;
+  /**
+   * Id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for `virtual` and broker accounts; for a `bond` account — `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced).
+   */
+  account_id: string;
+  /**
+   * Account kind: `virtual` (trading simulation), `bond` (portfolio account), `broker` (the trading account of a broker connector).
+   */
+  kind: 'virtual' | 'bond' | 'broker';
+  /**
+   * Display name: the account name for `virtual`, the portfolio name for `bond` (for a closed `bond` account: the portfolio name at the moment of closing); null for a broker account.
+   */
+  name: string | null;
+  /**
+   * Broker accounts only: the account number at the broker (as reported by the connector); null for `virtual` and `bond`.
+   */
+  external_id: string | null;
+  /**
+   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   */
+  link: {
+    /**
+     * Id of the connector (BF) whose broker account is linked.
+     */
+    bf_id: string;
+    /**
+     * Account number at the broker; it must be in the `accounts` list of the connector record (afbws.link.connector.v3).
+     */
+    external_id: string;
+  } | null;
   /**
    * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
@@ -5684,7 +5855,7 @@ export interface AfbwsBondsChannelV1_PortfolioRejection {
 /**
  * Response only.
  */
-export interface AccountV2Snapshot4 {
+export interface AccountV2Snapshot5 {
   bf_id: AccountV2BfId;
   /**
    * Id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for `virtual` and broker accounts; for a `bond` account — `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced).
@@ -5702,6 +5873,19 @@ export interface AccountV2Snapshot4 {
    * Broker accounts only: the account number at the broker (as reported by the connector); null for `virtual` and `bond`.
    */
   external_id: string | null;
+  /**
+   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   */
+  link: {
+    /**
+     * Id of the connector (BF) whose broker account is linked.
+     */
+    bf_id: string;
+    /**
+     * Account number at the broker; it must be in the `accounts` list of the connector record (afbws.link.connector.v3).
+     */
+    external_id: string;
+  } | null;
   /**
    * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */
@@ -9309,6 +9493,19 @@ export interface LinkConnectorV3 {
    * Команды (операция `command`), доступные этому коннектору: реестр команд бэкенда по типу (сейчас `["restart"]` у `daemon`, `[]` у `session`). Действия в интерфейсе строятся по этому списку.
    */
   commands: string[];
+  /**
+   * Broker accounts available by the connector's token, from the last BF report (`broker.accounts`); stored with the connector. An empty array — no report yet. The record has no link of an AFB account (it is stored on the account, `afbws.account.bind.v2`). Read when choosing a broker account to link.
+   */
+  accounts: {
+    /**
+     * Account number at the broker.
+     */
+    external_id: string;
+    /**
+     * The token gives read-only access to this account.
+     */
+    readonly: boolean;
+  }[];
 }
 /**
  * База политики исполнения сделок на этом коннекторе.
@@ -9995,7 +10192,7 @@ export interface AfbwsPortfolioChannelV1_PortfolioRejection {
 /**
  * Response only.
  */
-export interface AccountV2Snapshot5 {
+export interface AccountV2Snapshot6 {
   bf_id: AccountV2BfId;
   /**
    * Id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for `virtual` and broker accounts; for a `bond` account — `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced).
@@ -10013,6 +10210,19 @@ export interface AccountV2Snapshot5 {
    * Broker accounts only: the account number at the broker (as reported by the connector); null for `virtual` and `bond`.
    */
   external_id: string | null;
+  /**
+   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   */
+  link: {
+    /**
+     * Id of the connector (BF) whose broker account is linked.
+     */
+    bf_id: string;
+    /**
+     * Account number at the broker; it must be in the `accounts` list of the connector record (afbws.link.connector.v3).
+     */
+    external_id: string;
+  } | null;
   /**
    * Account life state. `active`: normal operation (deals are published to it, money moves, it is offered when choosing an account for a plan). `suspended`: set by the system when the source does not confirm the account (a broker account: the connector's report has no such account, or the connector was removed; a bond account: the portfolio is unavailable); reverts to `active` automatically when the source confirms it again; while suspended, publishing / moving a deal to the account and money operations are forbidden. `closed`: closed by the user (`account.delete` of an account with history) or, for a bond account, by the system when the portfolio is deleted; read-only, the whole history stays available; the user may reopen an account closed by the user (`account.set` with `lifecycle: active`), an account closed by the system is not reopened by the user. `closed`/`suspended` accounts stay in `account.list`. `blocked`: set by the system when the account's owner is blocked by staff (`afbws.access.users.block.v1`) — the account (except a `closed` one) becomes `blocked`; trading commands are rejected, deals are not published to it, money operations and `reconcile` are forbidden (`conflict`), it is not offered when choosing an account for a plan; read-only, the whole history stays available. When the owner is unblocked the account STAYS `blocked`: the owner unblocks it himself with `account.set` (`lifecycle: active`). A `blocked` account stays in `account.list`.
    */

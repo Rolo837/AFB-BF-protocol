@@ -10,6 +10,7 @@
       "lifecycle": "active",
       "name": "Облигации",
       "external_id": null,
+      "link": null,
       "tradable": true,
       "owner": {},
       "status": "ok",

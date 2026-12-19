@@ -27,6 +27,7 @@ _ITEM = {
     "paired": True,
     "pairing_expires_at": None,
     "commands": ["restart"],
+    "accounts": [{"external_id": "1899011", "readonly": False}],
 }
 
 _STATUS_ITEM = {
@@ -73,12 +74,12 @@ def test_record_valid(registry):
     no_descr = {k: v for k, v in _ITEM.items() if k != "description"}
     _validator(LINK_CONNECTOR_ID, "", registry).validate(
         {**no_descr, "type": "session", "enabled": False, "paired": False,
-         "pairing_expires_at": "2026-12-19T12:05:00Z", "commands": []}
+         "pairing_expires_at": "2026-12-19T12:05:00Z", "commands": [], "accounts": []}
     )
 
 
 @pytest.mark.parametrize("field", [
-    "type", "broker", "name", "enabled", "execution_policy", "paired", "pairing_expires_at", "commands",
+    "type", "broker", "name", "enabled", "execution_policy", "paired", "pairing_expires_at", "commands", "accounts",
 ])
 def test_record_requires_field(field, registry):
     from jsonschema import ValidationError
@@ -340,3 +341,17 @@ def test_no_message_def_declares_a_type_property():
 def test_support_id():
     doc = json.loads((_SPEC / "link.channel.v3.json").read_text())
     assert doc["x-afbws-support-id"] == "afbws.link.channel.v3"
+
+
+@pytest.mark.parametrize("accounts", [
+    [{"external_id": "1", "readonly": "yes"}],
+    [{"external_id": "1"}],
+    [{"readonly": True}],
+    [{"external_id": "1", "readonly": True, "x": 1}],
+    "1",
+])
+def test_record_accounts_invalid(accounts, registry):
+    from jsonschema import ValidationError
+
+    with pytest.raises(ValidationError):
+        _validator(LINK_CONNECTOR_ID, "", registry).validate({**_ITEM, "accounts": accounts})

@@ -10,6 +10,8 @@
 
 ### Added
 - **`afbws/common.v1.json`** `$defs.accessLimits`: новый обязательный ключ лимита `max_connectors` (integer, ≥0, по умолчанию 2) — сколько коннекторов BF (не удалённых) может создать пользователь; создание требует capability `trade`. Обновлены примеры auth/access и `docs/PROTOCOL.md`. Сгенерировано: `models.ts`, `models_generated.py`.
+- Канал account v2: операция bind (afbws.account.bind.v2) — привязка/отвязка счёта AFB к счёту брокера; accountSnapshot получает обязательное поле link {bf_id, external_id} | null
+- link.connector.v3: обязательное поле accounts [{external_id, readonly}] — счета под токеном коннектора из последнего отчёта BF (пустой массив — отчёта не было)
 
 ### Changed
 - brokers перенесён из auth.v1 в ответ afbws.link.list.v3

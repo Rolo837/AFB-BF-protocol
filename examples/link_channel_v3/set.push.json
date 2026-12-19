@@ -18,6 +18,16 @@
       "pairing_expires_at": null,
       "commands": [
         "restart"
+      ],
+      "accounts": [
+        {
+          "external_id": "1899011",
+          "readonly": false
+        },
+        {
+          "external_id": "1899012",
+          "readonly": true
+        }
       ]
     }
   ]

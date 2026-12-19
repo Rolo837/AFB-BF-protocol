@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: d2807565050e7b002f5b5940a7daac28723b135a1954a31c74bc5cd0c516199a
+# source-hash: 01526333c4c7fc718af1d9e3b93de4b818294d48990109d2f01a1ead8f18b88c
 
 from __future__ import annotations
 
@@ -522,6 +522,11 @@ class AccessWindow(TypedDict):
 
 
 class Account(TypedDict):
+    external_id: str
+    readonly: bool
+
+
+class Account1(TypedDict):
     """
     A free bond account.
     """
@@ -626,6 +631,7 @@ class AccountV2Snapshot(TypedDict):
     kind: Literal["virtual", "bond", "broker"]
     name: str | None
     external_id: str | None
+    link: AfbwsAccountChannelV2AccountLink
     lifecycle: Literal["active", "suspended", "closed", "blocked"]
     tradable: bool
     readonly: NotRequired[bool]
@@ -678,6 +684,18 @@ class AfbwsAccessChannelV1UsersTransfer(TypedDict):
     count: NotRequired[int]
 
 
+class AfbwsAccountChannelV2AccountLink1(TypedDict):
+    """
+    `{bf_id, external_id}` — the account is linked to the broker account `external_id` of the connector `bf_id`; null — not linked.
+    """
+
+    bf_id: str
+    external_id: str
+
+
+AfbwsAccountChannelV2AccountLink: TypeAlias = AfbwsAccountChannelV2AccountLink1 | None
+
+
 class AfbwsAccountChannelV2AccountOp(TypedDict):
     """
     A light journal of facts: rows are independent (no ids, no links between rows). Decimal strings for money and prices. ALL account money is in the account base currency, so `amount` is always in the base currency; the instrument currency appears only in `price` / `accrued_int` and, when it differs from the base one, in `fx_currency` / `fx_rate`. No spread and no fees. `kind`: deposit | withdraw (user cash movement), buy | sell (emulated at LAST MOEX, by a quantity edit or an auto-sale), coupon | amortization | redemption (income credited by the schedule), reconcile (manual or broker-sync correction, written by `afbws.account.reconcile.v2`: a position row has the NEW quantity / average price and amount 0; a cash row has no instrument_key and `amount` = new balance minus the previous one), futures_result (virtual account only: the result of a futures position reduction, see `kind`). Futures `buy` / `sell` of a virtual account move no money (`amount` = 0); the realized result is a separate `futures_result` row. `deal_id` is present on `buy` / `sell` of a deal and on `futures_result` of the execution that closes (reduces) the position; it is absent on `deposit` / `withdraw` / `reconcile`.
@@ -707,6 +725,19 @@ class AfbwsAccountChannelV2AccountOp(TypedDict):
     source: NotRequired[
         Literal["manual", "deal", "redemption", "expiration", "migration"]
     ]
+
+
+class AfbwsAccountChannelV2Bind(TypedDict):
+    """
+    Links an AFB account (now a `bond` one) to a broker account of a connector, or unlinks it. The link is stored only on the account (the connector record has no link). Request: `account_id` and `link` — an object `{bf_id, external_id}` links the account (the number must be in the `accounts` list of the connector, `afbws.link.connector.v3`), `null` unlinks it. Response (same `request_id`): `item` — the account snapshot after the change (its `link`). After unlinking the account is an ordinary one again (no link), its log is not changed. Refusals are `afbws.account.error.v2`: somebody else's account or connector — `forbidden`; no such connector, or the number is not in its list — `not_found`; the account is already linked (linking) or not linked (unlinking), the number is already taken by another account — `conflict`; an account of kind `broker` — `validation_error` (such accounts are created by the connector); a `closed` or `blocked` account — `conflict`. No server push.
+    """
+
+    channel: Literal["account"]
+    schema: Literal["afbws.account.bind.v2"]
+    request_id: AfbwsCommonV1RequestId
+    account_id: NotRequired[AccountV2AccountId]
+    link: NotRequired[AfbwsAccountChannelV2AccountLink]
+    item: NotRequired[AccountV2Snapshot]
 
 
 class AfbwsAccountChannelV2Cash(TypedDict):
@@ -2095,6 +2126,7 @@ AccountChannelV2Message: TypeAlias = (
     | AfbwsAccountChannelV2Set
     | AfbwsAccountChannelV2Delete
     | AfbwsAccountChannelV2Reconcile
+    | AfbwsAccountChannelV2Bind
     | AfbwsAccountChannelV2Ledger
     | AfbwsAccountChannelV2Journal
     | AccountV2Error
@@ -2793,7 +2825,7 @@ class AfbwsPortfolioChannelV1MsgAccountsFree(TypedDict):
     channel: Literal["portfolio"]
     schema: Literal["afbws.portfolio.accounts.free.v1"]
     request_id: AfbwsCommonV1RequestId
-    accounts: NotRequired[list[Account]]
+    accounts: NotRequired[list[Account1]]
 
 
 class AfbwsPortfolioChannelV1MsgError(TypedDict):
@@ -6051,6 +6083,7 @@ class LinkConnectorV3(TypedDict):
     paired: bool
     pairing_expires_at: str | None
     commands: list[Command]
+    accounts: list[Account]
 
 
 class LinkV3Command(TypedDict):
