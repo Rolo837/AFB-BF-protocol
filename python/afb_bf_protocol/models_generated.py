@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 80fc4700e9fa5dda26453f0380dc493ea09b308e715acc907d2c5963a72ef9cd
+# source-hash: 01526333c4c7fc718af1d9e3b93de4b818294d48990109d2f01a1ead8f18b88c
 
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ class AccessLimits(TypedDict):
     max_primitives_per_user: int
     max_sets: int
     max_favorite_colors: int
+    max_connectors: int
 
 
 AccessMode: TypeAlias = Literal["full", "basic"]
@@ -521,6 +522,11 @@ class AccessWindow(TypedDict):
 
 
 class Account(TypedDict):
+    external_id: str
+    readonly: bool
+
+
+class Account1(TypedDict):
     """
     A free bond account.
     """
@@ -625,6 +631,7 @@ class AccountV2Snapshot(TypedDict):
     kind: Literal["virtual", "bond", "broker"]
     name: str | None
     external_id: str | None
+    link: AfbwsAccountChannelV2AccountLink
     lifecycle: Literal["active", "suspended", "closed", "blocked"]
     tradable: bool
     readonly: NotRequired[bool]
@@ -677,6 +684,18 @@ class AfbwsAccessChannelV1UsersTransfer(TypedDict):
     count: NotRequired[int]
 
 
+class AfbwsAccountChannelV2AccountLink1(TypedDict):
+    """
+    `{bf_id, external_id}` — the account is linked to the broker account `external_id` of the connector `bf_id`; null — not linked.
+    """
+
+    bf_id: str
+    external_id: str
+
+
+AfbwsAccountChannelV2AccountLink: TypeAlias = AfbwsAccountChannelV2AccountLink1 | None
+
+
 class AfbwsAccountChannelV2AccountOp(TypedDict):
     """
     A light journal of facts: rows are independent (no ids, no links between rows). Decimal strings for money and prices. ALL account money is in the account base currency, so `amount` is always in the base currency; the instrument currency appears only in `price` / `accrued_int` and, when it differs from the base one, in `fx_currency` / `fx_rate`. No spread and no fees. `kind`: deposit | withdraw (user cash movement), buy | sell (emulated at LAST MOEX, by a quantity edit or an auto-sale), coupon | amortization | redemption (income credited by the schedule), reconcile (manual or broker-sync correction, written by `afbws.account.reconcile.v2`: a position row has the NEW quantity / average price and amount 0; a cash row has no instrument_key and `amount` = new balance minus the previous one), futures_result (virtual account only: the result of a futures position reduction, see `kind`). Futures `buy` / `sell` of a virtual account move no money (`amount` = 0); the realized result is a separate `futures_result` row. `deal_id` is present on `buy` / `sell` of a deal and on `futures_result` of the execution that closes (reduces) the position; it is absent on `deposit` / `withdraw` / `reconcile`.
@@ -706,6 +725,19 @@ class AfbwsAccountChannelV2AccountOp(TypedDict):
     source: NotRequired[
         Literal["manual", "deal", "redemption", "expiration", "migration"]
     ]
+
+
+class AfbwsAccountChannelV2Bind(TypedDict):
+    """
+    Links an AFB account (now a `bond` one) to a broker account of a connector, or unlinks it. The link is stored only on the account (the connector record has no link). Request: `account_id` and `link` — an object `{bf_id, external_id}` links the account (the number must be in the `accounts` list of the connector, `afbws.link.connector.v3`), `null` unlinks it. Response (same `request_id`): `item` — the account snapshot after the change (its `link`). After unlinking the account is an ordinary one again (no link), its log is not changed. Refusals are `afbws.account.error.v2`: somebody else's account or connector — `forbidden`; no such connector, or the number is not in its list — `not_found`; the account is already linked (linking) or not linked (unlinking), the number is already taken by another account — `conflict`; an account of kind `broker` — `validation_error` (such accounts are created by the connector); a `closed` or `blocked` account — `conflict`. No server push.
+    """
+
+    channel: Literal["account"]
+    schema: Literal["afbws.account.bind.v2"]
+    request_id: AfbwsCommonV1RequestId
+    account_id: NotRequired[AccountV2AccountId]
+    link: NotRequired[AfbwsAccountChannelV2AccountLink]
+    item: NotRequired[AccountV2Snapshot]
 
 
 class AfbwsAccountChannelV2Cash(TypedDict):
@@ -2094,6 +2126,7 @@ AccountChannelV2Message: TypeAlias = (
     | AfbwsAccountChannelV2Set
     | AfbwsAccountChannelV2Delete
     | AfbwsAccountChannelV2Reconcile
+    | AfbwsAccountChannelV2Bind
     | AfbwsAccountChannelV2Ledger
     | AfbwsAccountChannelV2Journal
     | AccountV2Error
@@ -2792,7 +2825,7 @@ class AfbwsPortfolioChannelV1MsgAccountsFree(TypedDict):
     channel: Literal["portfolio"]
     schema: Literal["afbws.portfolio.accounts.free.v1"]
     request_id: AfbwsCommonV1RequestId
-    accounts: NotRequired[list[Account]]
+    accounts: NotRequired[list[Account1]]
 
 
 class AfbwsPortfolioChannelV1MsgError(TypedDict):
@@ -3428,7 +3461,7 @@ class Amount(TypedDict):
 
 class AuthV1(TypedDict):
     """
-    Request (client -> server, first message; no `user_id`): `request_id`, `support`, `version`, optional `session_id`. The session is taken from the `afb_session` cookie, or from `session_id` when the cookie is absent/invalid (iframe). `version` (frontend build) is logged for monitoring only — never parsed, compared or used to gate behaviour; all behaviour is gated on `support` alone. Response (same `request_id`): `user_id`, `name`, `timezone`, `brokers`, `support`, `access`, optional `password_required`; `support` — the backend's own declared afbws capability ids (not the intersection; the client computes it). Push (no `request_id`): the whole response, sent when the effective `access` of the connection changes; the client replaces its auth state (в т.ч. в полночь пояса сервера, когда меняется `trial.days_left`/`grace.days_left`, и после afbws.access.trial.start.v1).
+    Request (client -> server, first message; no `user_id`): `request_id`, `support`, `version`, optional `session_id`. The session is taken from the `afb_session` cookie, or from `session_id` when the cookie is absent/invalid (iframe). `version` (frontend build) is logged for monitoring only — never parsed, compared or used to gate behaviour; all behaviour is gated on `support` alone. Response (same `request_id`): `user_id`, `name`, `timezone`, `support`, `access`, optional `password_required`; `support` — the backend's own declared afbws capability ids (not the intersection; the client computes it). Push (no `request_id`): the whole response, sent when the effective `access` of the connection changes; the client replaces its auth state (в т.ч. в полночь пояса сервера, когда меняется `trial.days_left`/`grace.days_left`, и после afbws.access.trial.start.v1).
     """
 
     channel: Literal["auth"]
@@ -3441,7 +3474,6 @@ class AuthV1(TypedDict):
     name: NotRequired[str]
     password_required: NotRequired[bool]
     timezone: NotRequired[str]
-    brokers: NotRequired[list[str]]
     access: NotRequired[Access]
 
 
@@ -3471,37 +3503,6 @@ class Backstop(TypedDict):
     take_profit: NotRequired[bool]
 
 
-class BfRegistryEntry(TypedDict):
-    """
-    Shared public-view basis for `bfs` (registry push) — see BFRegistryEntry.to_public_dict() in AFB/backend/trade/models.py.
-    """
-
-    bf_id: str
-    name: str
-    enabled: bool
-    broker: str
-    protocol: str
-
-
-class BfsRegistryEntry(BfRegistryEntry):
-    connected: bool
-    dry_run: bool
-    dry_run_afb: NotRequired[bool]
-    dry_run_bf: NotRequired[bool]
-    account_id: NotRequired[str]
-    capabilities: NotRequired[dict[str, Any]]
-    daemon: NotRequired[dict[str, Any]]
-
-
-class BfsRegistryPush(TypedDict):
-    """
-    See AFB/docs/WS_EXECUTION_CHANNELS.md#bfs--registry and ExecutionService.accessible_bfs_map (AFB/backend/trade/service.py) — extends the public registry-entry minimum with runtime keys.
-    """
-
-    type: Literal["registry"]
-    data: Data
-
-
 class Binding(TypedDict):
     account_id: NotRequired[str]
     symbol: NotRequired[str]
@@ -3510,6 +3511,9 @@ class Binding(TypedDict):
 class Breakpoints(TypedDict):
     lg: NotRequired[int]
     xl: NotRequired[int]
+
+
+Broker: TypeAlias = str
 
 
 class BrokerAccountsPayload(TypedDict):
@@ -4147,10 +4151,6 @@ class DaemonStatusPayload(TypedDict):
     severity: NotRequired[Literal["ok", "warning", "critical"]]
     health: NotRequired[Health]
     changes: NotRequired[list[Change]]
-
-
-class Data(TypedDict):
-    bfs: list[BfsRegistryEntry]
 
 
 class Dataset(TypedDict):
@@ -6083,6 +6083,7 @@ class LinkConnectorV3(TypedDict):
     paired: bool
     pairing_expires_at: str | None
     commands: list[Command]
+    accounts: list[Account]
 
 
 class LinkV3Command(TypedDict):
@@ -6125,7 +6126,7 @@ class LinkV3Error(TypedDict):
 
 class LinkV3List(TypedDict):
     """
-    Запрос (`request_id`, без `items`): необязательный фильтр `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` — записи afbws.link.connector.v3 (только свои). Пуш (без `request_id`, по инициативе сервера): `items[]` (минимум один) созданных/изменённых коннекторов — upsert по `bf_id`, не снимок; удаление — пуш `afbws.link.delete.v3`. Первый запрос list/status подписывает соединение на пуши link. Отдельного `get` нет: используйте `ids`.
+    Запрос (`request_id`, без `items`): необязательный фильтр `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` — записи afbws.link.connector.v3 (только свои) и обязательный `brokers[]` — брокеры для формы создания коннектора (список перенесён из `afbws.auth.v1`); в запросе и в пуше `brokers` запрещён. Пуш (без `request_id`, по инициативе сервера): `items[]` (минимум один) созданных/изменённых коннекторов — upsert по `bf_id`, не снимок; удаление — пуш `afbws.link.delete.v3`. Первый запрос list/status подписывает соединение на пуши link. Отдельного `get` нет: используйте `ids`.
     """
 
     channel: Literal["link"]
@@ -6133,6 +6134,7 @@ class LinkV3List(TypedDict):
     request_id: NotRequired[AfbwsCommonV1RequestId]
     ids: NotRequired[list[Id]]
     items: NotRequired[list[LinkConnectorV3]]
+    brokers: NotRequired[list[Broker]]
 
 
 class LinkV3Pair1(TypedDict):

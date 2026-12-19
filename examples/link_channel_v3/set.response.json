@@ -13,7 +13,8 @@
       "execution_policy": {},
       "paired": false,
       "pairing_expires_at": "2026-12-19T12:05:00Z",
-      "commands": []
+      "commands": [],
+      "accounts": []
     }
   ],
   "rejected": []

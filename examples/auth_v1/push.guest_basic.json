@@ -6,7 +6,6 @@
   "support": [
     "afbws.auth.v1"
   ],
-  "brokers": [],
   "access": {
     "tier": "guest",
     "capabilities": [],
@@ -14,7 +13,8 @@
       "max_favorites_tickers": 10,
       "max_primitives_per_user": 20,
       "max_sets": 3,
-      "max_favorite_colors": 1
+      "max_favorite_colors": 1,
+      "max_connectors": 2
     },
     "mode": "basic",
     "trial": {

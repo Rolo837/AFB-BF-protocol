@@ -9,9 +9,6 @@
     "afbws.auth.v1",
     "afbws.access.channel.v1"
   ],
-  "brokers": [
-    "finam-arena"
-  ],
   "access": {
     "tier": "user",
     "capabilities": [
@@ -24,7 +21,8 @@
       "max_favorites_tickers": 42,
       "max_primitives_per_user": 100,
       "max_sets": 20,
-      "max_favorite_colors": 5
+      "max_favorite_colors": 5,
+      "max_connectors": 2
     },
     "mode": "full",
     "trial": null,

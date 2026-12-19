@@ -14,7 +14,8 @@
     "execution_policy",
     "paired",
     "pairing_expires_at",
-    "commands"
+    "commands",
+    "accounts"
   ],
   "additionalProperties": false,
   "properties": {
@@ -71,6 +72,28 @@
         "minLength": 1
       },
       "description": "Команды (операция `command`), доступные этому коннектору: реестр команд бэкенда по типу (сейчас `[\"restart\"]` у `daemon`, `[]` у `session`). Действия в интерфейсе строятся по этому списку."
+    },
+    "accounts": {
+      "type": "array",
+      "description": "Broker accounts available by the connector's token, from the last BF report (`broker.accounts`); stored with the connector. An empty array — no report yet. The record has no link of an AFB account (it is stored on the account, `afbws.account.bind.v2`). Read when choosing a broker account to link.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "external_id",
+          "readonly"
+        ],
+        "properties": {
+          "external_id": {
+            "type": "string",
+            "description": "Account number at the broker."
+          },
+          "readonly": {
+            "type": "boolean",
+            "description": "The token gives read-only access to this account."
+          }
+        }
+      }
     }
   },
   "$defs": {

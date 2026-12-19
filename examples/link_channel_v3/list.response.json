@@ -2,6 +2,10 @@
   "channel": "link",
   "schema": "afbws.link.list.v3",
   "request_id": "r1",
+  "brokers": [
+    "finam",
+    "finam-arena"
+  ],
   "items": [
     {
       "schema": "afbws.link.connector.v3",
@@ -19,6 +23,16 @@
       "pairing_expires_at": null,
       "commands": [
         "restart"
+      ],
+      "accounts": [
+        {
+          "external_id": "1899011",
+          "readonly": false
+        },
+        {
+          "external_id": "1899012",
+          "readonly": true
+        }
       ]
     },
     {
@@ -31,7 +45,8 @@
       "execution_policy": {},
       "paired": false,
       "pairing_expires_at": "2026-12-19T12:05:00Z",
-      "commands": []
+      "commands": [],
+      "accounts": []
     }
   ]
 }

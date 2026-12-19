@@ -27,6 +27,7 @@ _ITEM = {
     "paired": True,
     "pairing_expires_at": None,
     "commands": ["restart"],
+    "accounts": [{"external_id": "1899011", "readonly": False}],
 }
 
 _STATUS_ITEM = {
@@ -73,12 +74,12 @@ def test_record_valid(registry):
     no_descr = {k: v for k, v in _ITEM.items() if k != "description"}
     _validator(LINK_CONNECTOR_ID, "", registry).validate(
         {**no_descr, "type": "session", "enabled": False, "paired": False,
-         "pairing_expires_at": "2026-12-19T12:05:00Z", "commands": []}
+         "pairing_expires_at": "2026-12-19T12:05:00Z", "commands": [], "accounts": []}
     )
 
 
 @pytest.mark.parametrize("field", [
-    "type", "broker", "name", "enabled", "execution_policy", "paired", "pairing_expires_at", "commands",
+    "type", "broker", "name", "enabled", "execution_policy", "paired", "pairing_expires_at", "commands", "accounts",
 ])
 def test_record_requires_field(field, registry):
     from jsonschema import ValidationError
@@ -184,8 +185,8 @@ def test_status_session_rejects_dry_run(extra, registry):
 def test_list(registry):
     _ok(registry, _m("list", request_id="r1"))
     _ok(registry, _m("list", request_id="r1", ids=["bf-1"]))
-    _ok(registry, _m("list", request_id="r1", items=[_ITEM]))
-    _ok(registry, _m("list", request_id="r1", items=[]))
+    _ok(registry, _m("list", request_id="r1", items=[_ITEM], brokers=["finam", "finam-arena"]))
+    _ok(registry, _m("list", request_id="r1", items=[], brokers=[]))
     _ok(registry, _m("list", items=[_ITEM]))  # push
 
 
@@ -195,7 +196,12 @@ def test_list_invalid(registry):
     _bad(registry, _m("list"))
     _bad(registry, _m("list", items=[]))
     _bad(registry, _m("list", items=[_ITEM], ids=["bf-1"]))
-    _bad(registry, _m("list", request_id="r1", items=[_STATUS_ITEM]))
+    _bad(registry, _m("list", request_id="r1", items=[_STATUS_ITEM], brokers=["finam"]))
+    _bad(registry, _m("list", request_id="r1", items=[_ITEM]))  # response without brokers
+    _bad(registry, _m("list", request_id="r1", brokers=["finam"]))  # brokers in a request
+    _bad(registry, _m("list", items=[_ITEM], brokers=["finam"]))  # brokers in a push
+    _bad(registry, _m("list", request_id="r1", items=[], brokers=["finam", "finam"]))
+    _bad(registry, _m("list", request_id="r1", items=[], brokers=[""]))
 
 
 # --- set ---------------------------------------------------------------------
@@ -335,3 +341,17 @@ def test_no_message_def_declares_a_type_property():
 def test_support_id():
     doc = json.loads((_SPEC / "link.channel.v3.json").read_text())
     assert doc["x-afbws-support-id"] == "afbws.link.channel.v3"
+
+
+@pytest.mark.parametrize("accounts", [
+    [{"external_id": "1", "readonly": "yes"}],
+    [{"external_id": "1"}],
+    [{"readonly": True}],
+    [{"external_id": "1", "readonly": True, "x": 1}],
+    "1",
+])
+def test_record_accounts_invalid(accounts, registry):
+    from jsonschema import ValidationError
+
+    with pytest.raises(ValidationError):
+        _validator(LINK_CONNECTOR_ID, "", registry).validate({**_ITEM, "accounts": accounts})

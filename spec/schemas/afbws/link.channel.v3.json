@@ -174,7 +174,7 @@
     "list": {
       "type": "object",
       "title": "afbws.link.list.v3 — чтение коннекторов (запрос / ответ / пуш).",
-      "description": "Запрос (`request_id`, без `items`): необязательный фильтр `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` — записи afbws.link.connector.v3 (только свои). Пуш (без `request_id`, по инициативе сервера): `items[]` (минимум один) созданных/изменённых коннекторов — upsert по `bf_id`, не снимок; удаление — пуш `afbws.link.delete.v3`. Первый запрос list/status подписывает соединение на пуши link. Отдельного `get` нет: используйте `ids`.",
+      "description": "Запрос (`request_id`, без `items`): необязательный фильтр `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` — записи afbws.link.connector.v3 (только свои) и обязательный `brokers[]` — брокеры для формы создания коннектора (список перенесён из `afbws.auth.v1`); в запросе и в пуше `brokers` запрещён. Пуш (без `request_id`, по инициативе сервера): `items[]` (минимум один) созданных/изменённых коннекторов — upsert по `bf_id`, не снимок; удаление — пуш `afbws.link.delete.v3`. Первый запрос list/status подписывает соединение на пуши link. Отдельного `get` нет: используйте `ids`.",
       "required": [
         "channel",
         "schema"
@@ -204,6 +204,15 @@
           "items": {
             "$ref": "link.connector.v3.json"
           }
+        },
+        "brokers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Только в ответе (обязательно): брокеры, которых можно выбрать при создании коннектора (`broker` записи); значения задаёт конфигурация бэкенда. Читает форма создания. В запросе и в пуше запрещено."
         }
       },
       "allOf": [
@@ -234,6 +243,26 @@
             "not": {
               "required": [
                 "ids"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "request_id",
+              "items"
+            ]
+          },
+          "then": {
+            "required": [
+              "brokers"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "brokers"
               ]
             }
           }

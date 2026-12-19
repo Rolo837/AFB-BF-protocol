@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/common.v1.json",
   "title": "afbws schema-first common $defs (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Shared building blocks for the schema-first afbws channels introduced alongside `deal`/`connector`/`bfs`/`account` (see afbws/README convention in CLAUDE.md): a request/response correlation id and a typed error vocabulary. Unlike the legacy afbws channels (discriminated by a `type` const), schema-first channels are routed by `channel` then by a mandatory top-level `schema` id — no `type` field.",
+  "description": "Shared building blocks for the schema-first afbws channels introduced alongside `deal`/`connector`/`account` (see afbws/README convention in CLAUDE.md): a request/response correlation id and a typed error vocabulary. Unlike the legacy afbws channels (discriminated by a `type` const), schema-first channels are routed by `channel` then by a mandatory top-level `schema` id — no `type` field.",
   "$defs": {
     "requestId": {
       "type": "string",
@@ -54,7 +54,8 @@
         "max_favorites_tickers",
         "max_primitives_per_user",
         "max_sets",
-        "max_favorite_colors"
+        "max_favorite_colors",
+        "max_connectors"
       ],
       "additionalProperties": false,
       "properties": {
@@ -73,6 +74,11 @@
         "max_favorite_colors": {
           "type": "integer",
           "minimum": 0
+        },
+        "max_connectors": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Сколько коннекторов BF (не удалённых) может создать пользователь; создание требует capability trade. По умолчанию 2."
         }
       }
     },

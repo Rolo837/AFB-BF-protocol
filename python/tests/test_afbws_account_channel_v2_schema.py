@@ -15,7 +15,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 _EXAMPLES = _ROOT / "examples" / "account_channel_v2"
 _ID = "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/account.channel.v2.json"
 _SNAP = {
-    "bf_id": "virtual", "account_id": "account-6f2a-41c8-9b0e", "kind": "virtual", "name": "Основной", "external_id": None,
+    "bf_id": "virtual", "account_id": "account-6f2a-41c8-9b0e", "kind": "virtual", "name": "Основной", "external_id": None, "link": None,
     "lifecycle": "active", "tradable": True, "readonly": False, "status": "ok",
     "equity": "100", "cash": [{"currency": "RUB", "value": "60"}, {"currency": "USD", "value": "1"}],
     "positions": [], "as_of": "2026-10-15T09:30:00+00:00",
@@ -49,7 +49,7 @@ def _invalid(validator, message):
 
 def test_account_v2_one_id_per_message():
     schema = json.loads((_ROOT / "spec" / "schemas" / "afbws" / "account.channel.v2.json").read_text())
-    ops = {"list", "orders", "events", "cash", "set", "delete", "reconcile", "ledger", "journal", "error"}
+    ops = {"list", "orders", "events", "cash", "set", "delete", "reconcile", "bind", "ledger", "journal", "error"}
     assert ops <= set(schema["$defs"])
     stale = {"getRequest", "getResponse", "listRequest", "listResponse", "ordersRequest", "ordersResponse",
              "eventsRequest", "eventsResponse", "errorResponse", "snapshotPush", "ordersPush"}
@@ -341,3 +341,20 @@ def test_account_v2_root_dispatch_new_ops(registry):
     root.validate(_m("set", request_id="r", name="A", amount="1"))
     root.validate(_m("delete", request_id="r", account_id="a"))
     root.validate(_m("reconcile", request_id="r", item=_BOND_SNAP, rejected=[]))
+
+
+def test_account_v2_bind(registry):
+    v = _v("bind", registry)
+    link = {"bf_id": "bf-1111-2222-3333", "external_id": "1234567"}
+    v.validate(_m("bind", request_id="r", account_id="account-6f2a-41c8-9b0e", link=link))
+    v.validate(_m("bind", request_id="r", account_id="account-6f2a-41c8-9b0e", link=None))  # unlink
+    v.validate(_m("bind", request_id="r", item={**_BOND_SNAP, "link": link}))
+    _invalid(v, _m("bind", request_id="r", account_id="a"))  # link is required (null = unlink)
+    _invalid(v, _m("bind", request_id="r", link=link))  # account_id is required
+    _invalid(v, _m("bind", account_id="a", link=link))  # request_id is required
+    _invalid(v, _m("bind", request_id="r", account_id="a", link={"bf_id": "bf", "external_id": ""}))
+    _invalid(v, _m("bind", request_id="r", account_id="a", link={"bf_id": "bf"}))
+    _invalid(v, _m("bind", request_id="r", account_id="a", link={**link, "x": 1}))
+    _invalid(v, _m("bind", request_id="r", item={**_BOND_SNAP, "link": link}, link=link))  # request field in a response
+    snap = {k: x for k, x in _BOND_SNAP.items() if k != "link"}
+    _invalid(v, _m("bind", request_id="r", item=snap))  # snapshot always carries link

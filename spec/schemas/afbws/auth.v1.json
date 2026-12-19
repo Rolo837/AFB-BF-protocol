@@ -17,7 +17,7 @@
     "auth": {
       "type": "object",
       "title": "afbws.auth.v1 — handshake (request / response / server push).",
-      "description": "Request (client -> server, first message; no `user_id`): `request_id`, `support`, `version`, optional `session_id`. The session is taken from the `afb_session` cookie, or from `session_id` when the cookie is absent/invalid (iframe). `version` (frontend build) is logged for monitoring only — never parsed, compared or used to gate behaviour; all behaviour is gated on `support` alone. Response (same `request_id`): `user_id`, `name`, `timezone`, `brokers`, `support`, `access`, optional `password_required`; `support` — the backend's own declared afbws capability ids (not the intersection; the client computes it). Push (no `request_id`): the whole response, sent when the effective `access` of the connection changes; the client replaces its auth state (в т.ч. в полночь пояса сервера, когда меняется `trial.days_left`/`grace.days_left`, и после afbws.access.trial.start.v1).",
+      "description": "Request (client -> server, first message; no `user_id`): `request_id`, `support`, `version`, optional `session_id`. The session is taken from the `afb_session` cookie, or from `session_id` when the cookie is absent/invalid (iframe). `version` (frontend build) is logged for monitoring only — never parsed, compared or used to gate behaviour; all behaviour is gated on `support` alone. Response (same `request_id`): `user_id`, `name`, `timezone`, `support`, `access`, optional `password_required`; `support` — the backend's own declared afbws capability ids (not the intersection; the client computes it). Push (no `request_id`): the whole response, sent when the effective `access` of the connection changes; the client replaces its auth state (в т.ч. в полночь пояса сервера, когда меняется `trial.days_left`/`grace.days_left`, и после afbws.access.trial.start.v1).",
       "required": [
         "channel",
         "schema",
@@ -72,14 +72,6 @@
           "minLength": 1,
           "description": "Response/push only: IANA timezone name of the platform (market time on the frontend, e.g. `Europe/Moscow`)."
         },
-        "brokers": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "Response/push only: known broker ids for the link connector-create form, sent unconditionally."
-        },
         "access": {
           "$ref": "common.v1.json#/$defs/access"
         }
@@ -93,7 +85,6 @@
         "required": [
           "user_id",
           "timezone",
-          "brokers",
           "access"
         ],
         "not": {
@@ -131,11 +122,6 @@
             {
               "required": [
                 "timezone"
-              ]
-            },
-            {
-              "required": [
-                "brokers"
               ]
             },
             {

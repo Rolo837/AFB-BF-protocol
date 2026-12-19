@@ -564,7 +564,7 @@ Top-level `period` — общий таймфрейм вычисления ала
     торгового счёта), `events` (`bf_id`, `date?`, `account_id?` — фильтр одного счёта; ответ с `date` и `items[]`; push
     нет, `request_id` обязателен), `set` (открыть виртуальный счёт: `name` 1..64 без учёта регистра уникально, `amount` > 0 в рублях;
     с `account_id` — переименование, `amount` запрещён; ответ `item`; ошибки `validation_error`, `not_found`, `limit_exceeded`, `not_supported`), `delete` (`account_id` →
-    `account_id`; ошибки `not_found`, `not_supported`, `conflict` — у счёта есть сделки), `error`. Операции `get` нет: счёт — `list` с
+    `account_id`; ошибки `not_found`, `not_supported`, `conflict` — у счёта есть сделки), `bind` (привязка счёта AFB к счёту брокера: `account_id` + `link` = `{bf_id, external_id}` — номер из `accounts` записи коннектора `link` v3 — или `null` — отвязать; ответ `item`; связь хранится только у счёта и видна в `accountSnapshot.link`; ошибки `forbidden`, `not_found`, `conflict`, `validation_error`), `error`. Операции `get` нет: счёт — `list` с
     `bf_id` и `account_id`. Формы `accountSnapshot`/`order`/`eventRecord` определены в самом файле; мультивалютность — через `cash[]`, у виртуального
     счёта заполняется `as_of`. Запрос не несёт `items`; ответ не несёт полей запроса.
   - `tradeplan.channel.v2`: все коллекции — массивы (как в `alarm`/`account` v2), `get` нет.
@@ -1352,8 +1352,8 @@ Resync по ревизии и статусу не показывает, что �
 
 Capabilities (`access.channel.v1.json#/$defs/capability`): `trade` — брокерские счета коннекторов BF и сделки на них; `virtual` — открывать виртуальные счета и проводить на них сделки (без неё торговый план сохраняется, сделка не порождается); объекты рисования и информирования (примитивы, алармы, индикаторы, избранное) — не capability, доступны всем и ограничиваются только `limits`; `screener` — выгрузки скринера, скоуп `futures` в `market subscribe`; `dataset` — наборы данных в `market series`, `oi`/`oi_daily` в `market snapshot`, `screener participants`; `bonds` — портфели облигаций (канал `bonds`).
 
-`limits` — четыре ключа (`max_favorites_tickers`,
-`max_primitives_per_user`, `max_sets`, `max_favorite_colors`), целые ≥0, проверяются только
+`limits` — пять ключей (`max_favorites_tickers`,
+`max_primitives_per_user`, `max_sets`, `max_favorite_colors`, `max_connectors`), целые ≥0, проверяются только
 при добавлении объектов.
 
 `trial` — пробный период: `null` (недоступен и не активен) | `{state: "available", days}` (можно
@@ -1376,8 +1376,8 @@ Capabilities (`access.channel.v1.json#/$defs/capability`): `trade` — брок�
 
 - запрос — `request_id`, `support[]`, `version` (сборка фронта, только логируется), `session_id?`
   (iframe без cookie);
-- ответ (эхо `request_id`) — `user_id`, `timezone` (рыночное время на фронте), `brokers[]`
-  (link-фасад), `support[]` (собственные capability бэкенда), `access`; `version`/`session_id`
+- ответ (эхо `request_id`) — `user_id`, `timezone` (рыночное время на фронте),
+  `support[]` (собственные capability бэкенда), `access`; `version`/`session_id`
   в ответе запрещены. Плоских `tier`/`capabilities`/`limits` легаси-`auth_ok` в типизированной
   форме нет — они в `access`;
 - пуш (без `request_id`) — тот же ответ целиком при смене `access` соединения (наступила смена

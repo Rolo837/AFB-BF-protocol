@@ -9,6 +9,7 @@
     "lifecycle": "active",
     "name": "Основной",
     "external_id": null,
+    "link": null,
     "tradable": true,
     "readonly": false,
     "status": "ok",
