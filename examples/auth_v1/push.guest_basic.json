@@ -6,7 +6,6 @@
   "support": [
     "afbws.auth.v1"
   ],
-  "brokers": [],
   "access": {
     "tier": "guest",
     "capabilities": [],

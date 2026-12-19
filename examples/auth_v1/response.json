@@ -9,9 +9,6 @@
     "afbws.auth.v1",
     "afbws.access.channel.v1"
   ],
-  "brokers": [
-    "finam-arena"
-  ],
   "access": {
     "tier": "user",
     "capabilities": [

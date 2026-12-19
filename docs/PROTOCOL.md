@@ -1376,8 +1376,8 @@ Capabilities (`access.channel.v1.json#/$defs/capability`): `trade` — брок�
 
 - запрос — `request_id`, `support[]`, `version` (сборка фронта, только логируется), `session_id?`
   (iframe без cookie);
-- ответ (эхо `request_id`) — `user_id`, `timezone` (рыночное время на фронте), `brokers[]`
-  (link-фасад), `support[]` (собственные capability бэкенда), `access`; `version`/`session_id`
+- ответ (эхо `request_id`) — `user_id`, `timezone` (рыночное время на фронте),
+  `support[]` (собственные capability бэкенда), `access`; `version`/`session_id`
   в ответе запрещены. Плоских `tier`/`capabilities`/`limits` легаси-`auth_ok` в типизированной
   форме нет — они в `access`;
 - пуш (без `request_id`) — тот же ответ целиком при смене `access` соединения (наступила смена

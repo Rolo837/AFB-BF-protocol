@@ -2,6 +2,10 @@
   "channel": "link",
   "schema": "afbws.link.list.v3",
   "request_id": "r1",
+  "brokers": [
+    "finam",
+    "finam-arena"
+  ],
   "items": [
     {
       "schema": "afbws.link.connector.v3",

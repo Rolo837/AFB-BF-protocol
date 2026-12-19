@@ -220,7 +220,7 @@ def test_auth_request_forbids_response_fields(registry):
     v = _v(_AUTH_ID, "auth", registry)
     req = _example("auth_v1", "request.json")
     resp = _example("auth_v1", "response.json")
-    for key in ("name", "timezone", "brokers", "access"):
+    for key in ("name", "timezone", "access"):
         _bad(v, {**req, key: resp[key]})
     _bad(v, {**req, "password_required": True})
 
@@ -244,12 +244,14 @@ def test_auth_response_and_push(registry):
     _ok(v, resp)
     _ok(v, push)
     assert "request_id" in resp and "request_id" not in push
-    for key in ("timezone", "brokers", "support", "access"):
+    for key in ("timezone", "support", "access"):
         _bad(v, {k: x for k, x in resp.items() if k != key})
         _bad(v, {k: x for k, x in push.items() if k != key})
     _bad(v, {k: x for k, x in resp.items() if k != "user_id"})  # read as a request: response fields forbidden
     for key, val in (("version", "3.4.1"), ("session_id", "s")):
         _bad(v, {**resp, key: val})  # request-only field in a response
+    _bad(v, {**resp, "brokers": ["finam"]})  # moved to afbws.link.list.v3
+    _bad(v, {**push, "brokers": []})
     _bad(v, {**resp, "tier": "user"})  # legacy flat fields are not part of the typed form
 
 

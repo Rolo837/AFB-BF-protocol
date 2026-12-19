@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 7dae852610d56568da729b60e86c815209dd04dfb909ac1ad2f17f19d6096246
+# source-hash: d2807565050e7b002f5b5940a7daac28723b135a1954a31c74bc5cd0c516199a
 
 from __future__ import annotations
 
@@ -3429,7 +3429,7 @@ class Amount(TypedDict):
 
 class AuthV1(TypedDict):
     """
-    Request (client -> server, first message; no `user_id`): `request_id`, `support`, `version`, optional `session_id`. The session is taken from the `afb_session` cookie, or from `session_id` when the cookie is absent/invalid (iframe). `version` (frontend build) is logged for monitoring only — never parsed, compared or used to gate behaviour; all behaviour is gated on `support` alone. Response (same `request_id`): `user_id`, `name`, `timezone`, `brokers`, `support`, `access`, optional `password_required`; `support` — the backend's own declared afbws capability ids (not the intersection; the client computes it). Push (no `request_id`): the whole response, sent when the effective `access` of the connection changes; the client replaces its auth state (в т.ч. в полночь пояса сервера, когда меняется `trial.days_left`/`grace.days_left`, и после afbws.access.trial.start.v1).
+    Request (client -> server, first message; no `user_id`): `request_id`, `support`, `version`, optional `session_id`. The session is taken from the `afb_session` cookie, or from `session_id` when the cookie is absent/invalid (iframe). `version` (frontend build) is logged for monitoring only — never parsed, compared or used to gate behaviour; all behaviour is gated on `support` alone. Response (same `request_id`): `user_id`, `name`, `timezone`, `support`, `access`, optional `password_required`; `support` — the backend's own declared afbws capability ids (not the intersection; the client computes it). Push (no `request_id`): the whole response, sent when the effective `access` of the connection changes; the client replaces its auth state (в т.ч. в полночь пояса сервера, когда меняется `trial.days_left`/`grace.days_left`, и после afbws.access.trial.start.v1).
     """
 
     channel: Literal["auth"]
@@ -3442,7 +3442,6 @@ class AuthV1(TypedDict):
     name: NotRequired[str]
     password_required: NotRequired[bool]
     timezone: NotRequired[str]
-    brokers: NotRequired[list[str]]
     access: NotRequired[Access]
 
 
@@ -3480,6 +3479,9 @@ class Binding(TypedDict):
 class Breakpoints(TypedDict):
     lg: NotRequired[int]
     xl: NotRequired[int]
+
+
+Broker: TypeAlias = str
 
 
 class BrokerAccountsPayload(TypedDict):
@@ -6091,7 +6093,7 @@ class LinkV3Error(TypedDict):
 
 class LinkV3List(TypedDict):
     """
-    Запрос (`request_id`, без `items`): необязательный фильтр `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` — записи afbws.link.connector.v3 (только свои). Пуш (без `request_id`, по инициативе сервера): `items[]` (минимум один) созданных/изменённых коннекторов — upsert по `bf_id`, не снимок; удаление — пуш `afbws.link.delete.v3`. Первый запрос list/status подписывает соединение на пуши link. Отдельного `get` нет: используйте `ids`.
+    Запрос (`request_id`, без `items`): необязательный фильтр `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` — записи afbws.link.connector.v3 (только свои) и обязательный `brokers[]` — брокеры для формы создания коннектора (список перенесён из `afbws.auth.v1`); в запросе и в пуше `brokers` запрещён. Пуш (без `request_id`, по инициативе сервера): `items[]` (минимум один) созданных/изменённых коннекторов — upsert по `bf_id`, не снимок; удаление — пуш `afbws.link.delete.v3`. Первый запрос list/status подписывает соединение на пуши link. Отдельного `get` нет: используйте `ids`.
     """
 
     channel: Literal["link"]
@@ -6099,6 +6101,7 @@ class LinkV3List(TypedDict):
     request_id: NotRequired[AfbwsCommonV1RequestId]
     ids: NotRequired[list[Id]]
     items: NotRequired[list[LinkConnectorV3]]
+    brokers: NotRequired[list[Broker]]
 
 
 class LinkV3Pair1(TypedDict):

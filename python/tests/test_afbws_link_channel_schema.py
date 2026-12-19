@@ -184,8 +184,8 @@ def test_status_session_rejects_dry_run(extra, registry):
 def test_list(registry):
     _ok(registry, _m("list", request_id="r1"))
     _ok(registry, _m("list", request_id="r1", ids=["bf-1"]))
-    _ok(registry, _m("list", request_id="r1", items=[_ITEM]))
-    _ok(registry, _m("list", request_id="r1", items=[]))
+    _ok(registry, _m("list", request_id="r1", items=[_ITEM], brokers=["finam", "finam-arena"]))
+    _ok(registry, _m("list", request_id="r1", items=[], brokers=[]))
     _ok(registry, _m("list", items=[_ITEM]))  # push
 
 
@@ -195,7 +195,12 @@ def test_list_invalid(registry):
     _bad(registry, _m("list"))
     _bad(registry, _m("list", items=[]))
     _bad(registry, _m("list", items=[_ITEM], ids=["bf-1"]))
-    _bad(registry, _m("list", request_id="r1", items=[_STATUS_ITEM]))
+    _bad(registry, _m("list", request_id="r1", items=[_STATUS_ITEM], brokers=["finam"]))
+    _bad(registry, _m("list", request_id="r1", items=[_ITEM]))  # response without brokers
+    _bad(registry, _m("list", request_id="r1", brokers=["finam"]))  # brokers in a request
+    _bad(registry, _m("list", items=[_ITEM], brokers=["finam"]))  # brokers in a push
+    _bad(registry, _m("list", request_id="r1", items=[], brokers=["finam", "finam"]))
+    _bad(registry, _m("list", request_id="r1", items=[], brokers=[""]))
 
 
 # --- set ---------------------------------------------------------------------
