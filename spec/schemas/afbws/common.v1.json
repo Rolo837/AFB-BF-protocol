@@ -54,7 +54,8 @@
         "max_favorites_tickers",
         "max_primitives_per_user",
         "max_sets",
-        "max_favorite_colors"
+        "max_favorite_colors",
+        "max_connectors"
       ],
       "additionalProperties": false,
       "properties": {
@@ -73,6 +74,11 @@
         "max_favorite_colors": {
           "type": "integer",
           "minimum": 0
+        },
+        "max_connectors": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Сколько коннекторов BF (не удалённых) может создать пользователь; создание требует capability trade. По умолчанию 2."
         }
       }
     },

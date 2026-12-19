@@ -9,6 +9,7 @@
 ## Unreleased
 
 ### Added
+- **`afbws/common.v1.json`** `$defs.accessLimits`: новый обязательный ключ лимита `max_connectors` (integer, ≥0, по умолчанию 2) — сколько коннекторов BF (не удалённых) может создать пользователь; создание требует capability `trade`. Обновлены примеры auth/access и `docs/PROTOCOL.md`. Сгенерировано: `models.ts`, `models_generated.py`.
 
 ### Changed
 

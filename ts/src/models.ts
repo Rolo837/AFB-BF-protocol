@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 31edf71c1943fd9a043956e3011eb30a0d5e77d3c80d86013ca3deafdb375bf0
+ * source-hash: 7dae852610d56568da729b60e86c815209dd04dfb909ac1ad2f17f19d6096246
  */
 
 /**
@@ -3642,6 +3642,10 @@ export interface AccessLimits {
   max_primitives_per_user: number;
   max_sets: number;
   max_favorite_colors: number;
+  /**
+   * Сколько коннекторов BF (не удалённых) может создать пользователь; создание требует capability trade. По умолчанию 2.
+   */
+  max_connectors: number;
 }
 /**
  * Request: `tiers[]` — replace-all of the `tiers` table without policies: the policy of a kept tier is preserved, a new tier gets no policy (null). Invariants (checked by the server, `validation_error` with the reason in `message`): `tier` names unique; `admin` and `manager` present with their fixed `rank`/`subscription` (only `title`, `capabilities` and `limits` change); other ranks 1..99, unique; capabilities — из набора кода; a tier cannot be removed while referenced by `tier_members`/`policy.trial_tier` (the message lists the references). Response: the saved tiers, as afbws.access.tiers.get.v1.

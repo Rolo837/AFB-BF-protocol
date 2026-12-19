@@ -1352,8 +1352,8 @@ Resync по ревизии и статусу не показывает, что �
 
 Capabilities (`access.channel.v1.json#/$defs/capability`): `trade` — брокерские счета коннекторов BF и сделки на них; `virtual` — открывать виртуальные счета и проводить на них сделки (без неё торговый план сохраняется, сделка не порождается); объекты рисования и информирования (примитивы, алармы, индикаторы, избранное) — не capability, доступны всем и ограничиваются только `limits`; `screener` — выгрузки скринера, скоуп `futures` в `market subscribe`; `dataset` — наборы данных в `market series`, `oi`/`oi_daily` в `market snapshot`, `screener participants`; `bonds` — портфели облигаций (канал `bonds`).
 
-`limits` — четыре ключа (`max_favorites_tickers`,
-`max_primitives_per_user`, `max_sets`, `max_favorite_colors`), целые ≥0, проверяются только
+`limits` — пять ключей (`max_favorites_tickers`,
+`max_primitives_per_user`, `max_sets`, `max_favorite_colors`, `max_connectors`), целые ≥0, проверяются только
 при добавлении объектов.
 
 `trial` — пробный период: `null` (недоступен и не активен) | `{state: "available", days}` (можно

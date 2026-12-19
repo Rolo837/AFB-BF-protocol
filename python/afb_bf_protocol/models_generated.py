@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 31edf71c1943fd9a043956e3011eb30a0d5e77d3c80d86013ca3deafdb375bf0
+# source-hash: 7dae852610d56568da729b60e86c815209dd04dfb909ac1ad2f17f19d6096246
 
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ class AccessLimits(TypedDict):
     max_primitives_per_user: int
     max_sets: int
     max_favorite_colors: int
+    max_connectors: int
 
 
 AccessMode: TypeAlias = Literal["full", "basic"]
