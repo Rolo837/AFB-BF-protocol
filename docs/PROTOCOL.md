@@ -564,7 +564,7 @@ Top-level `period` — общий таймфрейм вычисления ала
     торгового счёта), `events` (`bf_id`, `date?`, `account_id?` — фильтр одного счёта; ответ с `date` и `items[]`; push
     нет, `request_id` обязателен), `set` (открыть виртуальный счёт: `name` 1..64 без учёта регистра уникально, `amount` > 0 в рублях;
     с `account_id` — переименование, `amount` запрещён; ответ `item`; ошибки `validation_error`, `not_found`, `limit_exceeded`, `not_supported`), `delete` (`account_id` →
-    `account_id`; ошибки `not_found`, `not_supported`, `conflict` — у счёта есть сделки), `error`. Операции `get` нет: счёт — `list` с
+    `account_id`; ошибки `not_found`, `not_supported`, `conflict` — у счёта есть сделки), `bind` (привязка счёта AFB к счёту брокера: `account_id` + `link` = `{bf_id, external_id}` — номер из `accounts` записи коннектора `link` v3 — или `null` — отвязать; ответ `item`; связь хранится только у счёта и видна в `accountSnapshot.link`; ошибки `forbidden`, `not_found`, `conflict`, `validation_error`), `error`. Операции `get` нет: счёт — `list` с
     `bf_id` и `account_id`. Формы `accountSnapshot`/`order`/`eventRecord` определены в самом файле; мультивалютность — через `cash[]`, у виртуального
     счёта заполняется `as_of`. Запрос не несёт `items`; ответ не несёт полей запроса.
   - `tradeplan.channel.v2`: все коллекции — массивы (как в `alarm`/`account` v2), `get` нет.
