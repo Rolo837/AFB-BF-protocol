@@ -30,9 +30,9 @@
         "account_id": { "type": "string", "minLength": 1 },
         "tradable": {
           "type": "boolean",
-          "description": "True only for the account matching default_account_id — see brokers/port.py::account_id docstring. Read-only mode does not change execution; it only reflects the broker token's own readonly flag (TokenDetails.readonly)."
+          "description": "True only for the account matching default_account_id — see brokers/port.py::account_id docstring. Read-only mode does not change execution; it only reflects the account's own readonly flag (see `readonly`)."
         },
-        "readonly": { "type": "boolean", "description": "TokenDetails.readonly for the broker token this account belongs to." },
+        "readonly": { "type": "boolean", "description": "The broker reports this account as read-only for BF (BF: AccountSource.account_access(account_id).readonly; for Finam — TokenDetails.readonly of the token that sees the account)." },
         "status": {
           "enum": ["ok", "stale", "error"],
           "description": "'ok': freshly polled. 'stale': last known snapshot, a more recent poll failed. 'error': never successfully polled — cash/positions/equity are placeholders."

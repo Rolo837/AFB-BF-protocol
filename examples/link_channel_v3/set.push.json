@@ -1,0 +1,24 @@
+{
+  "channel": "link",
+  "schema": "afbws.link.set.v3",
+  "items": [
+    {
+      "schema": "afbws.link.connector.v3",
+      "bf_id": "bf-e76c-47bc-9c44",
+      "type": "daemon",
+      "broker": "finam",
+      "name": "Рабочий BF",
+      "description": "Основной коннектор",
+      "enabled": true,
+      "execution_policy": {
+        "max_spread_steps": 5,
+        "execution_mode": "client"
+      },
+      "paired": true,
+      "pairing_expires_at": null,
+      "commands": [
+        "restart"
+      ]
+    }
+  ]
+}

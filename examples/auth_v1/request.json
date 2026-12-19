@@ -5,7 +5,7 @@
   "support": [
     "afbws.auth.v1",
     "afbws.access.channel.v1",
-    "afbws.link.channel.v2"
+    "afbws.link.channel.v3"
   ],
   "version": "3.4.1"
 }

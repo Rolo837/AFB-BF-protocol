@@ -1,8 +1,8 @@
 {
   "channel": "link",
-  "schema": "afbws.link.pair.v2",
+  "schema": "afbws.link.pair.v3",
   "request_id": "r5",
   "ids": [
-    "bf-1"
+    "bf-32d4-4e2d-b9cd"
   ]
 }

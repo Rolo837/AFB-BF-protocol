@@ -1,0 +1,19 @@
+{
+  "channel": "link",
+  "schema": "afbws.link.status.v3",
+  "request_id": "r7",
+  "items": [
+    {
+      "schema": "afbws.link.state.v3",
+      "bf_id": "bf-e76c-47bc-9c44",
+      "connected": true,
+      "heartbeat_stale": false,
+      "updated_at": "2026-12-19T10:00:00Z",
+      "daemon": null,
+      "session": {
+        "account_id": "acc-1",
+        "capabilities": {}
+      }
+    }
+  ]
+}

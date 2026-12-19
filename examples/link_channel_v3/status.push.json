@@ -1,13 +1,13 @@
 {
   "channel": "link",
-  "schema": "afbws.link.status.v2",
+  "schema": "afbws.link.status.v3",
   "items": [
     {
-      "schema": "afbws.link.state.v2",
-      "bf_id": "bf-1",
+      "schema": "afbws.link.state.v3",
+      "bf_id": "bf-e76c-47bc-9c44",
       "connected": false,
       "heartbeat_stale": false,
-      "updated_at": "2026-10-27T10:07:00Z",
+      "updated_at": "2026-12-19T10:00:00Z",
       "daemon": null,
       "session": null
     }

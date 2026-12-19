@@ -1,0 +1,16 @@
+{
+  "channel": "link",
+  "schema": "afbws.link.set.v3",
+  "request_id": "r3",
+  "items": [
+    {
+      "bf_id": "bf-e76c-47bc-9c44",
+      "name": "Рабочий",
+      "enabled": false,
+      "execution_policy": {
+        "max_spread_steps": 5,
+        "execution_mode": "client"
+      }
+    }
+  ]
+}

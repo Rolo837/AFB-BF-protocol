@@ -16,6 +16,18 @@
 
 ### Removed
 
+## v2.13.1 — 2026-12-19
+
+### Added
+- Канал link v3 (`afbws.link.channel.v3`, схемы `link.channel.v3.json` и `link.connector.v3.json`): одна запись коннектора `afbws.link.connector.v3` для всех (поля `type` и `broker` — открытые строки, `commands` — команды, доступные коннектору), операции list/set/delete/pair/status/error и универсальная `command` (ids[] + command-строка; допустимые команды — реестр бэкенда по типу, сейчас `restart`), статус `afbws.link.state.v3` без `dry_run`; примеры `examples/link_channel_v3/`.
+- Код отказа `limit` в `common.v1.json#/$defs/errorCode` (предел числа коннекторов `max_connectors`).
+
+### Changed
+- Описания `dry_run`/`margin_trading` в `session.hello_ack` («AFB не присылает; BF работает на своём значении из конфига») и `session.hello` («AFB не читает»); поля на проводе AFB↔BF не менялись.
+
+### Removed
+- Канал link v2 целиком, без окна поддержки: `link.channel.v2.json`, `link.user.v1.json`, `link.admin.v1.json`, `connector.record.v1.json`, `connector.list.v1.json`, примеры `examples/link_channel_v2/`; capability `LINK_CHANNEL_V2` заменена на `LINK_CHANNEL_V3`.
+
 ## v2.13.0 — 2026-12-18
 
 ### Added

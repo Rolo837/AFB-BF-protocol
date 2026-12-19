@@ -1,0 +1,15 @@
+{
+  "channel": "link",
+  "schema": "afbws.link.command.v3",
+  "request_id": "r6",
+  "ids": [
+    "bf-e76c-47bc-9c44"
+  ],
+  "rejected": [
+    {
+      "id": "bf-32d4-4e2d-b9cd",
+      "code": "unsupported_action",
+      "message": "Команда restart не поддерживается типом session"
+    }
+  ]
+}

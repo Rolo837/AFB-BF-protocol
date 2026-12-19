@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: fc24ecbb82f265faae4126767d3a8472c5a8aac11e1a0bd8bd60b9a4d9588cdf
+ * source-hash: 80fc4700e9fa5dda26453f0380dc493ea09b308e715acc907d2c5963a72ef9cd
  */
 
 /**
@@ -473,7 +473,8 @@ export type AfbwsCommonV1_ErrorCode =
   | 'not_paired'
   | 'superseded'
   | 'busy'
-  | 'not_supported';
+  | 'not_supported'
+  | 'limit';
 /**
  * Negotiated via auth.support/auth_ok.support (capability id afbws.alarm.channel.v2). Items are afb.alarm.v2 (`instrument_key` instead of `ticker`). Same convention as afbws.market: ONE schema id per message (`afbws.alarm.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request and its response (a response echoes `request_id`). Collections are arrays (`items[]`, `ids[]`, `instrument_keys[]`), so bulk operations are single messages; partial failures come back in `rejected[]`. `triggered` is the only server push (no `request_id`). See AFB/docs/ENTITY_WS_PROTOCOL.md.
  *
@@ -1419,36 +1420,6 @@ export type ConfigToken1 = {
   [k: string]: unknown;
 };
 /**
- * One entry of the `connector` channel (list/get/create/update responses). Owner view (capability trade, user_id in allowed_users) gets everything except the manager-only block; manager gets all fields. See BFRegistryEntry.to_owner_dict()/to_manager_dict() (AFB/backend/trade/models.py) and connector_policy.py for execution_policy validation.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "ConnectorRecord".
- */
-export type ConnectorRecord = BfRegistryEntry & {
-  dry_run: boolean | null;
-  margin_trading: boolean | null;
-  execution_policy: ConnectorExecutionPolicy;
-  paired: boolean;
-  pairing_pending: boolean;
-  pairing_expires_at: string | null;
-  /**
-   * Merged in by list_connectors_for_user/get_connector_for_user, not part of BFRegistryEntry itself.
-   */
-  connected?: boolean;
-  /**
-   * Manager-only.
-   */
-  public_key_id?: string;
-  /**
-   * Manager-only.
-   */
-  public_key_file?: string;
-  /**
-   * Manager-only.
-   */
-  allowed_users?: string[];
-};
-/**
  * Negotiated via auth.support/auth_ok.support (capability id afbws.deal.channel.v2). Same convention as afbws.alarm/account/tradeplan v2: ONE schema id per message (`afbws.deal.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request and its response (a response echoes `request_id`); server pushes (`record`, `outcome`, `event`, `pnl`, `triggered`) are the same kind of message without `request_id`. Collections are arrays (`items[]`, `ids[]`, `results[]`, `events[]`), so bulk operations and pushes are single messages (one batch mutation / one tick = one push); a per-deal failure of a batch is a row with accepted=false in `results[]`, `error` is only for a whole request. There is no separate `get`: use `list` with `ids` and `detail: true`. State and facts are split: `record` is the authoritative state of a deal, `outcome` the result of a command, `event` a thin allow-listed fact for the feed (typed per event, see $defs/event), `pnl` the periodic unrealized P&L, `triggered` the guaranteed notifications (acked with `ack`). Strict (additionalProperties:false), no legacy forms: `status`/`execution_phase` are the shared enums (common.v1.json#/$defs/dealStatus, executionPhase), `error.details` does not exist (the server populates none). `item`/`items`/`results[].item` never carry the persisted DealState file shape (source_refs, status_history, event_journal, raw orders/positions, observed) — see $defs/dealSummary and $defs/dealDetail, explicit allow-list projections built by backend/trade/public_views.py. publish/rebind/amend resolve the source tradeplan only via the deal's own link (deal.public.v1.json source.tradeplan_id); they never accept an inline plan-like draft. See AFB/docs/ws/deal.md.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -2035,133 +2006,76 @@ export type AfbwsInstrumentChannelV2_Lookup1 = {
   [k: string]: unknown;
 };
 /**
- * Manager view of a BF connector config record — reuses link.user.v1.json#/$defs/sharedFields (via $ref, not redeclared, so the two views can't drift apart) plus ACL/key management fields. Never carries `connected`/`daemon`/session runtime — see link.channel.v2.json#/$defs/statusItem.
+ * Согласуется через auth.support/auth_ok.support (capability `afbws.link.channel.v3`). Конвенция как у `afbws.alarm.channel.v2`: ОДИН schema id на операцию (`afbws.link.<op>.v3`, без суффиксов .request/.response/.push); одна и та же схема — запрос, ответ (эхо `request_id`) и пуш сервера (без `request_id`). Коллекции — массивы (`items[]`, `ids[]`), массовые операции — одно сообщение; поэлементные отказы — `rejected[]` (только в ответе), отказ запроса целиком — `afbws.link.error.v3`. Запись коннектора — `afbws.link.connector.v3` (одна для всех, пользователь видит только свои), рантайм-статус (`afbws.link.state.v3`, операция `status`) отдельной записью, в конфиг не подмешивается. Операции: list, set (создание и правка), delete, pair, command (административная команда коннектору), status, error. Пуши — дельты: пуш list/set = upsert по `bf_id`, пуш delete = удаление, пуш status = только изменившиеся статусы. Канал заменяет `afbws.link.channel.v2` (удалён без окна поддержки). См. AFB/docs/ws/link.md.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkAdminV1".
+ * via the `definition` "LinkChannelV3Message".
  */
-export type LinkAdminV1 = BfRegistryEntry &
-  LinkSharedFields & {
-    schema: 'afbws.link.admin.v1';
-    allowed_users: string[];
-    public_key_id: string | null;
-    public_key_file: string | null;
-  };
+export type LinkChannelV3Message =
+  LinkV3List | LinkV3Set | LinkV3Delete | LinkV3Pair | LinkV3Command | LinkV3Status | LinkV3Error;
 /**
- * Manager upsert: composes link.user.v1.json#/$defs/setInputShared with admin-only extras. `bf_id` omitted means create (backend assigns/validates id and requires broker + defaults); `bf_id` present and already registered means update. Backend enforces which combination is valid, not this schema.
+ * Запрос (`request_id`, без `items`): необязательный фильтр `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` — записи afbws.link.connector.v3 (только свои). Пуш (без `request_id`, по инициативе сервера): `items[]` (минимум один) созданных/изменённых коннекторов — upsert по `bf_id`, не снимок; удаление — пуш `afbws.link.delete.v3`. Первый запрос list/status подписывает соединение на пуши link. Отдельного `get` нет: используйте `ids`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkAdminSetInput".
+ * via the `definition` "LinkV3List".
  */
-export type LinkAdminSetInput = LinkSetInputShared & {
-  broker?: string;
-  protocol?: string;
-  margin_trading?: boolean | null;
-  allowed_users?: string[];
-};
-/**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.link.channel.v2). Same convention as afbws.alarm.channel.v2: ONE schema id per message (`afbws.link.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and the server push (no `request_id`). Collections are arrays (`items[]`, `ids[]`), so bulk operations are single messages; per-element failures come back in `rejected[]` (only with `request_id`), a whole-request failure is `afbws.link.error.v2`. Config records are afbws.link.user.v1 / afbws.link.admin.v1 (role-chosen by the backend); runtime status records (`afbws.link.state.v2`, `status` operation) are separate and never mixed into config items. Pushes are deltas: list/set push = upsert by `bf_id`, delete push = removal, status push = only changed statuses (repeated heartbeats without change are silent). See AFB/docs/ws/link.md.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkChannelV2Message".
- */
-export type LinkChannelV2Message =
-  LinkV2List | LinkV2Set | LinkV2Delete | LinkV2Pair | LinkV2Restart | LinkV2Status | LinkV2Error;
-/**
- * Request (`request_id`, no `items`): optional `scope` (usable = default, working accounts the caller may trade on incl. virtual; admin = full registry as admin views, managers only) and `ids[]` filter (none = all of the scope). Response (same `request_id`): `items[]` (afbws.link.user.v1 | afbws.link.admin.v1, role-chosen). Push (no `request_id`, server-initiated): `items[]` (at least one) created/changed connectors — upsert by `bf_id`, never a snapshot; removal is `afbws.link.delete.v2` push. The first list/status request subscribes the connection to link pushes. There is no separate `get`: use `ids`.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2List".
- */
-export type LinkV2List = {
+export type LinkV3List = {
   [k: string]: unknown;
 } & {
   channel: 'link';
-  schema: 'afbws.link.list.v2';
+  schema: 'afbws.link.list.v3';
   request_id?: AfbwsCommonV1_RequestId;
-  scope?: 'usable' | 'admin';
   /**
    * @minItems 1
    */
   ids?: [string, ...string[]];
-  items?: LinkV2Entity[];
+  items?: LinkConnectorV3[];
 };
 /**
- * Role-chosen config view — afbws.link.user.v1 (non-manager, including the synthetic virtual pseudo-connector) or afbws.link.admin.v1 (manager). The backend chooses which, never the client.
+ * Запрос (`request_id`, без `rejected`): `items[]` входа set (link.connector.v3.json#/$defs/setInput), минимум один. Создание — элемент с новым `bf_id`; правка — существующий `bf_id` и изменяемые поля. Создание требует capability `trade` (иначе отказ `forbidden`) и укладывается в предел `max_connectors` (иначе отказ `limit`); `type`/`broker` в правке — отказ `validation_error`. Ответ (тот же `request_id`, `rejected` есть): применённые `items[]` (авторитетные записи, возможно пусто) + `rejected[]`. Пуш (без `request_id`): `items[]` (минимум один) созданных/изменённых — upsert по `bf_id`; `rejected` запрещён.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2Entity".
+ * via the `definition` "LinkV3Set".
  */
-export type LinkV2Entity = LinkUserV1 | LinkAdminV1;
-/**
- * Caller-scoped BF connector config record for a non-manager viewer (owner: capability trade + user_id in allowed_users, or role-only access — role-only is read-only, enforced by the backend, not this schema). Never carries `connected`/`daemon`/session runtime — see link.channel.v2.json#/$defs/statusItem for that, delivered on a separate push. The synthetic `virtual` pseudo-connector also uses this exact shape (kind:"virtual") — see link.channel.v2.json. `$defs/sharedFields` is the single source of the fields link.admin.v1.json reuses (via $ref) so the two views can't drift apart independently. `$defs/setInputShared` is the same for set() payloads.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkUserV1".
- */
-export type LinkUserV1 = BfRegistryEntry &
-  LinkSharedFields & {
-    schema: 'afbws.link.user.v1';
-  };
-/**
- * Request (`request_id`, no `rejected`): `items[]` of role-chosen set input, at least one. Response (same `request_id`, `rejected` present): applied `items[]` (authoritative records, possibly empty) + `rejected[]` (per-item failures; `conflict` carries the current `item`). Push (no `request_id`): `items[]` (at least one) created/changed on the server's own initiative — upsert by `bf_id`; `rejected` is not allowed.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2Set".
- */
-export type LinkV2Set = {
+export type LinkV3Set = {
   [k: string]: unknown;
 } & {
   channel: 'link';
-  schema: 'afbws.link.set.v2';
+  schema: 'afbws.link.set.v3';
   request_id?: AfbwsCommonV1_RequestId;
-  items: (LinkV2Entity | LinkV2SetInput)[];
-  rejected?: LinkV2Rejection[];
+  items: (LinkConnectorV3 | LinkV3SetInput)[];
+  rejected?: LinkV3Rejection[];
 };
 /**
- * Role-chosen set() item shape — the backend selects which by the authenticated caller's role, never by a client-declared schema id. anyOf, not oneOf: neither shape carries a discriminating `schema` field, and a minimal payload (e.g. {bf_id, dry_run}) is structurally valid under both. The backend, not this schema, decides which fields a given caller may actually use.
+ * Запрос (`request_id`, без `rejected`): `ids[]`, минимум один. Коннектор с активными сделками не удаляется — отказ `conflict`. Ответ (тот же `request_id`, `rejected` есть): `ids[]` реально удалённых (возможно пусто) + `rejected[]`. Пуш (без `request_id`): `ids[]` (минимум один) удалённых коннекторов — убрать по `bf_id`; `rejected` запрещён.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2SetInput".
+ * via the `definition` "LinkV3Delete".
  */
-export type LinkV2SetInput = LinkUserSetInput | LinkAdminSetInput;
-/**
- * A non-manager caller may adjust name/enabled/description/dry_run/execution_policy on their own already-existing connector — never broker/protocol/allowed_* /margin_trading, and never create a new entry (bf_id must already exist and be owned by the caller; enforced by the backend, not this schema).
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkUserSetInput".
- */
-export type LinkUserSetInput = LinkSetInputShared;
-/**
- * Request (`request_id`, no `rejected`): `ids[]`, at least one. Response (same `request_id`, `rejected` present): `ids[]` actually removed (possibly empty) + `rejected[]`. Push (no `request_id`): `ids[]` (at least one) removed from the registry — drop by `bf_id`; `rejected` is not allowed.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2Delete".
- */
-export type LinkV2Delete = {
+export type LinkV3Delete = {
   [k: string]: unknown;
 } & {
   channel: 'link';
-  schema: 'afbws.link.delete.v2';
+  schema: 'afbws.link.delete.v3';
   request_id?: AfbwsCommonV1_RequestId;
   ids: string[];
-  rejected?: LinkV2Rejection[];
+  rejected?: LinkV3Rejection[];
 };
 /**
- * Request: `ids[]`, at least one (manager or owner; the virtual connector is rejected with `unsupported_action`). Response (same `request_id`): `items[]` — one `{id, item, pairing_string, expires_at}` per started pairing + `rejected[]`. No server push.
+ * Запрос: `ids[]`, минимум один (только владелец). Ответ (тот же `request_id`): `items[]` — по одному `{id, item, pairing_string, expires_at}` на начатую привязку + `rejected[]`. Пуша нет (изменение записи — `paired`/`pairing_expires_at` — приходит пушем `afbws.link.set.v3`).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2Pair".
+ * via the `definition` "LinkV3Pair".
  */
-export type LinkV2Pair = {
+export type LinkV3Pair = {
   channel: 'link';
-  schema: 'afbws.link.pair.v2';
+  schema: 'afbws.link.pair.v3';
   request_id: AfbwsCommonV1_RequestId;
   ids?: string[];
-  items?: LinkV2PairItem[];
-  rejected?: LinkV2Rejection[];
-} & LinkV2Pair1;
-export type LinkV2Pair1 =
+  items?: LinkV3PairItem[];
+  rejected?: LinkV3Rejection[];
+} & LinkV3Pair1;
+export type LinkV3Pair1 =
   | {
       ids: {
         [k: string]: unknown;
@@ -2171,37 +2085,38 @@ export type LinkV2Pair1 =
       [k: string]: unknown;
     };
 /**
- * Request: explicit `ids[]`, at least one — never implicitly picks the first accessible BF. Response (same `request_id`): `ids[]` for which the restart command was sent + `rejected[]`. No server push.
+ * Запрос: `ids[]` (минимум один, явно, неявного «первого доступного» нет) + `command` — строка, НЕ enum. Допустимые команды определяет реестр бэкенда по типу коннектора (`commands` записи): неизвестная команда или не поддерживаемая типом — отказ `unsupported_action`, BF не на связи — `bf_offline`, не привязан — `not_paired`. Сейчас единственная команда — `restart` (у `daemon`). Новая команда — запись реестра, без новой операции канала; параметров у команд пока нет. Ответ (тот же `request_id`, `rejected` есть, `command` в ответе нет): `ids[]`, которым команда отправлена, + `rejected[]`. Пуша нет; результат команды отражается в `status`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2Restart".
+ * via the `definition` "LinkV3Command".
  */
-export type LinkV2Restart = {
+export type LinkV3Command = {
   [k: string]: unknown;
 } & {
   channel: 'link';
-  schema: 'afbws.link.restart.v2';
+  schema: 'afbws.link.command.v3';
   request_id: AfbwsCommonV1_RequestId;
   ids: string[];
-  rejected?: LinkV2Rejection[];
+  command?: string;
+  rejected?: LinkV3Rejection[];
 };
 /**
- * Request (`request_id`, no `items`): optional `ids[]` (none = every connector visible in the caller's usable view). Response (same `request_id`): `items[]` of status records (afbws.link.state.v2). Push (no `request_id`): `items[]` (at least one) of ONLY the statuses that changed — repeated heartbeats without a state change produce no push. `updated_at` of a record is the moment of its last state change. The first list/status request subscribes the connection to pushes.
+ * Запрос (`request_id`, без `items`): необязательный `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` записей статуса (afbws.link.state.v3). Пуш (без `request_id`): `items[]` (минимум один) ТОЛЬКО изменившихся статусов — повторные heartbeat без изменения состояния пуша не дают. `updated_at` записи — момент её последнего изменения. Первый запрос list/status подписывает соединение на пуши.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2Status".
+ * via the `definition` "LinkV3Status".
  */
-export type LinkV2Status = {
+export type LinkV3Status = {
   [k: string]: unknown;
 } & {
   channel: 'link';
-  schema: 'afbws.link.status.v2';
+  schema: 'afbws.link.status.v3';
   request_id?: AfbwsCommonV1_RequestId;
   /**
    * @minItems 1
    */
   ids?: [string, ...string[]];
-  items?: LinkV2StatusItem[];
+  items?: LinkV3StatusItem[];
 };
 /**
  * Negotiated via auth.support/auth_ok.support (capability id afbws.market.channel.v1). Replaces the legacy `candles` channel (klines + background datasets positions/trades/hhi/orders), `stream/favorites`, `stream/positions`, and `securities/marketdata|futures|positions` for clients that negotiated this capability; legacy stays available as fallback for clients that did not — this migration carries no version-gated behaviour, negotiation is purely by `auth.support`/`auth_ok.support`. Every instrument is addressed by the catalog's full `instrument_key` (see common.v1.json#/$defs/instrumentKey), not a bare SECID. Two data templates cover the subscribable/pushable payload shapes: `series` (candles and every background dataset, keyed by `time`) and `snapshot` (a cross-instrument slice, keyed by `instrument_key`), both columnar (`$defs/table`: `columns` + `rows`). The same schema id serves both as the reply to a `get` (carries `request_id`) and as an unsolicited push to a live subscription (no `request_id`) — deliberately no `.request`/`.response`/`.push` suffix on schema ids. Every data message carries `received_at` (when AFB received the data from its source) and `tz` (the trading venue's IANA zone that row-level `time`/day boundaries are aligned to). Two independent subscription mechanisms exist, deliberately not unified: `subscribe` is explicit and replace-all for the `quotes` (favorites) and `futures` (screener) snapshot scopes — the client states its whole desired scope every time, the server does not diff against a previous statement; the series (candles/dataset) subscription has no separate message at all — a connection has at most one, and it is simply whatever `get` (target=series) was last sent with a live `end_date` (see `get`'s description). There is no client-side calendar lookup at all: a live `series` (`$defs/series`) itself carries an optional `future_times` — AFB derives future (whitespace) bar slots for the chart server-side from its own trading-calendar state and includes them directly in the series answer/push, so the frontend never has to ask separately. `NaN` never appears on the wire — sources that produce it are converted to `null`. Two more optional pieces cover degraded external sources (plan стабильности AFB, Этап 3): `series.data_status` (`$defs/dataStatus`) flags a single reply/push as stale/partial when it did not come from a normal fresh fetch, and `source_status` (`$defs/sourceStatus`, unsolicited push) is a channel-wide health snapshot of AFB's external sources (`moex`/`getcourse`), replacing the removed legacy `stream/loop_status`. See AFB/docs/ws/market.md.
@@ -5174,7 +5089,7 @@ export interface AuthV1Error {
   message: string;
 }
 /**
- * Shared public-view basis for `bfs` (registry push) and `connector` (record CRUD) — see BFRegistryEntry.to_public_dict() in AFB/backend/trade/models.py.
+ * Shared public-view basis for `bfs` (registry push) — see BFRegistryEntry.to_public_dict() in AFB/backend/trade/models.py.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "BfRegistryEntry".
@@ -7500,35 +7415,6 @@ export interface ConfigError {
   };
 }
 /**
- * See ExecutionService.list_connectors_for_user (AFB/backend/trade/service.py).
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "ConnectorListData".
- */
-export interface ConnectorListData {
-  connectors: ConnectorRecord[];
-  meta: {
-    brokers: string[];
-  };
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "ConnectorExecutionPolicy".
- */
-export interface ConnectorExecutionPolicy {
-  max_spread_steps?: number;
-  execution_mode?: 'client' | 'hybrid';
-  backstop?: ConnectorBackstop;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "ConnectorBackstop".
- */
-export interface ConnectorBackstop {
-  offset_steps?: number;
-  max_loss_steps?: number;
-}
-/**
  * Request: optional filters `ids[]`, `instrument_keys[]` and/or `tradeplan_ids[]` (all given = intersection; none = every deal of the caller) and optional `detail` (true = rows carry the full editor payload `deal` + `editable_fields`, i.e. a dealDetail; default false = summary rows). Response (same `request_id`): `items[]` (dealItem). There is no separate `get`: use `ids` with `detail: true`. A request carrying `items` is invalid, as is a response carrying a filter.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -9428,86 +9314,128 @@ export interface AfbwsInstrumentChannelV2_Error {
   };
 }
 /**
+ * Запись коннектора BF (`afbws.link.connector.v3`). Одна для всех, без ролевых видов: пользователь видит только свои коннекторы (владелец — тот, кто создал). Рантайм-состояние (`connected`, `daemon`, `session`) в запись не входит — оно приходит отдельной записью `afbws.link.state.v3` (операция `status`). `type` и `broker` — открытые множества, не enum: допустимые значения задаёт бэкенд (реестр типов коннектора и каталог брокеров), новый тип или брокер не требует правки схемы; оба задаются при создании и не меняются. Что умеет коннектор, фронт определяет по `commands`, а не по `type`. См. AFB/docs/ws/link.md.
+ *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkSharedFields".
+ * via the `definition` "LinkConnectorV3".
  */
-export interface LinkSharedFields {
+export interface LinkConnectorV3 {
+  schema: 'afbws.link.connector.v3';
   /**
-   * Optional free-text note shown as a tooltip in the AFB UI.
+   * Ключ коннектора. При создании его задаёт клиент в формате `bf-xxxx-xxxx-xxxx`, формат проверяет бэкенд.
+   */
+  bf_id: string;
+  /**
+   * Тип коннектора из реестра типов бэкенда (сейчас `daemon`, `session`). Задаётся при создании, не меняется. Не enum: новый тип — запись реестра, без правки схемы. Для `session` отсутствие связи (`connected=false`) — штатное состояние.
+   */
+  type: string;
+  /**
+   * Брокер из каталога брокеров бэкенда. Задаётся при создании, не меняется. Не enum.
+   */
+  broker: string;
+  /**
+   * Название для пользователя.
+   */
+  name: string;
+  /**
+   * Необязательная подсказка, показывается в интерфейсе.
    */
   description?: string;
-  dry_run: boolean | null;
-  margin_trading: boolean | null;
-  execution_policy: ConnectorExecutionPolicy;
+  /**
+   * Выключенный коннектор не принимается в hello, сделки на нём не публикуются. Включить можно только привязанный.
+   */
+  enabled: boolean;
+  execution_policy: LinkConnectorExecutionPolicy;
+  /**
+   * Есть ключ BF (коннектор привязан).
+   */
   paired: boolean;
-  pairing_pending: boolean;
+  /**
+   * null или срок действия текущей строки привязки (ISO). Не null — привязка ожидается.
+   */
   pairing_expires_at: string | null;
   /**
-   * connector: real BF entry from trading_bf.yaml. virtual: synthetic pseudo-connector for the no-broker virtual account.
+   * Команды (операция `command`), доступные этому коннектору: реестр команд бэкенда по типу (сейчас `["restart"]` у `daemon`, `[]` у `session`). Действия в интерфейсе строятся по этому списку.
    */
-  kind: 'connector' | 'virtual';
-  /**
-   * Whether this caller may set() this record.
-   */
-  editable: boolean;
+  commands: string[];
 }
 /**
- * Owner-editable connector fields plus bf_id. Admin setInput composes this with broker/ACL/margin extras.
+ * База политики исполнения сделок на этом коннекторе.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkSetInputShared".
+ * via the `definition` "LinkConnectorExecutionPolicy".
  */
-export interface LinkSetInputShared {
-  bf_id?: string;
+export interface LinkConnectorExecutionPolicy {
+  max_spread_steps?: number;
+  execution_mode?: 'client' | 'hybrid';
+  backstop?: LinkConnectorBackstop;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "LinkConnectorBackstop".
+ */
+export interface LinkConnectorBackstop {
+  offset_steps?: number;
+  max_loss_steps?: number;
+}
+/**
+ * Создание: новый `bf_id` (формат `bf-xxxx-xxxx-xxxx`, клиент задаёт сам), обязательны `type`, `broker`, `name` (проверяет бэкенд: схема допускает любой набор полей, обязательность по виду операции — не её дело). Правка: существующий `bf_id` и любые из `name`, `description`, `enabled`, `execution_policy`. `type` и `broker` в правке бэкенд отклоняет `rejected` с кодом `validation_error` (схема их допускает, решает бэкенд).
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "LinkV3SetInput".
+ */
+export interface LinkV3SetInput {
+  bf_id: string;
+  type?: string;
+  broker?: string;
   name?: string;
-  enabled?: boolean;
   description?: string;
-  dry_run?: boolean | null;
-  execution_policy?: ConnectorExecutionPolicy;
+  enabled?: boolean;
+  execution_policy?: LinkConnectorExecutionPolicy;
 }
 /**
- * `item` (the current authoritative record) is only allowed with code `conflict`.
+ * `item` (текущая авторитетная запись) допустим только с кодом `conflict`. Коды: forbidden — создание без capability `trade` или чужой коннектор; limit — достигнут предел `max_connectors`; conflict — у коннектора активные сделки (delete); validation_error — неверные данные, в т.ч. `type`/`broker` в правке; unsupported_action — команда неизвестна или не поддерживается типом коннектора; bf_offline — BF не на связи; not_paired — коннектор не привязан; not_found — нет такого коннектора (или он чужой).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2Rejection".
+ * via the `definition` "LinkV3Rejection".
  */
-export interface LinkV2Rejection {
+export interface LinkV3Rejection {
   id: string;
   code: AfbwsCommonV1_ErrorCode;
   message?: string;
   details?: {};
-  item?: LinkV2Entity;
+  item?: LinkConnectorV3;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2PairItem".
+ * via the `definition` "LinkV3PairItem".
  */
-export interface LinkV2PairItem {
+export interface LinkV3PairItem {
   id: string;
-  item: LinkV2Entity;
+  item: LinkConnectorV3;
   pairing_string: string;
   expires_at: string;
 }
 /**
- * Runtime-only BF status — never carries name/broker/ACL/keys/policy/config, see link.user.v1.json/link.admin.v1.json for that. `updated_at` is the moment of the LAST STATE CHANGE (connected, heartbeat_stale, broker/daemon/session state), NOT of the last heartbeat: repeated session.heartbeat without any change neither move `updated_at` nor produce a push. There are no heartbeat timestamp/interval fields — the client only needs `heartbeat_stale`. `daemon` is null until the first daemon.status after connect; `session` is null whenever `connected` is false (disconnect resets both).
+ * Только рантайм-состояние BF — никогда не несёт name/broker/type/политику/конфиг (это `afbws.link.connector.v3`). `updated_at` — момент ПОСЛЕДНЕГО ИЗМЕНЕНИЯ состояния (connected, heartbeat_stale, daemon/session), а не последнего heartbeat: повторные heartbeat без изменений не двигают `updated_at` и не дают пуша. Полей времени/интервала heartbeat нет, клиенту нужен только `heartbeat_stale`. `daemon` — null до первого daemon.status после подключения; `session` — null, пока `connected` = false (отключение сбрасывает оба). Для коннектора типа `session` `connected=false` — штатное состояние, не авария. `dry_run` в `session` нет: AFB его не хранит и не показывает.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2StatusItem".
+ * via the `definition` "LinkV3StatusItem".
  */
-export interface LinkV2StatusItem {
-  schema: 'afbws.link.state.v2';
+export interface LinkV3StatusItem {
+  schema: 'afbws.link.state.v3';
   bf_id: string;
   connected: boolean;
   /**
-   * AFB-derived stale flag (no heartbeat within 3x the negotiated interval).
+   * Признак AFB: heartbeat не было дольше 3 согласованных интервалов.
    */
   heartbeat_stale: boolean;
   /**
-   * ISO timestamp of the last change of this status record (not of the last heartbeat).
+   * ISO-время последнего изменения этой записи (не последнего heartbeat).
    */
   updated_at: string;
   daemon: null | DaemonStatusPayload;
-  session: null | LinkV2Session;
+  session: null | LinkV3Session;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -9536,27 +9464,23 @@ export interface DaemonStatusPayload {
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2Session".
+ * via the `definition` "LinkV3Session".
  */
-export interface LinkV2Session {
+export interface LinkV3Session {
   account_id: string;
-  /**
-   * Effective value for this session (AFB override if set, else BF's own).
-   */
-  dry_run: boolean | null;
   capabilities: {
     [k: string]: unknown;
   };
 }
 /**
- * Per-element failures of a batched operation are reported in that response's `rejected[]`, not here. `code` is the closed common errorCode set.
+ * Поэлементные отказы массовой операции приходят в `rejected[]` ответа, не здесь. `code` — закрытое общее множество errorCode.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "LinkV2Error".
+ * via the `definition` "LinkV3Error".
  */
-export interface LinkV2Error {
+export interface LinkV3Error {
   channel: 'link';
-  schema: 'afbws.link.error.v2';
+  schema: 'afbws.link.error.v3';
   request_id: AfbwsCommonV1_RequestId;
   code: AfbwsCommonV1_ErrorCode;
   message: string;
@@ -11813,11 +11737,11 @@ export interface BrokerAccountsPayload {
 export interface PayloadsBrokerAccounts_Account {
   account_id: string;
   /**
-   * True only for the account matching default_account_id — see brokers/port.py::account_id docstring. Read-only mode does not change execution; it only reflects the broker token's own readonly flag (TokenDetails.readonly).
+   * True only for the account matching default_account_id — see brokers/port.py::account_id docstring. Read-only mode does not change execution; it only reflects the account's own readonly flag (see `readonly`).
    */
   tradable: boolean;
   /**
-   * TokenDetails.readonly for the broker token this account belongs to.
+   * The broker reports this account as read-only for BF (BF: AccountSource.account_access(account_id).readonly; for Finam — TokenDetails.readonly of the token that sees the account).
    */
   readonly: boolean;
   /**
@@ -12672,7 +12596,13 @@ export interface SessionHeartbeatPayload {
  */
 export interface SessionHelloPayload {
   bf_id: string;
+  /**
+   * AFB не читает.
+   */
   dry_run?: boolean;
+  /**
+   * AFB не читает.
+   */
   margin_trading?: boolean;
   /**
    * BF-proposed heartbeat period (seconds); AFB may clamp in hello_ack.
@@ -12695,6 +12625,9 @@ export interface SessionHelloAckPayload {
   heartbeat_interval_sec?: number;
   protocol: string;
   accepted_protocol?: string;
+  /**
+   * AFB не присылает; BF работает на своём значении из конфига.
+   */
   dry_run?: boolean;
   /**
    * @deprecated
@@ -12706,6 +12639,9 @@ export interface SessionHelloAckPayload {
    * Deprecated: use dry_run (effective session value) instead.
    */
   dry_run_bf?: boolean;
+  /**
+   * AFB не присылает; BF работает на своём значении из конфига.
+   */
   margin_trading?: boolean;
   /**
    * @deprecated

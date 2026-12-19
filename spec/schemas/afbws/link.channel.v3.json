@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/link.channel.v2.json",
-  "x-afbws-support-id": "afbws.link.channel.v2",
-  "title": "link channel — schema-first (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.link.channel.v2). Same convention as afbws.alarm.channel.v2: ONE schema id per message (`afbws.link.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and the server push (no `request_id`). Collections are arrays (`items[]`, `ids[]`), so bulk operations are single messages; per-element failures come back in `rejected[]` (only with `request_id`), a whole-request failure is `afbws.link.error.v2`. Config records are afbws.link.user.v1 / afbws.link.admin.v1 (role-chosen by the backend); runtime status records (`afbws.link.state.v2`, `status` operation) are separate and never mixed into config items. Pushes are deltas: list/set push = upsert by `bf_id`, delete push = removal, status push = only changed statuses (repeated heartbeats without change are silent). See AFB/docs/ws/link.md.",
+  "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/link.channel.v3.json",
+  "x-afbws-support-id": "afbws.link.channel.v3",
+  "title": "link channel v3 — schema-first (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
+  "description": "Согласуется через auth.support/auth_ok.support (capability `afbws.link.channel.v3`). Конвенция как у `afbws.alarm.channel.v2`: ОДИН schema id на операцию (`afbws.link.<op>.v3`, без суффиксов .request/.response/.push); одна и та же схема — запрос, ответ (эхо `request_id`) и пуш сервера (без `request_id`). Коллекции — массивы (`items[]`, `ids[]`), массовые операции — одно сообщение; поэлементные отказы — `rejected[]` (только в ответе), отказ запроса целиком — `afbws.link.error.v3`. Запись коннектора — `afbws.link.connector.v3` (одна для всех, пользователь видит только свои), рантайм-статус (`afbws.link.state.v3`, операция `status`) отдельной записью, в конфиг не подмешивается. Операции: list, set (создание и правка), delete, pair, command (административная команда коннектору), status, error. Пуши — дельты: пуш list/set = upsert по `bf_id`, пуш delete = удаление, пуш status = только изменившиеся статусы. Канал заменяет `afbws.link.channel.v2` (удалён без окна поддержки). См. AFB/docs/ws/link.md.",
   "type": "object",
   "oneOf": [
     {
@@ -19,7 +19,7 @@
       "$ref": "#/$defs/pair"
     },
     {
-      "$ref": "#/$defs/restart"
+      "$ref": "#/$defs/command"
     },
     {
       "$ref": "#/$defs/status"
@@ -29,47 +29,17 @@
     }
   ],
   "$defs": {
-    "entity": {
-      "description": "Role-chosen config view — afbws.link.user.v1 (non-manager, including the synthetic virtual pseudo-connector) or afbws.link.admin.v1 (manager). The backend chooses which, never the client.",
-      "oneOf": [
-        {
-          "$ref": "link.user.v1.json"
-        },
-        {
-          "$ref": "link.admin.v1.json"
-        }
-      ]
-    },
-    "setInput": {
-      "description": "Role-chosen set() item shape — the backend selects which by the authenticated caller's role, never by a client-declared schema id. anyOf, not oneOf: neither shape carries a discriminating `schema` field, and a minimal payload (e.g. {bf_id, dry_run}) is structurally valid under both. The backend, not this schema, decides which fields a given caller may actually use.",
-      "anyOf": [
-        {
-          "$ref": "link.user.v1.json#/$defs/setInput"
-        },
-        {
-          "$ref": "link.admin.v1.json#/$defs/setInput"
-        }
-      ]
-    },
     "session": {
       "type": "object",
-      "title": "Live session.hello capabilities — display-only, not persisted config.",
+      "title": "Live session.hello capabilities — только для показа, не конфиг.",
       "required": [
         "account_id",
-        "dry_run",
         "capabilities"
       ],
       "additionalProperties": false,
       "properties": {
         "account_id": {
           "type": "string"
-        },
-        "dry_run": {
-          "type": [
-            "boolean",
-            "null"
-          ],
-          "description": "Effective value for this session (AFB override if set, else BF's own)."
         },
         "capabilities": {
           "type": "object",
@@ -79,8 +49,8 @@
     },
     "statusItem": {
       "type": "object",
-      "title": "link runtime status record (AFB-only; not part of afb.execution.v1 wire)",
-      "description": "Runtime-only BF status — never carries name/broker/ACL/keys/policy/config, see link.user.v1.json/link.admin.v1.json for that. `updated_at` is the moment of the LAST STATE CHANGE (connected, heartbeat_stale, broker/daemon/session state), NOT of the last heartbeat: repeated session.heartbeat without any change neither move `updated_at` nor produce a push. There are no heartbeat timestamp/interval fields — the client only needs `heartbeat_stale`. `daemon` is null until the first daemon.status after connect; `session` is null whenever `connected` is false (disconnect resets both).",
+      "title": "link runtime status record v3 (AFB-only; not part of afb.execution.v1 wire)",
+      "description": "Только рантайм-состояние BF — никогда не несёт name/broker/type/политику/конфиг (это `afbws.link.connector.v3`). `updated_at` — момент ПОСЛЕДНЕГО ИЗМЕНЕНИЯ состояния (connected, heartbeat_stale, daemon/session), а не последнего heartbeat: повторные heartbeat без изменений не двигают `updated_at` и не дают пуша. Полей времени/интервала heartbeat нет, клиенту нужен только `heartbeat_stale`. `daemon` — null до первого daemon.status после подключения; `session` — null, пока `connected` = false (отключение сбрасывает оба). Для коннектора типа `session` `connected=false` — штатное состояние, не авария. `dry_run` в `session` нет: AFB его не хранит и не показывает.",
       "required": [
         "schema",
         "bf_id",
@@ -93,7 +63,7 @@
       "additionalProperties": false,
       "properties": {
         "schema": {
-          "const": "afbws.link.state.v2"
+          "const": "afbws.link.state.v3"
         },
         "bf_id": {
           "type": "string",
@@ -104,12 +74,12 @@
         },
         "heartbeat_stale": {
           "type": "boolean",
-          "description": "AFB-derived stale flag (no heartbeat within 3x the negotiated interval)."
+          "description": "Признак AFB: heartbeat не было дольше 3 согласованных интервалов."
         },
         "updated_at": {
           "type": "string",
           "minLength": 1,
-          "description": "ISO timestamp of the last change of this status record (not of the last heartbeat)."
+          "description": "ISO-время последнего изменения этой записи (не последнего heartbeat)."
         },
         "daemon": {
           "oneOf": [
@@ -135,8 +105,8 @@
     },
     "rejection": {
       "type": "object",
-      "title": "One element that was not applied by set/delete/pair/restart.",
-      "description": "`item` (the current authoritative record) is only allowed with code `conflict`.",
+      "title": "Один элемент, не применённый операциями set/delete/pair/command.",
+      "description": "`item` (текущая авторитетная запись) допустим только с кодом `conflict`. Коды: forbidden — создание без capability `trade` или чужой коннектор; limit — достигнут предел `max_connectors`; conflict — у коннектора активные сделки (delete); validation_error — неверные данные, в т.ч. `type`/`broker` в правке; unsupported_action — команда неизвестна или не поддерживается типом коннектора; bf_offline — BF не на связи; not_paired — коннектор не привязан; not_found — нет такого коннектора (или он чужой).",
       "required": [
         "id",
         "code"
@@ -157,7 +127,7 @@
           "type": "object"
         },
         "item": {
-          "$ref": "#/$defs/entity"
+          "$ref": "link.connector.v3.json"
         }
       },
       "if": {
@@ -175,7 +145,7 @@
     },
     "pairItem": {
       "type": "object",
-      "title": "One started pairing.",
+      "title": "Одна начатая привязка.",
       "required": [
         "id",
         "item",
@@ -189,7 +159,7 @@
           "minLength": 1
         },
         "item": {
-          "$ref": "#/$defs/entity"
+          "$ref": "link.connector.v3.json"
         },
         "pairing_string": {
           "type": "string",
@@ -203,8 +173,8 @@
     },
     "list": {
       "type": "object",
-      "title": "afbws.link.list.v2 — read connectors (request / response / server push).",
-      "description": "Request (`request_id`, no `items`): optional `scope` (usable = default, working accounts the caller may trade on incl. virtual; admin = full registry as admin views, managers only) and `ids[]` filter (none = all of the scope). Response (same `request_id`): `items[]` (afbws.link.user.v1 | afbws.link.admin.v1, role-chosen). Push (no `request_id`, server-initiated): `items[]` (at least one) created/changed connectors — upsert by `bf_id`, never a snapshot; removal is `afbws.link.delete.v2` push. The first list/status request subscribes the connection to link pushes. There is no separate `get`: use `ids`.",
+      "title": "afbws.link.list.v3 — чтение коннекторов (запрос / ответ / пуш).",
+      "description": "Запрос (`request_id`, без `items`): необязательный фильтр `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` — записи afbws.link.connector.v3 (только свои). Пуш (без `request_id`, по инициативе сервера): `items[]` (минимум один) созданных/изменённых коннекторов — upsert по `bf_id`, не снимок; удаление — пуш `afbws.link.delete.v3`. Первый запрос list/status подписывает соединение на пуши link. Отдельного `get` нет: используйте `ids`.",
       "required": [
         "channel",
         "schema"
@@ -215,18 +185,10 @@
           "const": "link"
         },
         "schema": {
-          "const": "afbws.link.list.v2"
+          "const": "afbws.link.list.v3"
         },
         "request_id": {
           "$ref": "common.v1.json#/$defs/requestId"
-        },
-        "scope": {
-          "type": "string",
-          "enum": [
-            "usable",
-            "admin"
-          ],
-          "default": "usable"
         },
         "ids": {
           "type": "array",
@@ -240,7 +202,7 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/entity"
+            "$ref": "link.connector.v3.json"
           }
         }
       },
@@ -248,19 +210,8 @@
         {
           "not": {
             "required": [
-              "items"
-            ],
-            "anyOf": [
-              {
-                "required": [
-                  "scope"
-                ]
-              },
-              {
-                "required": [
-                  "ids"
-                ]
-              }
+              "items",
+              "ids"
             ]
           }
         },
@@ -281,17 +232,8 @@
               }
             },
             "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "scope"
-                  ]
-                },
-                {
-                  "required": [
-                    "ids"
-                  ]
-                }
+              "required": [
+                "ids"
               ]
             }
           }
@@ -300,8 +242,8 @@
     },
     "set": {
       "type": "object",
-      "title": "afbws.link.set.v2 — create/update connectors (request / response / server push).",
-      "description": "Request (`request_id`, no `rejected`): `items[]` of role-chosen set input, at least one. Response (same `request_id`, `rejected` present): applied `items[]` (authoritative records, possibly empty) + `rejected[]` (per-item failures; `conflict` carries the current `item`). Push (no `request_id`): `items[]` (at least one) created/changed on the server's own initiative — upsert by `bf_id`; `rejected` is not allowed.",
+      "title": "afbws.link.set.v3 — создание и правка коннекторов (запрос / ответ / пуш).",
+      "description": "Запрос (`request_id`, без `rejected`): `items[]` входа set (link.connector.v3.json#/$defs/setInput), минимум один. Создание — элемент с новым `bf_id`; правка — существующий `bf_id` и изменяемые поля. Создание требует capability `trade` (иначе отказ `forbidden`) и укладывается в предел `max_connectors` (иначе отказ `limit`); `type`/`broker` в правке — отказ `validation_error`. Ответ (тот же `request_id`, `rejected` есть): применённые `items[]` (авторитетные записи, возможно пусто) + `rejected[]`. Пуш (без `request_id`): `items[]` (минимум один) созданных/изменённых — upsert по `bf_id`; `rejected` запрещён.",
       "required": [
         "channel",
         "schema",
@@ -313,7 +255,7 @@
           "const": "link"
         },
         "schema": {
-          "const": "afbws.link.set.v2"
+          "const": "afbws.link.set.v3"
         },
         "request_id": {
           "$ref": "common.v1.json#/$defs/requestId"
@@ -323,10 +265,10 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "#/$defs/entity"
+                "$ref": "link.connector.v3.json"
               },
               {
-                "$ref": "#/$defs/setInput"
+                "$ref": "link.connector.v3.json#/$defs/setInput"
               }
             ]
           }
@@ -360,7 +302,7 @@
               "properties": {
                 "items": {
                   "items": {
-                    "$ref": "#/$defs/entity"
+                    "$ref": "link.connector.v3.json"
                   }
                 }
               }
@@ -370,7 +312,7 @@
                 "items": {
                   "minItems": 1,
                   "items": {
-                    "$ref": "#/$defs/setInput"
+                    "$ref": "link.connector.v3.json#/$defs/setInput"
                   }
                 }
               }
@@ -381,7 +323,7 @@
               "items": {
                 "minItems": 1,
                 "items": {
-                  "$ref": "#/$defs/entity"
+                  "$ref": "link.connector.v3.json"
                 }
               }
             }
@@ -391,8 +333,8 @@
     },
     "delete": {
       "type": "object",
-      "title": "afbws.link.delete.v2 — delete connectors (request / response / server push).",
-      "description": "Request (`request_id`, no `rejected`): `ids[]`, at least one. Response (same `request_id`, `rejected` present): `ids[]` actually removed (possibly empty) + `rejected[]`. Push (no `request_id`): `ids[]` (at least one) removed from the registry — drop by `bf_id`; `rejected` is not allowed.",
+      "title": "afbws.link.delete.v3 — удаление коннекторов (запрос / ответ / пуш).",
+      "description": "Запрос (`request_id`, без `rejected`): `ids[]`, минимум один. Коннектор с активными сделками не удаляется — отказ `conflict`. Ответ (тот же `request_id`, `rejected` есть): `ids[]` реально удалённых (возможно пусто) + `rejected[]`. Пуш (без `request_id`): `ids[]` (минимум один) удалённых коннекторов — убрать по `bf_id`; `rejected` запрещён.",
       "required": [
         "channel",
         "schema",
@@ -404,7 +346,7 @@
           "const": "link"
         },
         "schema": {
-          "const": "afbws.link.delete.v2"
+          "const": "afbws.link.delete.v3"
         },
         "request_id": {
           "$ref": "common.v1.json#/$defs/requestId"
@@ -463,8 +405,8 @@
     },
     "pair": {
       "type": "object",
-      "title": "afbws.link.pair.v2 — start/restart pairing (request / response).",
-      "description": "Request: `ids[]`, at least one (manager or owner; the virtual connector is rejected with `unsupported_action`). Response (same `request_id`): `items[]` — one `{id, item, pairing_string, expires_at}` per started pairing + `rejected[]`. No server push.",
+      "title": "afbws.link.pair.v3 — начать/перезапустить привязку (запрос / ответ).",
+      "description": "Запрос: `ids[]`, минимум один (только владелец). Ответ (тот же `request_id`): `items[]` — по одному `{id, item, pairing_string, expires_at}` на начатую привязку + `rejected[]`. Пуша нет (изменение записи — `paired`/`pairing_expires_at` — приходит пушем `afbws.link.set.v3`).",
       "required": [
         "channel",
         "schema",
@@ -476,7 +418,7 @@
           "const": "link"
         },
         "schema": {
-          "const": "afbws.link.pair.v2"
+          "const": "afbws.link.pair.v3"
         },
         "request_id": {
           "$ref": "common.v1.json#/$defs/requestId"
@@ -540,10 +482,10 @@
         }
       ]
     },
-    "restart": {
+    "command": {
       "type": "object",
-      "title": "afbws.link.restart.v2 — restart BF daemons (request / response).",
-      "description": "Request: explicit `ids[]`, at least one — never implicitly picks the first accessible BF. Response (same `request_id`): `ids[]` for which the restart command was sent + `rejected[]`. No server push.",
+      "title": "afbws.link.command.v3 — административная команда коннектору (запрос / ответ).",
+      "description": "Запрос: `ids[]` (минимум один, явно, неявного «первого доступного» нет) + `command` — строка, НЕ enum. Допустимые команды определяет реестр бэкенда по типу коннектора (`commands` записи): неизвестная команда или не поддерживаемая типом — отказ `unsupported_action`, BF не на связи — `bf_offline`, не привязан — `not_paired`. Сейчас единственная команда — `restart` (у `daemon`). Новая команда — запись реестра, без новой операции канала; параметров у команд пока нет. Ответ (тот же `request_id`, `rejected` есть, `command` в ответе нет): `ids[]`, которым команда отправлена, + `rejected[]`. Пуша нет; результат команды отражается в `status`.",
       "required": [
         "channel",
         "schema",
@@ -556,7 +498,7 @@
           "const": "link"
         },
         "schema": {
-          "const": "afbws.link.restart.v2"
+          "const": "afbws.link.command.v3"
         },
         "request_id": {
           "$ref": "common.v1.json#/$defs/requestId"
@@ -568,6 +510,10 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
         },
         "rejected": {
           "type": "array",
@@ -583,8 +529,17 @@
               "rejected"
             ]
           },
-          "then": {},
+          "then": {
+            "not": {
+              "required": [
+                "command"
+              ]
+            }
+          },
           "else": {
+            "required": [
+              "command"
+            ],
             "properties": {
               "ids": {
                 "minItems": 1
@@ -596,8 +551,8 @@
     },
     "status": {
       "type": "object",
-      "title": "afbws.link.status.v2 — runtime statuses (request / response / server push).",
-      "description": "Request (`request_id`, no `items`): optional `ids[]` (none = every connector visible in the caller's usable view). Response (same `request_id`): `items[]` of status records (afbws.link.state.v2). Push (no `request_id`): `items[]` (at least one) of ONLY the statuses that changed — repeated heartbeats without a state change produce no push. `updated_at` of a record is the moment of its last state change. The first list/status request subscribes the connection to pushes.",
+      "title": "afbws.link.status.v3 — рантайм-статусы (запрос / ответ / пуш).",
+      "description": "Запрос (`request_id`, без `items`): необязательный `ids[]` (нет — все свои коннекторы). Ответ (тот же `request_id`): `items[]` записей статуса (afbws.link.state.v3). Пуш (без `request_id`): `items[]` (минимум один) ТОЛЬКО изменившихся статусов — повторные heartbeat без изменения состояния пуша не дают. `updated_at` записи — момент её последнего изменения. Первый запрос list/status подписывает соединение на пуши.",
       "required": [
         "channel",
         "schema"
@@ -608,7 +563,7 @@
           "const": "link"
         },
         "schema": {
-          "const": "afbws.link.status.v2"
+          "const": "afbws.link.status.v3"
         },
         "request_id": {
           "$ref": "common.v1.json#/$defs/requestId"
@@ -660,8 +615,8 @@
     },
     "error": {
       "type": "object",
-      "title": "afbws.link.error.v2 — typed error for a whole request (server -> client).",
-      "description": "Per-element failures of a batched operation are reported in that response's `rejected[]`, not here. `code` is the closed common errorCode set.",
+      "title": "afbws.link.error.v3 — типизированная ошибка запроса целиком (сервер -> клиент).",
+      "description": "Поэлементные отказы массовой операции приходят в `rejected[]` ответа, не здесь. `code` — закрытое общее множество errorCode.",
       "required": [
         "channel",
         "schema",
@@ -675,7 +630,7 @@
           "const": "link"
         },
         "schema": {
-          "const": "afbws.link.error.v2"
+          "const": "afbws.link.error.v3"
         },
         "request_id": {
           "$ref": "common.v1.json#/$defs/requestId"

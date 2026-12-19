@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/link.connector.v3.json",
+  "title": "link/connector config record v3 — one view for everyone (AFB-only; not part of afb.execution.v1 wire)",
+  "description": "Запись коннектора BF (`afbws.link.connector.v3`). Одна для всех, без ролевых видов: пользователь видит только свои коннекторы (владелец — тот, кто создал). Рантайм-состояние (`connected`, `daemon`, `session`) в запись не входит — оно приходит отдельной записью `afbws.link.state.v3` (операция `status`). `type` и `broker` — открытые множества, не enum: допустимые значения задаёт бэкенд (реестр типов коннектора и каталог брокеров), новый тип или брокер не требует правки схемы; оба задаются при создании и не меняются. Что умеет коннектор, фронт определяет по `commands`, а не по `type`. См. AFB/docs/ws/link.md.",
+  "type": "object",
+  "required": [
+    "schema",
+    "bf_id",
+    "type",
+    "broker",
+    "name",
+    "enabled",
+    "execution_policy",
+    "paired",
+    "pairing_expires_at",
+    "commands"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "afbws.link.connector.v3"
+    },
+    "bf_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Ключ коннектора. При создании его задаёт клиент в формате `bf-xxxx-xxxx-xxxx`, формат проверяет бэкенд."
+    },
+    "type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Тип коннектора из реестра типов бэкенда (сейчас `daemon`, `session`). Задаётся при создании, не меняется. Не enum: новый тип — запись реестра, без правки схемы. Для `session` отсутствие связи (`connected=false`) — штатное состояние."
+    },
+    "broker": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Брокер из каталога брокеров бэкенда. Задаётся при создании, не меняется. Не enum."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Название для пользователя."
+    },
+    "description": {
+      "type": "string",
+      "description": "Необязательная подсказка, показывается в интерфейсе."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Выключенный коннектор не принимается в hello, сделки на нём не публикуются. Включить можно только привязанный."
+    },
+    "execution_policy": {
+      "$ref": "#/$defs/executionPolicy"
+    },
+    "paired": {
+      "type": "boolean",
+      "description": "Есть ключ BF (коннектор привязан)."
+    },
+    "pairing_expires_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "null или срок действия текущей строки привязки (ISO). Не null — привязка ожидается."
+    },
+    "commands": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Команды (операция `command`), доступные этому коннектору: реестр команд бэкенда по типу (сейчас `[\"restart\"]` у `daemon`, `[]` у `session`). Действия в интерфейсе строятся по этому списку."
+    }
+  },
+  "$defs": {
+    "backstop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "offset_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_loss_steps": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "executionPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "База политики исполнения сделок на этом коннекторе.",
+      "properties": {
+        "max_spread_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "execution_mode": {
+          "type": "string",
+          "enum": [
+            "client",
+            "hybrid"
+          ]
+        },
+        "backstop": {
+          "$ref": "#/$defs/backstop"
+        }
+      }
+    },
+    "setInput": {
+      "type": "object",
+      "title": "afbws.link.set.v3 item — вход создания или правки",
+      "description": "Создание: новый `bf_id` (формат `bf-xxxx-xxxx-xxxx`, клиент задаёт сам), обязательны `type`, `broker`, `name` (проверяет бэкенд: схема допускает любой набор полей, обязательность по виду операции — не её дело). Правка: существующий `bf_id` и любые из `name`, `description`, `enabled`, `execution_policy`. `type` и `broker` в правке бэкенд отклоняет `rejected` с кодом `validation_error` (схема их допускает, решает бэкенд).",
+      "required": [
+        "bf_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bf_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "broker": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "execution_policy": {
+          "$ref": "#/$defs/executionPolicy"
+        }
+      }
+    }
+  }
+}

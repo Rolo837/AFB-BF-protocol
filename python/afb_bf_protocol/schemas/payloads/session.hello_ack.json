@@ -16,7 +16,8 @@
       "type": "string"
     },
     "dry_run": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "AFB не присылает; BF работает на своём значении из конфига."
     },
     "dry_run_afb": {
       "type": "boolean",
@@ -29,7 +30,8 @@
       "description": "Deprecated: use dry_run (effective session value) instead."
     },
     "margin_trading": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "AFB не присылает; BF работает на своём значении из конфига."
     },
     "margin_trading_afb": {
       "type": "boolean",
