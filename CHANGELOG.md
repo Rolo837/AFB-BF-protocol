@@ -9,6 +9,7 @@
 ## Unreleased
 
 ### Added
+- Канал account v2: серверный пуш операции bind (afbws.account.bind.v2, сообщение без request_id: item + reason) с причиной lost — привязанный номер счёта брокера пропал из списка accounts коннектора
 
 ### Changed
 

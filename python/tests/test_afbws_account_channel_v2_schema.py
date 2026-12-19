@@ -358,3 +358,13 @@ def test_account_v2_bind(registry):
     _invalid(v, _m("bind", request_id="r", item={**_BOND_SNAP, "link": link}, link=link))  # request field in a response
     snap = {k: x for k, x in _BOND_SNAP.items() if k != "link"}
     _invalid(v, _m("bind", request_id="r", item=snap))  # snapshot always carries link
+    # push: no request_id, item + reason
+    push = _m("bind", item={**_BOND_SNAP, "link": link}, reason="lost")
+    v.validate(push)
+    _invalid(v, _m("bind", item={**_BOND_SNAP, "link": link}))  # push without reason
+    _invalid(v, {**push, "account_id": "a"})
+    _invalid(v, {**push, "link": link})
+    _invalid(v, {**push, "reason": "gone"})  # unknown reason
+    _invalid(v, _m("bind", reason="lost"))  # push without item
+    _invalid(v, {**push, "request_id": "r"})  # response with reason
+    _invalid(v, _m("bind", request_id="r", account_id="a", link=link, reason="lost"))  # request with reason
