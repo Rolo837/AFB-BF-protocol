@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 80fc4700e9fa5dda26453f0380dc493ea09b308e715acc907d2c5963a72ef9cd
+ * source-hash: 31edf71c1943fd9a043956e3011eb30a0d5e77d3c80d86013ca3deafdb375bf0
  */
 
 /**
@@ -630,34 +630,6 @@ export type AccessTrial = null | AccessTrialAvailable | AccessTrialActive;
  * via the `definition` "AccessGrace".
  */
 export type AccessGrace = null | AccessGraceActive;
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "BfsRegistryEntry".
- */
-export type BfsRegistryEntry = BfRegistryEntry & {
-  connected: boolean;
-  dry_run: boolean;
-  /**
-   * @deprecated
-   * Deprecated: use dry_run (effective session value) instead.
-   */
-  dry_run_afb?: boolean;
-  /**
-   * @deprecated
-   * Deprecated: use dry_run (effective session value) instead.
-   */
-  dry_run_bf?: boolean;
-  /**
-   * From connected BF's session.hello capabilities; display-only.
-   */
-  account_id?: string;
-  capabilities?: {
-    [k: string]: unknown;
-  };
-  daemon?: {
-    [k: string]: unknown;
-  };
-};
 /**
  * Negotiated via auth.support/auth_ok.support (capability id afbws.bonds.channel.v1). MOEX bonds: a bond search and cards, bond portfolios, upcoming offer/maturity/amortization events and market-wide price/volume anomaly signals. Same convention as afbws.screener/afbws.instrument.v2: ONE schema id per message (`afbws.bonds.<op>.v1`, no .request/.response suffixes); the same schema is the request, its response and, where documented, the server push; a message WITHOUT `request_id` is a server push; `request_id` is required in every client request. A failed request is answered with `afbws.bonds.error.v1`; a refused item of a batch goes to `rejected[]`. Operations: `search`, `bond`, `screener`, `emitter`, `rates`, `rates.set`, `portfolios`, `portfolio`, `portfolios.set`, `positions.set`, `signals`, `events`. `screener` is the bond screener (columnar, filters are kept per connection and applied to its pushes), `emitter` lists all bonds of an issuer, `rates`/`rates.set` are the base rates (key rate, RUONIA) from which floating coupons are forecast (set by staff only). There is no copy operation: adding a bond, or the composition of somebody else's portfolio, to one's own portfolio is an edit of the own composition via `portfolios.set`. IDENTITY. A bond is identified ONLY by `instrument_key` (the same composite catalog key as any instrument: `MISX:<primary board>:<secid>`, e.g. `MISX:TQCB:RU000A10A3Z4`; case-sensitive, never normalized). `secid`, `isin` and `shortname` are plain display/search attributes (`bondRow.secid`, `position.secid`) and never an identifier in any request, response or push. A board change (e.g. TQCB -> TQRD after a default) is another key, i.e. another bond: nothing is renamed or migrated. PORTFOLIO MODEL (the model changed: the former purchase journal is replaced by the PORTFOLIO ACCOUNT). Every portfolio has a virtual account of type `bond` (`account_id` = `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced), `portfolioRef.account_id`; see afbws.account.channel.v2): the user sets the quantities (`positions.set`), the backend emulates buys/sells at LAST MOEX, keeps money per currency and credits payments by schedule; the analytics of `portfolio` is built from the account. The journal operation `trades.set` is removed; `trades=[]`, `series.rows=[]`, `totals.xirr=null` in `portfolio` are kept for compatibility. The text below about purchases (journal) describes the legacy model. A portfolio is a set (type `bond`) with a COMPOSITION: `instrument_keys[]` — bonds only, in display order, at most 200. A PUBLIC (reference) portfolio is created and edited by staff only (`visibility` guest|user|manager) and is pure structure: it has no purchases. PURCHASES (the trade journal: date, price, quantity) exist only in PERSONAL portfolios and are an attribute of a bond that is in the composition; a bond may be in the composition with no purchases (observation). Removing a bond from a personal portfolio deletes its purchases there. A personal portfolio can be created by anybody with the `bonds` capability; a public visibility needs staff (`forbidden`). The switch of an existing portfolio between personal and public is made by its OWNER only (`forbidden` for anybody else, staff included); the tier of a public portfolio (guest|user|manager) is an ordinary edit of it by any staff member; making a portfolio public is staff-only (`forbidden`) and the composition rules of a public portfolio apply (`validation_error`); the account of the portfolio does not change. A `category=default` bond cannot be in a public portfolio. The bond search is paged by `offset` / `limit` (at most 100 per page); there is no cursor. Dates are `YYYY-MM-DD`, numbers are JSON numbers, never NaN (a missing value is null). Money is in the bond face-value currency (`faceunit`), next to it a `_rub` field in rubles. Yields are computed without personal income tax and commissions. Access requires the `bonds` capability; otherwise `forbidden`; while the backend has the channel disabled it answers `unsupported_action`. Bond portfolios are sets of type `bond` in the catalog; they never appear in afbws.instrument.channel.v2 `sets` or afbws.catalog.channel.v1 snapshots. Reconciliation with the broker account (`reconcile`) is added later, additively, and is gated by the same capability `bonds`. See AFB/docs/ws/bonds.md.
  *
@@ -5089,31 +5061,6 @@ export interface AuthV1Error {
   message: string;
 }
 /**
- * Shared public-view basis for `bfs` (registry push) — see BFRegistryEntry.to_public_dict() in AFB/backend/trade/models.py.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "BfRegistryEntry".
- */
-export interface BfRegistryEntry {
-  bf_id: string;
-  name: string;
-  enabled: boolean;
-  broker: string;
-  protocol: string;
-}
-/**
- * See AFB/docs/WS_EXECUTION_CHANNELS.md#bfs--registry and ExecutionService.accessible_bfs_map (AFB/backend/trade/service.py) — extends the public registry-entry minimum with runtime keys.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "BfsRegistryPush".
- */
-export interface BfsRegistryPush {
-  type: 'registry';
-  data: {
-    bfs: BfsRegistryEntry[];
-  };
-}
-/**
  * One bond in a search result list, a portfolio tile or a favorites plaque. `coupon_kind`/`coupon_spread_pct` let the plaque draw the coupon label (`7.10%`, `key rate`, `key rate + 3.5%`, `RUONIA`) without requesting the card; the base code `coupon_benchmark` is deliberately not in the row (the label follows from `coupon_kind`). The `bond` card repeats every field of this row.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -6995,7 +6942,7 @@ export interface AfbwsCatalogChannelV1_RefreshResult {
   revision?: number | null;
 }
 /**
- * Shared building blocks for the schema-first afbws channels introduced alongside `deal`/`connector`/`bfs`/`account` (see afbws/README convention in CLAUDE.md): a request/response correlation id and a typed error vocabulary. Unlike the legacy afbws channels (discriminated by a `type` const), schema-first channels are routed by `channel` then by a mandatory top-level `schema` id — no `type` field.
+ * Shared building blocks for the schema-first afbws channels introduced alongside `deal`/`connector`/`account` (see afbws/README convention in CLAUDE.md): a request/response correlation id and a typed error vocabulary. Unlike the legacy afbws channels (discriminated by a `type` const), schema-first channels are routed by `channel` then by a mandatory top-level `schema` id — no `type` field.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsCommonV1_Root".

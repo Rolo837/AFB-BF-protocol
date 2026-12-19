@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 80fc4700e9fa5dda26453f0380dc493ea09b308e715acc907d2c5963a72ef9cd
+# source-hash: 31edf71c1943fd9a043956e3011eb30a0d5e77d3c80d86013ca3deafdb375bf0
 
 from __future__ import annotations
 
@@ -3471,37 +3471,6 @@ class Backstop(TypedDict):
     take_profit: NotRequired[bool]
 
 
-class BfRegistryEntry(TypedDict):
-    """
-    Shared public-view basis for `bfs` (registry push) — see BFRegistryEntry.to_public_dict() in AFB/backend/trade/models.py.
-    """
-
-    bf_id: str
-    name: str
-    enabled: bool
-    broker: str
-    protocol: str
-
-
-class BfsRegistryEntry(BfRegistryEntry):
-    connected: bool
-    dry_run: bool
-    dry_run_afb: NotRequired[bool]
-    dry_run_bf: NotRequired[bool]
-    account_id: NotRequired[str]
-    capabilities: NotRequired[dict[str, Any]]
-    daemon: NotRequired[dict[str, Any]]
-
-
-class BfsRegistryPush(TypedDict):
-    """
-    See AFB/docs/WS_EXECUTION_CHANNELS.md#bfs--registry and ExecutionService.accessible_bfs_map (AFB/backend/trade/service.py) — extends the public registry-entry minimum with runtime keys.
-    """
-
-    type: Literal["registry"]
-    data: Data
-
-
 class Binding(TypedDict):
     account_id: NotRequired[str]
     symbol: NotRequired[str]
@@ -4147,10 +4116,6 @@ class DaemonStatusPayload(TypedDict):
     severity: NotRequired[Literal["ok", "warning", "critical"]]
     health: NotRequired[Health]
     changes: NotRequired[list[Change]]
-
-
-class Data(TypedDict):
-    bfs: list[BfsRegistryEntry]
 
 
 class Dataset(TypedDict):

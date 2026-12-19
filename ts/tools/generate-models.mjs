@@ -61,8 +61,6 @@ function namedRootSchemas() {
     "notification.link.v1.json": "NotificationLinkV1",
     "afbws/deal.public.v1.json": "DealPublicV1",
     "afbws/deal.channel.v2.json": "DealChannelV2Message",
-    "afbws/bf_registry_entry.v1.json": "BfRegistryEntry",
-    "afbws/bfs.registry.v1.json": "BfsRegistryPush",
     "afbws/account.channel.v2.json": "AccountChannelV2Message",
     "afbws/alarm.channel.v2.json": "AlarmChannelV2Message",
     "afbws/tradeplan.channel.v2.json": "TradeplanChannelV2Message",
@@ -130,7 +128,6 @@ const NAMED_DEF_SCHEMAS = {
     accessWindow: "AccessWindow",
     access: "Access",
   },
-  "afbws/bfs.registry.v1.json": { entry: "BfsRegistryEntry" },
   "afbws/account.channel.v2.json": {
     bfId: "AccountV2BfId",
     accountId: "AccountV2AccountId",

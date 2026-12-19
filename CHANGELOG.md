@@ -15,6 +15,7 @@
 ### Fixed
 
 ### Removed
+- Удалён устаревший канал bfs (bfs.registry.v1, bf_registry_entry.v1) — заменён link v3
 
 ## v2.13.1 — 2026-12-19
 
