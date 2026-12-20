@@ -12,6 +12,7 @@
 - Канал account v2: серверный пуш операции bind (afbws.account.bind.v2, сообщение без request_id: item + reason) с причиной lost — привязанный номер счёта брокера пропал из списка accounts коннектора
 
 ### Changed
+- link.connector.v3: новые обязательные поля коннектора readonly (boolean|null — токен даёт только чтение, null — отчёта broker.accounts не было) и accounts_at (date-time|null — время последнего отчёта); элемент accounts[] теряет readonly и становится {external_id}
 
 ### Fixed
 

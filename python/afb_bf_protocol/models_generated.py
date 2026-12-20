@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 69aadcf1eb163bec5fbd6fd7ffabbd68814c608bdeaf6890c60ff6043d02c972
+# source-hash: 744e2e79c2b4565823574a81a66ca6db03cd0428baf1a64d80a80573df2b03b8
 
 from __future__ import annotations
 
@@ -523,7 +523,6 @@ class AccessWindow(TypedDict):
 
 class Account(TypedDict):
     external_id: str
-    readonly: bool
 
 
 class Account1(TypedDict):
@@ -6085,6 +6084,8 @@ class LinkConnectorV3(TypedDict):
     pairing_expires_at: str | None
     commands: list[Command]
     accounts: list[Account]
+    readonly: bool | None
+    accounts_at: str | None
 
 
 class LinkV3Command(TypedDict):

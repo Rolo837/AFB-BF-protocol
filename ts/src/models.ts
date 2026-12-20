@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 69aadcf1eb163bec5fbd6fd7ffabbd68814c608bdeaf6890c60ff6043d02c972
+ * source-hash: 744e2e79c2b4565823574a81a66ca6db03cd0428baf1a64d80a80573df2b03b8
  */
 
 /**
@@ -9505,11 +9505,15 @@ export interface LinkConnectorV3 {
      * Account number at the broker.
      */
     external_id: string;
-    /**
-     * The token gives read-only access to this account.
-     */
-    readonly: boolean;
   }[];
+  /**
+   * The connector token gives read-only access. Computed by the backend from the last `broker.accounts` report: true if all accounts of the report are readonly. null — no report yet.
+   */
+  readonly: boolean | null;
+  /**
+   * Time of the last `broker.accounts` report (ISO). For a session connector — the time of the last connection. null — no report yet.
+   */
+  accounts_at: string | null;
 }
 /**
  * База политики исполнения сделок на этом коннекторе.

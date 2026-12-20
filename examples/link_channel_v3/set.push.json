@@ -21,14 +21,14 @@
       ],
       "accounts": [
         {
-          "external_id": "1899011",
-          "readonly": false
+          "external_id": "1899011"
         },
         {
-          "external_id": "1899012",
-          "readonly": true
+          "external_id": "1899012"
         }
-      ]
+      ],
+      "readonly": false,
+      "accounts_at": "2026-12-19T09:30:00Z"
     }
   ]
 }
