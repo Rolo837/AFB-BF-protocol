@@ -9,12 +9,20 @@
 ## Unreleased
 
 ### Added
+
+### Changed
+
+### Fixed
+
+### Removed
+
+## v2.13.4 — 2026-12-23
+
+### Added
 - Канал bonds: ключи фильтра скринера has_qualified (true/false/null) и redemption_kind (список видов выпуска, в т.ч. put/call)
 
 ### Changed
 - Канал bonds: has_offer учитывает вид выпуска put/call, даже если дата оферты неизвестна; include_qualified устарел — использовать has_qualified
-
-### Fixed
 
 ### Removed
 - Канал order: поле paperOrder.broker_linked (решение Ф1: факты брокера не меняют заявку до синхронизации)
