@@ -15,7 +15,9 @@
     "paired",
     "pairing_expires_at",
     "commands",
-    "accounts"
+    "accounts",
+    "readonly",
+    "accounts_at"
   ],
   "additionalProperties": false,
   "properties": {
@@ -80,20 +82,30 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "external_id",
-          "readonly"
+          "external_id"
         ],
         "properties": {
           "external_id": {
             "type": "string",
             "description": "Account number at the broker."
-          },
-          "readonly": {
-            "type": "boolean",
-            "description": "The token gives read-only access to this account."
           }
         }
       }
+    },
+    "readonly": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "The connector token gives read-only access. Computed by the backend from the last `broker.accounts` report: true if all accounts of the report are readonly. null — no report yet."
+    },
+    "accounts_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Time of the last `broker.accounts` report (ISO). For a session connector — the time of the last connection. null — no report yet."
     }
   },
   "$defs": {

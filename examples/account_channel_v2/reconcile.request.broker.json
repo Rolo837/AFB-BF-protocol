@@ -1,0 +1,10 @@
+{
+  "channel": "account",
+  "schema": "afbws.account.reconcile.v2",
+  "request_id": "7b1d0c9e-3a52-4f0e-9d0a-2f6a1c5e8b41",
+  "account_id": "account-6f2a41c8",
+  "source": "broker",
+  "instrument_keys": [
+    "MISX:TQOB:SU26238RMFS4"
+  ]
+}

@@ -16,6 +16,21 @@
 
 ### Removed
 
+## v2.13.3 — 2026-12-22
+
+### Added
+- Канал account v2: серверный пуш операции bind (afbws.account.bind.v2, сообщение без request_id: item + reason) с причиной lost — привязанный номер счёта брокера пропал из списка accounts коннектора
+- BF↔AFB: типы broker.facts (факты счёта за период) и broker.get_facts (запрос фактов с момента); daemon.capabilities features.facts_history
+- Канал order (afbws.order.channel.v1): заявки счёта — list (с пушем), place, cancel, error; все операции над списком
+- Канал account v2: операция broker (сравнение счёта с брокером, с пушем), accountSnapshot.cash_reserved, reconcile source=broker с instrument_keys
+- Канал account v2: accountOp kind tax|commission (списание по факту брокера) и source order (исполнение бумажной заявки)
+
+### Changed
+- link.connector.v3: новые обязательные поля коннектора readonly (boolean|null — токен даёт только чтение, null — отчёта broker.accounts не было) и accounts_at (date-time|null — время последнего отчёта); элемент accounts[] теряет readonly и становится {external_id}
+
+### Removed
+- Канал account v2: операции orders и events (afbws.account.orders.v2 / events.v2) и их формы order, eventRecord
+
 ## v2.13.2 — 2026-12-20
 
 ### Added

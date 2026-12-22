@@ -279,6 +279,7 @@ stateDiagram-v2
 |------------------|----------------|----------|
 | `broker.get_accounts` | `broker.accounts` | полный список счетов брокерского токена (не только торговый) — `default_account_id`, `as_of`, `accounts[]` с `equity`/`cash`/`positions` по каждому. Только `default_account_id` — `tradable`; остальные счета read-only в этой фазе. Позиции несут только `broker_ref {broker, symbol}` (блока `instrument` нет — инструмент по `symbol` восстанавливает AFB) |
 | `broker.get_orders` | `broker.orders` | список активных ордеров (счёта, на котором BF торгует) |
+| `broker.get_facts` | `broker.facts` | факты счёта (сделки и движения денег) с заданного момента, см. «Факты счёта» ниже |
 | `broker.resolve_instrument` | `broker.instrument_resolved` | резолюция инструмента для сделки (по `broker_symbol`) и его торговые параметры (`broker_instrument`, в т.ч. `price_type`); с `account_id` — значения этого счёта, без него — торгового счёта BF |
 
 Ошибка любой `broker.*` команды → **`broker.error`** с `code`, `command_type` (тип исходной команды), опционально `message`/`at`. Сопоставление с запросом — через `correlation_id` (и `idempotency_key` на запросе).
@@ -286,6 +287,29 @@ stateDiagram-v2
 Все запросы используют `idempotency_key` и `correlation_id` для сопоставления ответа с запросом.
 
 **Мультисчётность.** Один коннектор BF может видеть несколько счетов брокерского токена, но исполняет заявки только на одном — своём торговом (`daemon.capabilities.account_id` / `default_account_id` в `broker.accounts`). Видимость остальных read-only и не меняет исполнение. Это единственный путь получения счетов: `broker.get_accounts` в ответ и `broker.accounts` как ответ и как незапрошенный push после каждого reconcile. Согласования нет — флаг `features.multi_account` удалён (стал константой), как и устаревшая одно-счётная пара `broker.get_account`/`broker.account`. Каталог инструментов BF тоже удалён (`broker.get_catalog`/`broker.catalog`, `features.catalog`), как и `broker.get_instrument`/`broker.instrument` (заменены `broker.resolve_instrument`/`broker.instrument_resolved`). Получение любого из удалённых типов обрывает BF-линк (`verify_incoming` отклоняет тип вне `BF_EVENT_TYPES`).
+
+#### Факты счёта (`broker.facts` / `broker.get_facts`)
+
+Факты — сделки и движения денег по счёту, как их сообщает брокер.
+
+**`broker.facts`** (BF → AFB): `{account_id, period: {from, to}, facts: [fact]}`. Ответ на `broker.get_facts` и самостоятельная отправка (сеансовый BF — при запуске; демон — раз в день и после собственных сделок). Факты за `period` полные; повторы AFB отсеивает по `fact_id`.
+
+| Поле `fact` | Смысл |
+|---|---|
+| `fact_id` | id операции у брокера |
+| `kind` | `trade`, `coupon`, `amortization`, `redemption`, `tax`, `commission`, `other` (прочие движения денег: ввод/вывод, перевод и т.п.) |
+| `ts` | время операции у брокера (ISO) |
+| `broker_ref?` | бумага `{broker, symbol}`, как в `broker.accounts`; нет, если брокер не привязывает операцию к бумаге |
+| `side?` | `buy` / `sell` (сделка) |
+| `quantity?` | штуки (сделка; погашение — списанные бумаги, если брокер отдаёт) |
+| `price?`, `price_unit?` | цена сделки и её единица: `pct` (% номинала) или `money` |
+| `amount`, `currency` | деньги со знаком брокера: `+` зачисление, `−` списание |
+| `broker_order_id?` | номер заявки у брокера (сделка) |
+| `description?` | название операции у брокера — для показа несопоставленного факта |
+
+Обязательны `fact_id`, `kind`, `ts`, `amount`, `currency`.
+
+**`broker.get_facts`** (AFB → BF): `{account_id, from}`. BF отвечает `broker.facts` с фактическим `period`: он может начинаться позже запрошенного `from`. `daemon.capabilities.features.facts_history: true` — брокер отдаёт факты за прошлые дни; без флага доступен только текущий день.
 
 ---
 
@@ -416,7 +440,8 @@ BF           correlation_id = "BBB"  (ссылается на команду AFB
 | `spec/schemas/config.v1.json` | Настройки пользователя AFB (`settings`: `profile`/`interface`/`dataset`/`dashboard`/`trade`) и платформенные дефолты (`$defs/defaults`), AFB↔фронтенд |
 | `spec/schemas/afbws/tradeplan.channel.v2.json` | Канал `tradeplan` v2 (capability `afbws.tradeplan.channel.v2`): `list`/`set`/`delete`/`archive`/`annotate`/`sync`/`error` — всё списками (`items[]`/`ids[]`/`rejected[]`), без `get`; один schema id на сообщение (`afbws.tradeplan.<op>.v2`), пуш `sync` без `request_id`; `planInput` (что принимает `set`) и `planItem` (что отдаёт сервер), строгие, без legacy-форм (см. §11.1) |
 | `spec/schemas/afbws/deal.channel.v2.json` | Канал `deal` v2 (capability `afbws.deal.channel.v2`): `list`/`publish`/`rebind`/`operation`/`amend`/`ack`/`error` (запрос/ответ одной схемой, всё пакетами, без `get`) и пуши без `request_id`, тоже списками — `record` (`items[]` состояний), `outcome` (`items[]` исходов), `event` (`events[]`, каждый типизирован по `(category, event)`: 18 событий, у каждого своя форма `data`), `pnl` (`items[]`), `triggered`; `status`/`execution_phase` — общие enum `common.v1.json#/$defs/dealStatus`/`executionPhase`, `error.v2` без `details`/`item` (см. §11.2) |
-| `spec/schemas/afbws/account.channel.v2.json` | Канал `account` v2 (capability `afbws.account.channel.v2`): `list`/`orders`/`events`/`set`/`delete`/`error`, один schema id на сообщение (`afbws.account.<op>.v2`), пуш без `request_id` у `list` (полный список счетов одного `bf_id`) и `orders`; одиночный счёт — `list` с `bf_id`+`account_id` ; `account_id` — id строки `account` в `trading.db` (`account-xxxx-xxxx-xxxx`; у счёта портфеля облигаций `account-<хвост>` от id портфеля `portfolio-<хвост>`), в снимке есть `kind` (`virtual|bond|broker`), `name`, `external_id` (номер у брокера); в списке — только торговый счёт коннектора, «счёта по умолчанию» нет; `set` — открыть (`name`+`amount`) или переименовать (`account_id`+`name`) виртуальный счёт, `delete` — удалить виртуальный счёт без сделок; счёт портфеля облигаций (`bf_id: bond`) — также `cash`/`reconcile`/`ledger` (целевые количества — `afbws.bonds.positions.set.v1`; `reconcile` — сверка с реальным состоянием: абсолютные количество/средняя цена позиций и остаток денег, строки журнала `kind=reconcile`). Журнал `accountOp` — лёгкий лог фактов (`ts`/`kind`/`amount` + опциональные инструмент, количество, цена, НКД, `event_date`, `fx_currency`/`fx_rate`); деньги счёта только в базовой валюте; курсор `ledger` непрозрачный, порядок новые → старые; `reconcile` для виртуального счёта — `not_supported`; операции `settings` нет |
+| `spec/schemas/afbws/account.channel.v2.json` | Канал `account` v2 (capability `afbws.account.channel.v2`): `list`/`broker`/`cash`/`set`/`delete`/`reconcile`/`bind`/`ledger`/`journal`/`error`, один schema id на сообщение (`afbws.account.<op>.v2`), пуш без `request_id` у `list` (полный список счетов одного `bf_id`), `bind` и `broker`; одиночный счёт — `list` с `bf_id`+`account_id` ; `account_id` — id строки `account` в `trading.db` (`account-xxxx-xxxx-xxxx`; у счёта портфеля облигаций `account-<хвост>` от id портфеля `portfolio-<хвост>`), в снимке есть `kind` (`virtual|bond|broker`), `name`, `external_id` (номер у брокера); в списке — только торговый счёт коннектора, «счёта по умолчанию» нет; `set` — открыть (`name`+`amount`) или переименовать (`account_id`+`name`) виртуальный счёт, `delete` — удалить виртуальный счёт без сделок; счёт портфеля облигаций (`bf_id: bond`) — также `cash`/`reconcile`/`ledger` (целевые количества — `afbws.bonds.positions.set.v1`; `reconcile` — сверка с реальным состоянием: абсолютные количество/средняя цена позиций и остаток денег, строки журнала `kind=reconcile`). Журнал `accountOp` — лёгкий лог фактов (`ts`/`kind`/`amount` + опциональные инструмент, количество, цена, НКД, `event_date`, `fx_currency`/`fx_rate`); деньги счёта только в базовой валюте; курсор `ledger` непрозрачный, порядок новые → старые; `reconcile` для виртуального счёта — `not_supported`; операции `settings` нет |
+| `spec/schemas/afbws/order.channel.v1.json` | Канал `order` (capability `afbws.order.channel.v1`): заявки счёта, см. §11.1 |
 | `spec/schemas/afbws/config.channel.v1.json` | Канал `config` (capability `afbws.config.channel.v1`): `settings`/`defaults`/`help`/`roles`/`token`, один schema id на сообщение, `afbws.config.error.v1` с `item` вместо флага `rejected`; заменяет legacy-каналы `settings`/`help`/`setup` |
 | `spec/schemas/afbws/catalog.channel.v1.json` | Канал `catalog` (capability `afbws.catalog.channel.v1`), только менеджер: `snapshot`/`symbols`/`support`/`commit`/`refresh`, один schema id на сообщение, списки ≤100, пуш итога обновления `refresh` без `request_id`; заменяет менеджерскую половину `afbws.instrument` (`catalog`/`pool`/`inventory`/`commit`/`refresh`) |
 | `spec/schemas/afbws/screener.channel.v1.json` | Канал `screener` (capability `afbws.screener.channel.v1`), доступ по capability `screener` роли: `list` (выгрузки скринера, новые первыми, `latest`/`intraday_latest`) и `get` (выгрузка по id `night:YYYY-MM-DD` / `intraday:YYYY-MM-DDTHHMM` или алиасу `latest`/`intraday_latest`; `document` — открытый объект контракта `AFB/docs/SCREENER_RESULTS.md`) `participants` (снимок участников рынка: колоночный формат `columns`/`rows`, как у таблиц `market.series`: справочник деривативов + коллекции и четыре списка `now`/`d1`/`d2`/`w1` — fiz/yur long/short/net, число участников, ОИ, объём; запрос пустой) и `error`; один schema id на сообщение (`afbws.screener.<op>.v1`), `request_id` обязателен в запросах клиента; единственный серверный пуш — `participants` без `request_id` (после каждого обновления позиций FORTS, ~5 мин, подписанным запросом соединениям); в списках `participants` есть колонка `price` (цена активного контракта); `list`/`get` читают только JSON-файлы, не БД скринера |
@@ -559,14 +584,25 @@ Top-level `period` — общий таймфрейм вычисления ала
     (push), `error`.
   - `account.channel.v2`: `list` (запрос `bf_id?`/`account_id?`/`force?`; ответ — только
     `request_id` + `items[]`; без `request_id` — push полного списка счетов **одного**
-    `bf_id`: `bf_id`, `items[]`), `orders` (запрос `bf_id` +
-    `account_id?`; ответ `bf_id`, `account_id`, `items[]`; без `request_id` — push для
-    торгового счёта), `events` (`bf_id`, `date?`, `account_id?` — фильтр одного счёта; ответ с `date` и `items[]`; push
-    нет, `request_id` обязателен), `set` (открыть виртуальный счёт: `name` 1..64 без учёта регистра уникально, `amount` > 0 в рублях;
+    `bf_id`: `bf_id`, `items[]`; `accountSnapshot.cash_reserved?` — резерв открытых лимитных покупок,
+    свободные деньги = `cash − cash_reserved`), `broker` (сравнение с брокером: запрос `account_id`; ответ и push без
+    `request_id` — `account_id`, `snapshot` (`as_of`, `cash[]`, `positions[]`) или `null`, `diff` (`cash{paper, broker}`
+    и только расходящиеся `positions[]`), `unmatched[]` (факты `broker.facts`, не сопоставленные), `gaps[]` (`{from, to}` —
+    периоды без данных брокера)), `reconcile` с `source: broker` (без `positions`/`cash` — значения берутся из хранимого
+    снимка брокера; `instrument_keys[]` — только эти бумаги, деньги тогда не меняются), `set` (открыть виртуальный счёт: `name` 1..64 без учёта регистра уникально, `amount` > 0 в рублях;
     с `account_id` — переименование, `amount` запрещён; ответ `item`; ошибки `validation_error`, `not_found`, `limit_exceeded`, `not_supported`), `delete` (`account_id` →
-    `account_id`; ошибки `not_found`, `not_supported`, `conflict` — у счёта есть сделки), `bind` (привязка счёта AFB к счёту брокера: `account_id` + `link` = `{bf_id, external_id}` — номер из `accounts` записи коннектора `link` v3 — или `null` — отвязать; ответ `item`; связь хранится только у счёта и видна в `accountSnapshot.link`; ошибки `forbidden`, `not_found`, `conflict`, `validation_error`), `error`. Операции `get` нет: счёт — `list` с
-    `bf_id` и `account_id`. Формы `accountSnapshot`/`order`/`eventRecord` определены в самом файле; мультивалютность — через `cash[]`, у виртуального
+    `account_id`; ошибки `not_found`, `not_supported`, `conflict` — у счёта есть сделки), `bind` (привязка счёта AFB к счёту брокера: `account_id` + `link` = `{bf_id, external_id}` — номер из `accounts` записи коннектора `link` v3 — или `null` — отвязать; ответ `item`; связь хранится только у счёта и видна в `accountSnapshot.link`; ошибки `forbidden`, `not_found`, `conflict`, `validation_error`; пуш — то же сообщение без `request_id`: `item` (снимок счёта) + `reason` — сейчас только `lost`: привязанный номер пропал из `accounts` коннектора при очередном отчёте BF; владельцу, один раз на переходе «был → пропал», привязка и lifecycle не меняются, клиент предлагает отвязать — `bind` с `link: null`), `error`. Операции `get` нет: счёт — `list` с
+    `bf_id` и `account_id`. Форма `accountSnapshot` определена в самом файле; мультивалютность — через `cash[]`, у виртуального
     счёта заполняется `as_of`. Запрос не несёт `items`; ответ не несёт полей запроса.
+  - `order.channel.v1`: заявки счёта (id клиента `order-<uuid>`), все операции над списком. `list`
+    (запрос `account_ids?`; ответ `items[]`; push без `request_id` — `items[]` изменившихся заявок,
+    клиент заменяет по `order_id`; заявки не удаляются), `place` (`items[]` из `newOrder`: `order_id`,
+    `account_id`, `instrument_key`, `side`, `type` market|limit, `quantity`, `limit_price_pct` — только
+    у limit, % номинала; ответ `items[]` `paperOrder` + `rejected[]`; пачка проверяется по порядку,
+    резерв принятой заявки уменьшает остаток для следующих), `cancel` (`ids[]` → `items[]` +
+    `rejected[]`), `error`. Коды `rejected[]`: `insufficient_cash`, `insufficient_position`,
+    `no_last_price`, `validation_error`, `forbidden`, `not_found`, `conflict` (счёт не активен,
+    повтор id, заявка уже закрыта).
   - `tradeplan.channel.v2`: все коллекции — массивы (как в `alarm`/`account` v2), `get` нет.
     `list` (запрос — фильтры `ids[]` и/или `instrument_keys[]`, оба = пересечение, пусто = все
     неархивные планы пользователя, архивный план отдаётся, только если назван в `ids`; ответ —

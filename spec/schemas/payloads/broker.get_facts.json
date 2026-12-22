@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/payloads/broker.get_facts.json",
+  "title": "payload: broker.get_facts",
+  "description": "AFB asks for the facts of one broker account since `from`. BF answers with broker.facts carrying the actual `period` (which may start later than `from`, see daemon.capabilities features.facts_history).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["account_id", "from"],
+  "properties": {
+    "account_id": { "type": "string", "minLength": 1 },
+    "from": { "type": "string", "description": "ISO 8601 timestamp." }
+  }
+}

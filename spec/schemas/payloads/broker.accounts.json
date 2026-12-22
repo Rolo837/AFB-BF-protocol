@@ -67,6 +67,15 @@
         "value": { "type": "string" }
       }
     },
+    "brokerRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["broker", "symbol"],
+      "properties": {
+        "broker": { "type": "string", "minLength": 1, "description": "BF connector/broker id (e.g. finam)." },
+        "symbol": { "type": "string", "minLength": 1, "description": "Broker-side instrument locator (e.g. TICKER@MIC); the same value deals carry as target.instrument.broker_symbol." }
+      }
+    },
     "position": {
       "type": "object",
       "additionalProperties": false,
@@ -76,15 +85,7 @@
         "average_price": { "type": "string" },
         "current_price": { "type": ["string", "null"] },
         "unrealized_pnl": { "type": ["string", "null"] },
-        "broker_ref": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["broker", "symbol"],
-          "properties": {
-            "broker": { "type": "string", "minLength": 1, "description": "BF connector/broker id (e.g. finam)." },
-            "symbol": { "type": "string", "minLength": 1, "description": "Broker-side instrument locator (e.g. TICKER@MIC); the same value deals carry as target.instrument.broker_symbol." }
-          }
-        }
+        "broker_ref": { "$ref": "#/$defs/brokerRef" }
       }
     }
   }

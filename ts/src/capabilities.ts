@@ -16,6 +16,7 @@ export const INSTRUMENT_CHANNEL_V2 = "afbws.instrument.channel.v2";
 export const LINK_CHANNEL_V3 = "afbws.link.channel.v3";
 export const MARKET_CHANNEL_V1 = "afbws.market.channel.v1";
 export const MARKET_CHANNEL_V2 = "afbws.market.channel.v2";
+export const ORDER_CHANNEL_V1 = "afbws.order.channel.v1";
 export const PORTFOLIO_CHANNEL_V1 = "afbws.portfolio.channel.v1";
 export const SCREENER_CHANNEL_V1 = "afbws.screener.channel.v1";
 export const TRADEPLAN_CHANNEL_V2 = "afbws.tradeplan.channel.v2";
@@ -35,6 +36,7 @@ export const ALL_CAPABILITY_IDS: ReadonlySet<string> = new Set([
   LINK_CHANNEL_V3,
   MARKET_CHANNEL_V1,
   MARKET_CHANNEL_V2,
+  ORDER_CHANNEL_V1,
   PORTFOLIO_CHANNEL_V1,
   SCREENER_CHANNEL_V1,
   TRADEPLAN_CHANNEL_V2,

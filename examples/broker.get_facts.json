@@ -1,0 +1,22 @@
+{
+  "protocol": "afb.execution.v1",
+  "message_id": "3bc51026-eb94-46d8-80f0-3a72740de150",
+  "correlation_id": null,
+  "causation_id": null,
+  "sender": "afb",
+  "recipient": "finam-arena-316",
+  "type": "broker.get_facts",
+  "created_at": "2026-06-26T12:00:00+03:00",
+  "expires_at": "2026-06-26T12:05:00+03:00",
+  "idempotency_key": "afb:broker.get_facts:fixture-0001",
+  "payload_hash": "6cbc509ed4211167b0f6c31bdc858dba253a16042d29dc61ebc45cafdb243204",
+  "payload": {
+    "account_id": "1899011",
+    "from": "2026-12-01T00:00:00Z"
+  },
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "afb-test-1",
+    "value": "R9JKZzffr7ANgxEZM6LGYJmuZ-ZKvK1DWBh5m8p_Uwx9f2wb3pvHnXQvQ31ExMxwa3TlV_4V3zyeqKSa7z3CAQ"
+  }
+}

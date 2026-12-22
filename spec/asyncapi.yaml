@@ -1,7 +1,7 @@
 asyncapi: 3.1.0
 info:
   title: AFB <-> BF Execution Protocol
-  version: 2.13.2
+  version: 2.13.3
   description: >-
     Business protocol between AFB (OMS) and BF (executor daemon), wire version
     afb.execution.v1. Every message is a signed JSON envelope (Ed25519 over a
@@ -58,6 +58,10 @@ channels:
         $ref: '#/components/messages/broker_accounts'
       broker_orders:
         $ref: '#/components/messages/broker_orders'
+      broker_get_facts:
+        $ref: '#/components/messages/broker_get_facts'
+      broker_facts:
+        $ref: '#/components/messages/broker_facts'
       broker_instrument_resolved:
         $ref: '#/components/messages/broker_instrument_resolved'
       broker_position_ledger:
@@ -129,6 +133,7 @@ operations:
       - $ref: '#/channels/afbBf/messages/daemon_restart'
       - $ref: '#/channels/afbBf/messages/broker_get_accounts'
       - $ref: '#/channels/afbBf/messages/broker_get_orders'
+      - $ref: '#/channels/afbBf/messages/broker_get_facts'
       - $ref: '#/channels/afbBf/messages/broker_resolve_instrument'
       - $ref: '#/channels/afbBf/messages/deal_publish'
       - $ref: '#/channels/afbBf/messages/deal_operation'
@@ -152,6 +157,7 @@ operations:
       - $ref: '#/channels/afbBf/messages/daemon_error'
       - $ref: '#/channels/afbBf/messages/broker_accounts'
       - $ref: '#/channels/afbBf/messages/broker_orders'
+      - $ref: '#/channels/afbBf/messages/broker_facts'
       - $ref: '#/channels/afbBf/messages/broker_instrument_resolved'
       - $ref: '#/channels/afbBf/messages/broker_position_ledger'
       - $ref: '#/channels/afbBf/messages/broker_error'
@@ -429,6 +435,25 @@ components:
               payload:
                 $ref: './schemas/payloads/broker.get_orders.json'
       description: 'No fixture yet.'
+    broker_get_facts:
+      name: broker.get_facts
+      title: broker.get_facts
+      summary: 'user/afb2bf broker.get_facts'
+      tags:
+        - name: 'class:user'
+        - name: 'dir:afb2bf'
+      payload:
+        allOf:
+          - $ref: './schemas/envelope.json'
+          - type: object
+            properties:
+              type:
+                const: broker.get_facts
+              payload:
+                $ref: './schemas/payloads/broker.get_facts.json'
+      description: >-
+        Requests the facts of one account since `from`; answered by
+        broker.facts.
     broker_resolve_instrument:
       name: broker.resolve_instrument
       title: broker.resolve_instrument
@@ -486,6 +511,26 @@ components:
               payload:
                 $ref: './schemas/payloads/broker.orders.json'
       description: 'No fixture yet.'
+    broker_facts:
+      name: broker.facts
+      title: broker.facts
+      summary: 'user/bf2afb broker.facts'
+      tags:
+        - name: 'class:user'
+        - name: 'dir:bf2afb'
+      payload:
+        allOf:
+          - $ref: './schemas/envelope.json'
+          - type: object
+            properties:
+              type:
+                const: broker.facts
+              payload:
+                $ref: './schemas/payloads/broker.facts.json'
+      description: >-
+        Account facts (trades, coupons, taxes, commissions and other money
+        movements) for a period: reply to broker.get_facts (correlated via
+        correlation_id) and unsolicited. Example: examples/broker.facts.json
     broker_instrument_resolved:
       name: broker.instrument_resolved
       title: broker.instrument_resolved

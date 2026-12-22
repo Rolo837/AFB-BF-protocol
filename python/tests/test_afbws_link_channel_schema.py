@@ -27,7 +27,9 @@ _ITEM = {
     "paired": True,
     "pairing_expires_at": None,
     "commands": ["restart"],
-    "accounts": [{"external_id": "1899011", "readonly": False}],
+    "accounts": [{"external_id": "1899011"}],
+    "readonly": False,
+    "accounts_at": "2026-12-19T09:30:00Z",
 }
 
 _STATUS_ITEM = {
@@ -74,12 +76,14 @@ def test_record_valid(registry):
     no_descr = {k: v for k, v in _ITEM.items() if k != "description"}
     _validator(LINK_CONNECTOR_ID, "", registry).validate(
         {**no_descr, "type": "session", "enabled": False, "paired": False,
-         "pairing_expires_at": "2026-12-19T12:05:00Z", "commands": [], "accounts": []}
+         "pairing_expires_at": "2026-12-19T12:05:00Z", "commands": [], "accounts": [],
+         "readonly": None, "accounts_at": None}
     )
 
 
 @pytest.mark.parametrize("field", [
     "type", "broker", "name", "enabled", "execution_policy", "paired", "pairing_expires_at", "commands", "accounts",
+    "readonly", "accounts_at",
 ])
 def test_record_requires_field(field, registry):
     from jsonschema import ValidationError
@@ -344,10 +348,10 @@ def test_support_id():
 
 
 @pytest.mark.parametrize("accounts", [
-    [{"external_id": "1", "readonly": "yes"}],
-    [{"external_id": "1"}],
+    [{"external_id": "1", "readonly": True}],
     [{"readonly": True}],
-    [{"external_id": "1", "readonly": True, "x": 1}],
+    [{}],
+    [{"external_id": "1", "x": 1}],
     "1",
 ])
 def test_record_accounts_invalid(accounts, registry):
@@ -355,3 +359,19 @@ def test_record_accounts_invalid(accounts, registry):
 
     with pytest.raises(ValidationError):
         _validator(LINK_CONNECTOR_ID, "", registry).validate({**_ITEM, "accounts": accounts})
+
+
+@pytest.mark.parametrize("field,value", [
+    ("readonly", "yes"),
+    ("accounts_at", 5),
+])
+def test_record_new_fields_invalid(field, value, registry):
+    from jsonschema import ValidationError
+
+    with pytest.raises(ValidationError):
+        _validator(LINK_CONNECTOR_ID, "", registry).validate({**_ITEM, field: value})
+
+
+@pytest.mark.parametrize("readonly", [True, False, None])
+def test_record_readonly_nullable(readonly, registry):
+    _validator(LINK_CONNECTOR_ID, "", registry).validate({**_ITEM, "readonly": readonly})

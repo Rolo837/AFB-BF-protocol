@@ -21,6 +21,7 @@ _REMOVED_TYPES = {
 _KEPT_TYPES = {
     "broker.get_accounts", "broker.accounts",
     "broker.get_orders", "broker.orders",
+    "broker.get_facts", "broker.facts",
     "broker.resolve_instrument", "broker.instrument_resolved",
     "broker.position_ledger", "broker.error",
 }

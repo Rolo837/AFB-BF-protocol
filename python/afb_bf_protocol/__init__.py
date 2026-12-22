@@ -81,6 +81,7 @@ from .capabilities import (
     ACCESS_CHANNEL_V1,
     BONDS_CHANNEL_V1,
     PORTFOLIO_CHANNEL_V1,
+    ORDER_CHANNEL_V1,
     ALL_CAPABILITY_IDS,
 )
 from .deal_state import (
@@ -179,6 +180,7 @@ __all__ = [
     "ACCESS_CHANNEL_V1",
     "BONDS_CHANNEL_V1",
     "PORTFOLIO_CHANNEL_V1",
+    "ORDER_CHANNEL_V1",
     "ALL_CAPABILITY_IDS",
     "DealState",
     "DealStatus",

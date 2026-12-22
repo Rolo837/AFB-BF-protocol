@@ -1,0 +1,9 @@
+{
+  "channel": "order",
+  "schema": "afbws.order.cancel.v1",
+  "request_id": "7b1d0c9e-3a52-4f0e-9d0a-2f6a1c5e8b41",
+  "ids": [
+    "order-3f2b8c1a-5d4e-4a7b-9c10-8e2f6a1b4d55",
+    "order-9a7c4e2b-1f3d-4c8a-b6e5-0d9f2a7c3e18"
+  ]
+}

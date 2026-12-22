@@ -1,0 +1,57 @@
+{
+  "channel": "account",
+  "schema": "afbws.account.broker.v2",
+  "request_id": "7b1d0c9e-3a52-4f0e-9d0a-2f6a1c5e8b41",
+  "account_id": "account-6f2a41c8",
+  "snapshot": {
+    "as_of": "2026-12-22T09:00:00Z",
+    "cash": [
+      {
+        "currency": "RUB",
+        "value": "12500.00"
+      }
+    ],
+    "positions": [
+      {
+        "instrument_key": "MISX:TQOB:SU26238RMFS4",
+        "broker_ref": {
+          "broker": "finam",
+          "symbol": "SU26238RMFS4@MISX"
+        },
+        "quantity": 12,
+        "average_price": "571.40"
+      }
+    ]
+  },
+  "diff": {
+    "cash": {
+      "paper": "18214.00",
+      "broker": "12500.00"
+    },
+    "positions": [
+      {
+        "instrument_key": "MISX:TQOB:SU26238RMFS4",
+        "paper_quantity": 10,
+        "broker_quantity": 12,
+        "paper_avg_price": "570.00",
+        "broker_avg_price": "571.40"
+      }
+    ]
+  },
+  "unmatched": [
+    {
+      "fact_id": "2990001",
+      "kind": "commission",
+      "ts": "2026-12-21T20:59:59Z",
+      "amount": "-15.30",
+      "currency": "RUB",
+      "description": "Брокерская комиссия"
+    }
+  ],
+  "gaps": [
+    {
+      "from": "2026-12-19T00:00:00Z",
+      "to": "2026-12-21T00:00:00Z"
+    }
+  ]
+}

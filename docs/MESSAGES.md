@@ -16,6 +16,7 @@ Every message is a signed envelope (see `spec/schemas/envelope.json`).
 | `daemon.restart` | system |  | — | — |
 | `broker.get_accounts` | user |  | `spec/schemas/payloads/broker.get_accounts.json` | `examples/broker.get_accounts.json` |
 | `broker.get_orders` | user |  | `spec/schemas/payloads/broker.get_orders.json` | — |
+| `broker.get_facts` | user |  | `spec/schemas/payloads/broker.get_facts.json` | `examples/broker.get_facts.json` |
 | `broker.resolve_instrument` | user |  | `spec/schemas/payloads/broker.resolve_instrument.json` | — |
 | `deal.publish` | user |  | `spec/schemas/payloads/deal.publish.json` | `examples/deal.publish.json` |
 | `deal.operation` | user |  | `spec/schemas/payloads/deal.operation.json` | `examples/deal.operation.json` |
@@ -38,6 +39,7 @@ Every message is a signed envelope (see `spec/schemas/envelope.json`).
 | `daemon.error` | system | yes | — | — |
 | `broker.accounts` | user |  | `spec/schemas/payloads/broker.accounts.json` | `examples/broker.accounts.json` |
 | `broker.orders` | user |  | `spec/schemas/payloads/broker.orders.json` | — |
+| `broker.facts` | user |  | `spec/schemas/payloads/broker.facts.json` | `examples/broker.facts.json` |
 | `broker.instrument_resolved` | user |  | `spec/schemas/payloads/broker.instrument_resolved.json` | — |
 | `broker.position_ledger` | trading | yes | `spec/schemas/payloads/broker.position_ledger.json` | — |
 | `broker.error` | user |  | `spec/schemas/payloads/broker.error.json` | `examples/broker.error.json` |

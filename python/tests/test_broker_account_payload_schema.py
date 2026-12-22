@@ -202,3 +202,29 @@ def test_resolve_instrument_requires_deal(registry):
 
     with pytest.raises(ValidationError):
         _validator(RESOLVE_INSTRUMENT_ID, registry).validate({})
+
+
+# --- broker.facts / broker.get_facts -------------------------------------
+
+FACTS_ID = "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/payloads/broker.facts.json"
+GET_FACTS_ID = "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/payloads/broker.get_facts.json"
+_FACT = {"fact_id": "1", "kind": "coupon", "ts": "2026-12-22T09:00:00Z", "amount": "354.00", "currency": "RUB"}
+
+
+def test_facts_shape(registry):
+    from jsonschema import ValidationError
+
+    msg = {"account_id": "1", "period": {"from": "a", "to": "b"}, "facts": [_FACT]}
+    _validator(FACTS_ID, registry).validate(msg)
+    for bad in ({**_FACT, "kind": "gap"}, {**_FACT, "amount": 354}, {**_FACT, "x": 1},
+                {k: v for k, v in _FACT.items() if k != "currency"}):
+        with pytest.raises(ValidationError):
+            _validator(FACTS_ID, registry).validate({**msg, "facts": [bad]})
+
+
+def test_get_facts_requires_account_id_and_from(registry):
+    from jsonschema import ValidationError
+
+    _validator(GET_FACTS_ID, registry).validate({"account_id": "1", "from": "2026-12-01T00:00:00Z"})
+    with pytest.raises(ValidationError):
+        _validator(GET_FACTS_ID, registry).validate({"account_id": "1"})
