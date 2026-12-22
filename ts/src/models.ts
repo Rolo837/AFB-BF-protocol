@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: bba9d9f1f8bfde74e63c2d6c24b9bd5cc4539cef290245915c590149b78e3946
+ * source-hash: 175687d16b8b42d45b101be4edbacd0e0f6b5652b1f96117847d94dae21cd2ef
  */
 
 /**
@@ -4524,10 +4524,20 @@ export interface AfbwsAccountChannelV2_AccountOp {
    */
   ts: string;
   /**
-   * Operation kind. `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it. In the journal (`afbws.account.journal.v2`) `buy` / `sell` also describes an execution WITHOUT a deal of any account (`source`: `expiration`, `redemption`, `manual`, `migration`): `instrument_key`, `quantity`, `price` and `amount` (signed, base currency) come from the execution row.
+   * Operation kind. `tax` | `commission` (bond account bound to a broker): money written off by a broker fact (negative `amount`, no `instrument_key`). `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it. In the journal (`afbws.account.journal.v2`) `buy` / `sell` also describes an execution WITHOUT a deal of any account (`source`: `expiration`, `redemption`, `manual`, `migration`): `instrument_key`, `quantity`, `price` and `amount` (signed, base currency) come from the execution row.
    */
   kind:
-    'deposit' | 'withdraw' | 'buy' | 'sell' | 'coupon' | 'amortization' | 'redemption' | 'reconcile' | 'futures_result';
+    | 'deposit'
+    | 'withdraw'
+    | 'buy'
+    | 'sell'
+    | 'coupon'
+    | 'amortization'
+    | 'redemption'
+    | 'reconcile'
+    | 'futures_result'
+    | 'tax'
+    | 'commission';
   /**
    * Signed cash movement in the account BASE currency, decimal string: negative for buy / withdraw, positive for the rest. For a reconcile cash row it is the correction (new balance minus the previous one); for a reconcile position row it is 0.
    */
@@ -4565,9 +4575,9 @@ export interface AfbwsAccountChannelV2_AccountOp {
    */
   deal_id?: string;
   /**
-   * What produced the row: `manual` (user cash movement or reconcile), `deal` (execution of a deal), `redemption` (bond redemption), `expiration` (expiration policy), `migration` (opening row written by the migration of an old account). Optional.
+   * What produced the row: `order` (execution of a paper order, see order.channel.v1; also when a broker fact replaced the paper execution), `manual` (user cash movement or reconcile), `deal` (execution of a deal), `redemption` (bond redemption), `expiration` (expiration policy), `migration` (opening row written by the migration of an old account). Optional.
    */
-  source?: 'manual' | 'deal' | 'redemption' | 'expiration' | 'migration';
+  source?: 'manual' | 'deal' | 'redemption' | 'expiration' | 'migration' | 'order';
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -10958,10 +10968,20 @@ export interface AfbwsAccountChannelV2_AccountOp1 {
    */
   ts: string;
   /**
-   * Operation kind. `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it. In the journal (`afbws.account.journal.v2`) `buy` / `sell` also describes an execution WITHOUT a deal of any account (`source`: `expiration`, `redemption`, `manual`, `migration`): `instrument_key`, `quantity`, `price` and `amount` (signed, base currency) come from the execution row.
+   * Operation kind. `tax` | `commission` (bond account bound to a broker): money written off by a broker fact (negative `amount`, no `instrument_key`). `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it. In the journal (`afbws.account.journal.v2`) `buy` / `sell` also describes an execution WITHOUT a deal of any account (`source`: `expiration`, `redemption`, `manual`, `migration`): `instrument_key`, `quantity`, `price` and `amount` (signed, base currency) come from the execution row.
    */
   kind:
-    'deposit' | 'withdraw' | 'buy' | 'sell' | 'coupon' | 'amortization' | 'redemption' | 'reconcile' | 'futures_result';
+    | 'deposit'
+    | 'withdraw'
+    | 'buy'
+    | 'sell'
+    | 'coupon'
+    | 'amortization'
+    | 'redemption'
+    | 'reconcile'
+    | 'futures_result'
+    | 'tax'
+    | 'commission';
   /**
    * Signed cash movement in the account BASE currency, decimal string: negative for buy / withdraw, positive for the rest. For a reconcile cash row it is the correction (new balance minus the previous one); for a reconcile position row it is 0.
    */
@@ -10999,9 +11019,9 @@ export interface AfbwsAccountChannelV2_AccountOp1 {
    */
   deal_id?: string;
   /**
-   * What produced the row: `manual` (user cash movement or reconcile), `deal` (execution of a deal), `redemption` (bond redemption), `expiration` (expiration policy), `migration` (opening row written by the migration of an old account). Optional.
+   * What produced the row: `order` (execution of a paper order, see order.channel.v1; also when a broker fact replaced the paper execution), `manual` (user cash movement or reconcile), `deal` (execution of a deal), `redemption` (bond redemption), `expiration` (expiration policy), `migration` (opening row written by the migration of an old account). Optional.
    */
-  source?: 'manual' | 'deal' | 'redemption' | 'expiration' | 'migration';
+  source?: 'manual' | 'deal' | 'redemption' | 'expiration' | 'migration' | 'order';
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema

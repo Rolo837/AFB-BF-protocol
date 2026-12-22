@@ -13,6 +13,7 @@
 - BF↔AFB: типы broker.facts (факты счёта за период) и broker.get_facts (запрос фактов с момента); daemon.capabilities features.facts_history
 - Канал order (afbws.order.channel.v1): заявки счёта — list (с пушем), place, cancel, error; все операции над списком
 - Канал account v2: операция broker (сравнение счёта с брокером, с пушем), accountSnapshot.cash_reserved, reconcile source=broker с instrument_keys
+- Канал account v2: accountOp kind tax|commission (списание по факту брокера) и source order (исполнение бумажной заявки)
 
 ### Changed
 - link.connector.v3: новые обязательные поля коннектора readonly (boolean|null — токен даёт только чтение, null — отчёта broker.accounts не было) и accounts_at (date-time|null — время последнего отчёта); элемент accounts[] теряет readonly и становится {external_id}

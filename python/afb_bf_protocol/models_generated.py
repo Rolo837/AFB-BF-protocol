@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: bba9d9f1f8bfde74e63c2d6c24b9bd5cc4539cef290245915c590149b78e3946
+# source-hash: 175687d16b8b42d45b101be4edbacd0e0f6b5652b1f96117847d94dae21cd2ef
 
 from __future__ import annotations
 
@@ -678,6 +678,8 @@ class AfbwsAccountChannelV2AccountOp(TypedDict):
         "redemption",
         "reconcile",
         "futures_result",
+        "tax",
+        "commission",
     ]
     amount: str
     instrument_key: NotRequired[str]
@@ -689,7 +691,7 @@ class AfbwsAccountChannelV2AccountOp(TypedDict):
     fx_rate: NotRequired[str]
     deal_id: NotRequired[str]
     source: NotRequired[
-        Literal["manual", "deal", "redemption", "expiration", "migration"]
+        Literal["manual", "deal", "redemption", "expiration", "migration", "order"]
     ]
 
 

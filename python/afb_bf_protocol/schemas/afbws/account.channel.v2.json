@@ -83,8 +83,8 @@
           "description": "ISO 8601 UTC time of the record; for an income row, the time it was credited."
         },
         "kind": {
-          "enum": ["deposit", "withdraw", "buy", "sell", "coupon", "amortization", "redemption", "reconcile", "futures_result"],
-          "description": "Operation kind. `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it. In the journal (`afbws.account.journal.v2`) `buy` / `sell` also describes an execution WITHOUT a deal of any account (`source`: `expiration`, `redemption`, `manual`, `migration`): `instrument_key`, `quantity`, `price` and `amount` (signed, base currency) come from the execution row."
+          "enum": ["deposit", "withdraw", "buy", "sell", "coupon", "amortization", "redemption", "reconcile", "futures_result", "tax", "commission"],
+          "description": "Operation kind. `tax` | `commission` (bond account bound to a broker): money written off by a broker fact (negative `amount`, no `instrument_key`). `futures_result` (virtual account): `amount` is the realized result in the account base currency, signed (profit positive, loss negative); `instrument_key` is the futures contract, `quantity` is by how many units the position was reduced, `deal_id` is the deal whose execution reduced it. In the journal (`afbws.account.journal.v2`) `buy` / `sell` also describes an execution WITHOUT a deal of any account (`source`: `expiration`, `redemption`, `manual`, `migration`): `instrument_key`, `quantity`, `price` and `amount` (signed, base currency) come from the execution row."
         },
         "amount": {
           "type": "string",
@@ -124,8 +124,8 @@
           "description": "Deal id (`deal-xxxx-xxxx-xxxx`). Present on `buy` / `sell` of a deal and on `futures_result` of the execution that closes (reduces) the position; absent on `deposit` / `withdraw` / `reconcile`. Optional."
         },
         "source": {
-          "enum": ["manual", "deal", "redemption", "expiration", "migration"],
-          "description": "What produced the row: `manual` (user cash movement or reconcile), `deal` (execution of a deal), `redemption` (bond redemption), `expiration` (expiration policy), `migration` (opening row written by the migration of an old account). Optional."
+          "enum": ["manual", "deal", "redemption", "expiration", "migration", "order"],
+          "description": "What produced the row: `order` (execution of a paper order, see order.channel.v1; also when a broker fact replaced the paper execution), `manual` (user cash movement or reconcile), `deal` (execution of a deal), `redemption` (bond redemption), `expiration` (expiration policy), `migration` (opening row written by the migration of an old account). Optional."
         }
       }
     },
