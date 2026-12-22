@@ -39,7 +39,7 @@
       "type": "object",
       "title": "An order as stored by AFB.",
       "additionalProperties": false,
-      "required": ["order_id", "account_id", "instrument_key", "side", "type", "quantity", "filled_quantity", "status", "broker_linked", "created_at"],
+      "required": ["order_id", "account_id", "instrument_key", "side", "type", "quantity", "filled_quantity", "status", "created_at"],
       "properties": {
         "order_id": { "$ref": "#/$defs/orderId" },
         "account_id": { "$ref": "account.channel.v2.json#/$defs/accountId" },
@@ -50,7 +50,6 @@
         "filled_quantity": { "type": "integer", "minimum": 0 },
         "limit_price_pct": { "type": "string", "description": "`limit` only: price in percent of the nominal, decimal string." },
         "status": { "enum": ["open", "filled", "cancelled", "expired"] },
-        "broker_linked": { "type": "boolean", "description": "A broker fact has arrived for the order." },
         "created_at": { "type": "string" },
         "expires_at": { "type": "string", "description": "`limit` only." },
         "closed_at": { "type": "string" }
@@ -71,7 +70,7 @@
     "list": {
       "type": "object",
       "title": "afbws.order.list.v1 — read orders (request / response / server push).",
-      "description": "Request (`request_id`, no `items`): optional `account_ids[]` (absent = orders of every account of the caller). Response (same `request_id`): `items[]`. Push (no `request_id`): `items[]` — the orders that changed (created, executed, got a broker fact, expired, cancelled); the client replaces them by `order_id`.",
+      "description": "Request (`request_id`, no `items`): optional `account_ids[]` (absent = orders of every account of the caller). Response (same `request_id`): `items[]`. Push (no `request_id`): `items[]` — the orders that changed (created, executed, expired, cancelled, synchronised with the broker — afbws.account.reconcile.v2 source=broker); the client replaces them by `order_id`.",
       "required": ["channel", "schema"],
       "additionalProperties": false,
       "properties": {

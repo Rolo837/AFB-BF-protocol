@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 175687d16b8b42d45b101be4edbacd0e0f6b5652b1f96117847d94dae21cd2ef
+# source-hash: 9fb978f8899877270e87378df5484ba50b6a0ac60acc1cfed424fd46336189ce
 
 from __future__ import annotations
 
@@ -1386,7 +1386,7 @@ class AfbwsBondsChannelV1ScreenerEmitter(TypedDict):
 
 class AfbwsBondsChannelV1ScreenerFilters(TypedDict):
     """
-    Screener filters; every field is optional, an absent field does not filter. RULE: a filter key is the name of a screener row column (or a bond attribute) and the SHAPE of the value defines the condition: a scalar — equality; an array `[a, b, c]` — the value is one of them (empty array — no condition); an object `{min?, max?}` — inclusive range (a bond whose value is null fails a set bound). An absent key — any value. By default the screener is for a non-qualified investor: qualified-only, defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes. Deprecated keys (`categories`, `faceunits`, `coupon_kinds`, `liquidity_classes`, `amortization`, `offer`, `rating_min`, `min_value_avg`, `min_numtrades_avg`) are still accepted for older clients; giving the same condition by a deprecated key and by its new key is an error.
+    Screener filters; every field is optional, an absent field does not filter. RULE: a filter key is the name of a screener row column (or a bond attribute) and the SHAPE of the value defines the condition: a scalar — equality; an array `[a, b, c]` — the value is one of them (empty array — no condition); an object `{min?, max?}` — inclusive range (a bond whose value is null fails a set bound). An absent key — any value. By default the screener is for a non-qualified investor: qualified-only bonds are excluded if there is neither `has_qualified` nor `include_qualified: true`; defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes. Deprecated keys (`categories`, `faceunits`, `coupon_kinds`, `liquidity_classes`, `amortization`, `offer`, `rating_min`, `min_value_avg`, `min_numtrades_avg`, `include_qualified`) are still accepted for older clients; giving the same condition by a deprecated key and by its new key is an error.
     """
 
     query: NotRequired[str]
@@ -1396,6 +1396,8 @@ class AfbwsBondsChannelV1ScreenerFilters(TypedDict):
     liquidity_class: NotRequired[list[Literal[0, 1, 2]]]
     has_amortization: NotRequired[bool]
     has_offer: NotRequired[bool]
+    has_qualified: NotRequired[bool | None]
+    redemption_kind: NotRequired[list[AfbwsBondsChannelV1RedemptionKind]]
     rating_group: NotRequired[AfbwsBondsChannelV1RatingRange]
     value_avg: NotRequired[AfbwsBondsChannelV1Range]
     numtrades_avg: NotRequired[AfbwsBondsChannelV1Range]
@@ -6920,7 +6922,7 @@ class OrderV1Error(TypedDict):
 
 class OrderV1List(TypedDict):
     """
-    Request (`request_id`, no `items`): optional `account_ids[]` (absent = orders of every account of the caller). Response (same `request_id`): `items[]`. Push (no `request_id`): `items[]` — the orders that changed (created, executed, got a broker fact, expired, cancelled); the client replaces them by `order_id`.
+    Request (`request_id`, no `items`): optional `account_ids[]` (absent = orders of every account of the caller). Response (same `request_id`): `items[]`. Push (no `request_id`): `items[]` — the orders that changed (created, executed, expired, cancelled, synchronised with the broker — afbws.account.reconcile.v2 source=broker); the client replaces them by `order_id`.
     """
 
     channel: Literal["order"]
@@ -6950,7 +6952,6 @@ class OrderV1PaperOrder(TypedDict):
     filled_quantity: int
     limit_price_pct: NotRequired[str]
     status: Literal["open", "filled", "cancelled", "expired"]
-    broker_linked: bool
     created_at: str
     expires_at: NotRequired[str]
     closed_at: NotRequired[str]

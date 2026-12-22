@@ -10,7 +10,7 @@ _EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "order_channel_v1
 _ID = "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/order.channel.v1.json"
 _NEW = {"order_id": "order-1", "account_id": "a", "instrument_key": "MISX:TQOB:X", "side": "buy",
         "type": "market", "quantity": 1}
-_PAPER = {**_NEW, "filled_quantity": 0, "status": "open", "broker_linked": False, "created_at": "t"}
+_PAPER = {**_NEW, "filled_quantity": 0, "status": "open", "created_at": "t"}
 
 
 def _m(op, **kw):
