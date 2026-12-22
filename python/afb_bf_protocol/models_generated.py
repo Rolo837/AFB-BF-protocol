@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 175687d16b8b42d45b101be4edbacd0e0f6b5652b1f96117847d94dae21cd2ef
+# source-hash: eb24df903ec540501ae55a033302a2978b6a5c1d94f93b93154a81716f13326e
 
 from __future__ import annotations
 
@@ -6950,7 +6950,6 @@ class OrderV1PaperOrder(TypedDict):
     filled_quantity: int
     limit_price_pct: NotRequired[str]
     status: Literal["open", "filled", "cancelled", "expired"]
-    broker_linked: bool
     created_at: str
     expires_at: NotRequired[str]
     closed_at: NotRequired[str]

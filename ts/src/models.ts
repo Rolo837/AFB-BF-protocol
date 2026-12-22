@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 175687d16b8b42d45b101be4edbacd0e0f6b5652b1f96117847d94dae21cd2ef
+ * source-hash: eb24df903ec540501ae55a033302a2978b6a5c1d94f93b93154a81716f13326e
  */
 
 /**
@@ -10299,10 +10299,6 @@ export interface OrderV1PaperOrder {
    */
   limit_price_pct?: string;
   status: 'open' | 'filled' | 'cancelled' | 'expired';
-  /**
-   * A broker fact has arrived for the order.
-   */
-  broker_linked: boolean;
   created_at: string;
   /**
    * `limit` only.
