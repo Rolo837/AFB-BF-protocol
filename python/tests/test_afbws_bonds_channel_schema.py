@@ -443,6 +443,9 @@ def test_screener(registry):
         {"rating_group": {"min": "BBB", "max": "AA"}, "include_unrated": False},
         {"value_avg": {"min": 1}}, {"numtrades_avg": {"max": 5}}, {"price_pct": {"min": 90, "max": 100}},
         {"coupon_frequency": {}}, {"ytm": {"max": 20}}, {"emitter_id": 1},
+        {"has_qualified": True}, {"has_qualified": False}, {"has_qualified": None},
+        {"redemption_kind": ["call"]}, {"redemption_kind": ["put"]},
+        {"include_qualified": True}, {"include_qualified": False},  # deprecated, still accepted
     ):
         v.validate(_msg("screener", request_id="r", summary=False, filters=f))
     for f in (
@@ -450,6 +453,7 @@ def test_screener(registry):
         {"category": "ofz"}, {"faceunit": {"min": 1}}, {"liquidity_class": [3]}, {"coupon_kind": ["floating"]},
         {"category": ["ofz", "ofz"]},  # list key: not an object / bad item
         {"has_amortization": "with"}, {"has_offer": 1},  # bool keys
+        {"has_qualified": "true"}, {"redemption_kind": ["offer"]}, {"redemption_kind": ["call", "call"]},
         {"rating_group": "BBB"}, {"rating_group": {"min": "AAAA"}}, {"rating_group": {"min": "BBB", "lo": 1}},
         {"rating_group": ["AAA", "BBB"]}, {"numtrades_avg": {"min": "1"}}, {"price_pct": {"x": 1}},
     ):

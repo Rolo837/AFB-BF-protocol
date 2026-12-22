@@ -9,8 +9,10 @@
 ## Unreleased
 
 ### Added
+- Канал bonds: ключи фильтра скринера has_qualified (true/false/null) и redemption_kind (список видов выпуска, в т.ч. put/call)
 
 ### Changed
+- Канал bonds: has_offer учитывает вид выпуска put/call, даже если дата оферты неизвестна; include_qualified устарел — использовать has_qualified
 
 ### Fixed
 

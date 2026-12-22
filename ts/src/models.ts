@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 6497dff25a4e692272b69233e0e0f0139b2fe94f5c85c23c6254d1ed0ebf4a26
+ * source-hash: 9fb978f8899877270e87378df5484ba50b6a0ac60acc1cfed424fd46336189ce
  */
 
 /**
@@ -1084,6 +1084,13 @@ export type AfbwsBondsChannelV1_Screener = {
 export type AfbwsBondsChannelV1_CouponKind =
   'fixed' | 'fixed_unknown' | 'key_rate' | 'ruonia' | 'cpi' | 'other_float' | 'zero' | 'unknown';
 /**
+ * How the issue ends (ISS BONDSUBTYPE): `maturity` — redemption at the maturity date; `put` — with a holder put offer; `call` — with an issuer call option; `perpetual` — no maturity. Read by the screener and the bond card.
+ *
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "AfbwsBondsChannelV1_RedemptionKind".
+ */
+export type AfbwsBondsChannelV1_RedemptionKind = 'maturity' | 'put' | 'call' | 'perpetual';
+/**
  * Response and push.
  *
  * @minItems 31
@@ -1168,13 +1175,6 @@ export type AfbwsBondsChannelV1_RatesSet = {
    */
   rejected?: AfbwsBondsChannelV1_RateRejection[];
 };
-/**
- * How the issue ends (ISS BONDSUBTYPE): `maturity` — redemption at the maturity date; `put` — with a holder put offer; `call` — with an issuer call option; `perpetual` — no maturity. Read by the screener and the bond card.
- *
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "AfbwsBondsChannelV1_RedemptionKind".
- */
-export type AfbwsBondsChannelV1_RedemptionKind = 'maturity' | 'put' | 'call' | 'perpetual';
 /**
  * Column names of `rows`, ALWAYS exactly this list in exactly this order (the order is part of the contract; a column is added only by a new schema version): instrument_key, secid, shortname, category, faceunit, coupon_kind, coupon_percent, coupon_benchmark, coupon_spread_pct, coupon_frequency, matdate, offerdate, call_date, redemption_kind, has_amortization, next_amort_date, is_qualified, high_risk, liquidity_class, list_level, emitter_id, price_pct, ytm, ytm_kind, current_yield, duration_days, accint, value_avg, numtrades_avg, value_today, days_to_event. Shared by `screener` and `emitter`.
  *
@@ -6222,9 +6222,17 @@ export interface AfbwsBondsChannelV1_ScreenerFilters {
    */
   has_amortization?: boolean;
   /**
-   * `true` — only bonds with a future put or call offer ahead, `false` — only without; absent — any.
+   * `true` — only issues of kind put or call (`redemption_kind`; the offer date may be unknown) or with an offer/call date ahead, `false` — only the others; absent — any.
    */
   has_offer?: boolean;
+  /**
+   * `true` — only bonds for qualified investors, `false` — only the others, `null` — any. Absent — the deprecated `include_qualified` applies (absent too — such bonds are excluded).
+   */
+  has_qualified?: boolean | null;
+  /**
+   * How the issue ends is one of the listed (`put` / `call` — the kind of the offer); empty or absent — all.
+   */
+  redemption_kind?: AfbwsBondsChannelV1_RedemptionKind[];
   rating_group?: AfbwsBondsChannelV1_RatingRange;
   value_avg?: AfbwsBondsChannelV1_Range;
   numtrades_avg?: AfbwsBondsChannelV1_Range1;
@@ -6300,7 +6308,7 @@ export interface AfbwsBondsChannelV1_ScreenerFilters {
    */
   emitter_id?: number;
   /**
-   * Include bonds for qualified investors only. Default false.
+   * Deprecated: use `has_qualified` (kept for older clients). `true` = `has_qualified: null`; `false` or absent = `has_qualified: false`.
    */
   include_qualified?: boolean;
   /**
@@ -6901,7 +6909,7 @@ export interface AfbwsBondsChannelV1_RatingRange1 {
     | 'D';
 }
 /**
- * Screener filters; every field is optional, an absent field does not filter. RULE: a filter key is the name of a screener row column (or a bond attribute) and the SHAPE of the value defines the condition: a scalar — equality; an array `[a, b, c]` — the value is one of them (empty array — no condition); an object `{min?, max?}` — inclusive range (a bond whose value is null fails a set bound). An absent key — any value. By default the screener is for a non-qualified investor: qualified-only, defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes. Deprecated keys (`categories`, `faceunits`, `coupon_kinds`, `liquidity_classes`, `amortization`, `offer`, `rating_min`, `min_value_avg`, `min_numtrades_avg`) are still accepted for older clients; giving the same condition by a deprecated key and by its new key is an error.
+ * Screener filters; every field is optional, an absent field does not filter. RULE: a filter key is the name of a screener row column (or a bond attribute) and the SHAPE of the value defines the condition: a scalar — equality; an array `[a, b, c]` — the value is one of them (empty array — no condition); an object `{min?, max?}` — inclusive range (a bond whose value is null fails a set bound). An absent key — any value. By default the screener is for a non-qualified investor: qualified-only bonds are excluded if there is neither `has_qualified` nor `include_qualified: true`; defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes. Deprecated keys (`categories`, `faceunits`, `coupon_kinds`, `liquidity_classes`, `amortization`, `offer`, `rating_min`, `min_value_avg`, `min_numtrades_avg`, `include_qualified`) are still accepted for older clients; giving the same condition by a deprecated key and by its new key is an error.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsBondsChannelV1_ScreenerFilters".
@@ -6932,9 +6940,17 @@ export interface AfbwsBondsChannelV1_ScreenerFilters1 {
    */
   has_amortization?: boolean;
   /**
-   * `true` — only bonds with a future put or call offer ahead, `false` — only without; absent — any.
+   * `true` — only issues of kind put or call (`redemption_kind`; the offer date may be unknown) or with an offer/call date ahead, `false` — only the others; absent — any.
    */
   has_offer?: boolean;
+  /**
+   * `true` — only bonds for qualified investors, `false` — only the others, `null` — any. Absent — the deprecated `include_qualified` applies (absent too — such bonds are excluded).
+   */
+  has_qualified?: boolean | null;
+  /**
+   * How the issue ends is one of the listed (`put` / `call` — the kind of the offer); empty or absent — all.
+   */
+  redemption_kind?: AfbwsBondsChannelV1_RedemptionKind[];
   rating_group?: AfbwsBondsChannelV1_RatingRange;
   value_avg?: AfbwsBondsChannelV1_Range;
   numtrades_avg?: AfbwsBondsChannelV1_Range1;
@@ -7010,7 +7026,7 @@ export interface AfbwsBondsChannelV1_ScreenerFilters1 {
    */
   emitter_id?: number;
   /**
-   * Include bonds for qualified investors only. Default false.
+   * Deprecated: use `has_qualified` (kept for older clients). `true` = `has_qualified: null`; `false` or absent = `has_qualified: false`.
    */
   include_qualified?: boolean;
   /**
@@ -10670,9 +10686,17 @@ export interface AfbwsBondsChannelV1_ScreenerFilters2 {
    */
   has_amortization?: boolean;
   /**
-   * `true` — only bonds with a future put or call offer ahead, `false` — only without; absent — any.
+   * `true` — only issues of kind put or call (`redemption_kind`; the offer date may be unknown) or with an offer/call date ahead, `false` — only the others; absent — any.
    */
   has_offer?: boolean;
+  /**
+   * `true` — only bonds for qualified investors, `false` — only the others, `null` — any. Absent — the deprecated `include_qualified` applies (absent too — such bonds are excluded).
+   */
+  has_qualified?: boolean | null;
+  /**
+   * How the issue ends is one of the listed (`put` / `call` — the kind of the offer); empty or absent — all.
+   */
+  redemption_kind?: AfbwsBondsChannelV1_RedemptionKind[];
   rating_group?: AfbwsBondsChannelV1_RatingRange;
   value_avg?: AfbwsBondsChannelV1_Range;
   numtrades_avg?: AfbwsBondsChannelV1_Range1;
@@ -10748,7 +10772,7 @@ export interface AfbwsBondsChannelV1_ScreenerFilters2 {
    */
   emitter_id?: number;
   /**
-   * Include bonds for qualified investors only. Default false.
+   * Deprecated: use `has_qualified` (kept for older clients). `true` = `has_qualified: null`; `false` or absent = `has_qualified: false`.
    */
   include_qualified?: boolean;
   /**

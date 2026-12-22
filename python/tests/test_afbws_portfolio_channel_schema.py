@@ -110,6 +110,8 @@ VALID = [
     _msg("event", request_id="r", id="p", idempotency_key="k4", event={"type": "mark.set", "mark": "not_interested", "instrument_keys": [K1]}),
     _msg("event", request_id="r", id="p", idempotency_key="k5", event={"type": "mark.clear", "instrument_keys": [K1]}),
     _msg("event", request_id="r", id="p", idempotency_key="k6", event={"type": "search.set", **_SEARCH}),
+    _msg("event", request_id="r", id="p", idempotency_key="k8",
+         event={"type": "search.set", **_SEARCH, "filter": {"has_qualified": None, "redemption_kind": ["call"]}}),
     _msg("event", request_id="r", id="p", idempotency_key="k7", event={"type": "review.done"}),
     _msg("event", request_id="r", id="p", event_id=8, state={**_STATE, "event_id": 8},
          rejected=[{"instrument_key": K1, "reason": "held"}]),

@@ -2272,7 +2272,7 @@
     "screenerFilters": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Screener filters; every field is optional, an absent field does not filter. RULE: a filter key is the name of a screener row column (or a bond attribute) and the SHAPE of the value defines the condition: a scalar — equality; an array `[a, b, c]` — the value is one of them (empty array — no condition); an object `{min?, max?}` — inclusive range (a bond whose value is null fails a set bound). An absent key — any value. By default the screener is for a non-qualified investor: qualified-only, defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes. Deprecated keys (`categories`, `faceunits`, `coupon_kinds`, `liquidity_classes`, `amortization`, `offer`, `rating_min`, `min_value_avg`, `min_numtrades_avg`) are still accepted for older clients; giving the same condition by a deprecated key and by its new key is an error.",
+      "description": "Screener filters; every field is optional, an absent field does not filter. RULE: a filter key is the name of a screener row column (or a bond attribute) and the SHAPE of the value defines the condition: a scalar — equality; an array `[a, b, c]` — the value is one of them (empty array — no condition); an object `{min?, max?}` — inclusive range (a bond whose value is null fails a set bound). An absent key — any value. By default the screener is for a non-qualified investor: qualified-only bonds are excluded if there is neither `has_qualified` nor `include_qualified: true`; defaulted and high-risk bonds are excluded unless the matching `include_*` is true. A redeemed bond never gets into the screener. The server keeps ONE set of filters per connection (the last `screener` request) and applies it to the pushes. Deprecated keys (`categories`, `faceunits`, `coupon_kinds`, `liquidity_classes`, `amortization`, `offer`, `rating_min`, `min_value_avg`, `min_numtrades_avg`, `include_qualified`) are still accepted for older clients; giving the same condition by a deprecated key and by its new key is an error.",
       "properties": {
         "query": {
           "type": "string",
@@ -2322,7 +2322,22 @@
         },
         "has_offer": {
           "type": "boolean",
-          "description": "`true` — only bonds with a future put or call offer ahead, `false` — only without; absent — any."
+          "description": "`true` — only issues of kind put or call (`redemption_kind`; the offer date may be unknown) or with an offer/call date ahead, `false` — only the others; absent — any."
+        },
+        "has_qualified": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "`true` — only bonds for qualified investors, `false` — only the others, `null` — any. Absent — the deprecated `include_qualified` applies (absent too — such bonds are excluded)."
+        },
+        "redemption_kind": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/redemptionKind"
+          },
+          "description": "How the issue ends is one of the listed (`put` / `call` — the kind of the offer); empty or absent — all."
         },
         "rating_group": {
           "$ref": "#/$defs/ratingRange",
@@ -2440,7 +2455,7 @@
         },
         "include_qualified": {
           "type": "boolean",
-          "description": "Include bonds for qualified investors only. Default false."
+          "description": "Deprecated: use `has_qualified` (kept for older clients). `true` = `has_qualified: null`; `false` or absent = `has_qualified: false`."
         },
         "include_default": {
           "type": "boolean",
