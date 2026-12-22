@@ -1,0 +1,21 @@
+{
+  "channel": "order",
+  "schema": "afbws.order.list.v1",
+  "request_id": "7b1d0c9e-3a52-4f0e-9d0a-2f6a1c5e8b41",
+  "items": [
+    {
+      "order_id": "order-3f2b8c1a-5d4e-4a7b-9c10-8e2f6a1b4d55",
+      "account_id": "account-6f2a41c8",
+      "instrument_key": "MISX:TQOB:SU26238RMFS4",
+      "side": "buy",
+      "type": "limit",
+      "quantity": 100,
+      "limit_price_pct": "95",
+      "filled_quantity": 0,
+      "status": "open",
+      "broker_linked": false,
+      "created_at": "2026-12-22T09:15:00Z",
+      "expires_at": "2027-01-21T09:15:00Z"
+    }
+  ]
+}

@@ -102,6 +102,10 @@
         "reports_api": {
           "type": "boolean"
         },
+        "facts_history": {
+          "type": "boolean",
+          "description": "The broker gives account facts (see payloads/broker.facts.json) for past days, so AFB may request them with broker.get_facts from an earlier moment. Absent/false: facts are available for the current day only."
+        },
         "market_calendar": {
           "type": "boolean",
           "description": "This BF build accepts calendar.update (see payloads/calendar.update.json) — a replace-all MOEX trading calendar snapshot (holidays/weekend sessions, per-board session windows) it uses to gate execution and background broker polling on real trading-session boundaries instead of its own static off-hours config. AFB gates sending calendar.update on this flag being true; absent/false means the BF is never sent a calendar snapshot and keeps gating on its own local config."

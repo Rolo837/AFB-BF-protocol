@@ -13,6 +13,7 @@ from afb_bf_protocol import (
     AUTH_V1,
     BONDS_CHANNEL_V1,
     PORTFOLIO_CHANNEL_V1,
+    ORDER_CHANNEL_V1,
     CATALOG_CHANNEL_V1,
     CONFIG_CHANNEL_V1,
     DATASET_TREE_V1,
@@ -57,6 +58,7 @@ def test_capability_ids_match_schema_declarations():
         ACCESS_CHANNEL_V1: "ACCESS_CHANNEL_V1",
         BONDS_CHANNEL_V1: "BONDS_CHANNEL_V1",
         PORTFOLIO_CHANNEL_V1: "PORTFOLIO_CHANNEL_V1",
+        ORDER_CHANNEL_V1: "ORDER_CHANNEL_V1",
     }
     assert ALL_CAPABILITY_IDS == {
         ALARM_CHANNEL_V2,
@@ -76,6 +78,7 @@ def test_capability_ids_match_schema_declarations():
         ACCESS_CHANNEL_V1,
         BONDS_CHANNEL_V1,
         PORTFOLIO_CHANNEL_V1,
+        ORDER_CHANNEL_V1,
     }
 
 

@@ -1,0 +1,7 @@
+{
+  "channel": "order",
+  "schema": "afbws.order.error.v1",
+  "request_id": "7b1d0c9e-3a52-4f0e-9d0a-2f6a1c5e8b41",
+  "code": "forbidden",
+  "message": "Нет доступа"
+}

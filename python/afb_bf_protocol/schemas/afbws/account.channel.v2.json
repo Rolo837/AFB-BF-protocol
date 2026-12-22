@@ -3,17 +3,14 @@
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/account.channel.v2.json",
   "x-afbws-support-id": "afbws.account.channel.v2",
   "title": "account channel — schema-first (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`orders`/`bind`, the server push (a message WITHOUT `request_id`). `events` has no push; `bind` has a push (`reason: lost` — the linked broker account number is gone from the connector's list); `journal` has a push of account events not tied to a deal; `error` is the single typed error. Operations: list, orders, events, cash, set, delete, reconcile, bind, ledger, journal, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created together with the portfolio and CLOSED by the system when the portfolio is deleted: `lifecycle: closed`, it stays in `list`, read-only) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). A broker account of a connector is registered by the backend when the connector reports it; its number at the broker is `external_id` of the snapshot. Only the trading account of a connector is listed. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of an account is `set` (open / rename / reopen / unblock) and `delete` (a `virtual` account: physical removal without history, otherwise closing; a `closed` or `blocked` account of any kind: physical removal with the whole history); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it and a closed one is never reopened; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed | blocked`): `suspended`, `closed` and `blocked` accounts stay in `list`; `blocked` — the owner was blocked by staff, the account is read-only like a closed one and is unblocked by the owner with `set` + `lifecycle: active`; `closed` is read-only (`cash` / `reconcile` of a closed `virtual` or `bond` account: `conflict`; `ledger` stays available), a closed `virtual` account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot/order/eventRecord are this file's own strict shapes, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself. `bind` links an AFB account (now a `bond` one) to a broker account or unlinks it (`afbws.account.bind.v2`): the link is stored ONLY on the account and is reported by the snapshot field `link`.",
+  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`bind`/`broker`, the server push (a message WITHOUT `request_id`). `bind` has a push (`reason: lost` — the linked broker account number is gone from the connector's list); `journal` has a push of account events not tied to a deal; `error` is the single typed error. Operations: list, broker, cash, set, delete, reconcile, bind, ledger, journal, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created together with the portfolio and CLOSED by the system when the portfolio is deleted: `lifecycle: closed`, it stays in `list`, read-only) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). A broker account of a connector is registered by the backend when the connector reports it; its number at the broker is `external_id` of the snapshot. Only the trading account of a connector is listed. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of an account is `set` (open / rename / reopen / unblock) and `delete` (a `virtual` account: physical removal without history, otherwise closing; a `closed` or `blocked` account of any kind: physical removal with the whole history); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it and a closed one is never reopened; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed | blocked`): `suspended`, `closed` and `blocked` accounts stay in `list`; `blocked` — the owner was blocked by staff, the account is read-only like a closed one and is unblocked by the owner with `set` + `lifecycle: active`; `closed` is read-only (`cash` / `reconcile` of a closed `virtual` or `bond` account: `conflict`; `ledger` stays available), a closed `virtual` account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot is this file's own strict shape, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself. `bind` links an AFB account (now a `bond` one) to a broker account or unlinks it (`afbws.account.bind.v2`): the link is stored ONLY on the account and is reported by the snapshot field `link`. `broker` compares a linked AFB account with the last broker snapshot (`afbws.account.broker.v2`).",
   "type": "object",
   "oneOf": [
     {
       "$ref": "#/$defs/list"
     },
     {
-      "$ref": "#/$defs/orders"
-    },
-    {
-      "$ref": "#/$defs/events"
+      "$ref": "#/$defs/broker"
     },
     {
       "$ref": "#/$defs/cash"
@@ -280,6 +277,10 @@
         },
         "as_of": {
           "type": "string"
+        },
+        "cash_reserved": {
+          "type": "string",
+          "description": "Money reserved by open limit buy orders (`afbws.order.place.v1`), in the account base currency, decimal string; free cash = cash − cash_reserved. Absent — nothing is reserved."
         }
       },
       "if": {
@@ -309,122 +310,6 @@
         "not": {
           "required": [
             "owner"
-          ]
-        }
-      }
-    },
-    "order": {
-      "type": "object",
-      "title": "Allow-list projection over payloads/broker.orders.json#/$defs/order plus AFB/frontend-synthesized display fields (client_order_id, cancel_source) that BF never sends — see accountStore.ts::normalizeOrder. `symbol` is not part of the BF wire shape either; it stays optional and is resolved by the frontend from the owning deal when present.",
-      "required": [
-        "order_id"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "order_id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "deal_id": {
-          "type": "string"
-        },
-        "symbol": {
-          "type": "string"
-        },
-        "side": {
-          "type": "string"
-        },
-        "role": {
-          "type": "string"
-        },
-        "status": {
-          "type": "string"
-        },
-        "quantity": {
-          "type": "integer"
-        },
-        "filled_quantity": {
-          "type": "integer"
-        },
-        "leg_index": {
-          "type": "integer"
-        },
-        "limit_price": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "average_price": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "client_order_id": {
-          "type": "string"
-        },
-        "cancel_source": {
-          "enum": [
-            "system",
-            "broker"
-          ]
-        },
-        "updated_at": {
-          "type": "string"
-        },
-        "error_code": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "error_message": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      }
-    },
-    "eventRecord": {
-      "type": "object",
-      "title": "Journal of incoming BF events (JSONL direction=in) for one bf_id/day — unchanged from the legacy account/get_events response. See ExecutionService.get_account_events_for_user and event_translator.envelope_to_event_record.",
-      "required": [
-        "logged_at",
-        "bf_id",
-        "category",
-        "event"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "logged_at": {
-          "type": "string"
-        },
-        "bf_id": {
-          "$ref": "#/$defs/bfId"
-        },
-        "deal_id": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "category": {
-          "enum": [
-            "deal",
-            "order",
-            "position",
-            "condition"
-          ]
-        },
-        "event": {
-          "type": "string"
-        },
-        "data": {
-          "type": [
-            "object",
-            "null"
           ]
         }
       }
@@ -526,136 +411,101 @@
         }
       ]
     },
-    "orders": {
+    "broker": {
       "type": "object",
-      "title": "afbws.account.orders.v2 — orders of one account (request / response / server push).",
-      "description": "Request (`request_id`, no `items`): `bf_id` required; `account_id` omitted = the connector's default (trading) account (the only account order history is available for, see payloads/broker.orders.json). Response (same `request_id`, with `items`): `bf_id`, `account_id`, `items[]`. Push (no `request_id`, server-initiated): `bf_id`, `account_id`, `items[]` for the default (trading) account.",
-      "required": [
-        "channel",
-        "schema",
-        "bf_id"
-      ],
+      "title": "afbws.account.broker.v2 — compare a linked account with the broker (request / response / server push).",
+      "description": "Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.",
+      "required": ["channel", "schema", "account_id"],
       "additionalProperties": false,
       "properties": {
-        "channel": {
-          "const": "account"
+        "channel": { "const": "account" },
+        "schema": { "const": "afbws.account.broker.v2" },
+        "request_id": { "$ref": "common.v1.json#/$defs/requestId" },
+        "account_id": { "$ref": "#/$defs/accountId" },
+        "snapshot": { "anyOf": [{ "$ref": "#/$defs/brokerSnapshot" }, { "type": "null" }], "description": "Response and push." },
+        "diff": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cash", "positions"],
+          "description": "Response and push. `paper` — the AFB account, `broker` — the broker snapshot.",
+          "properties": {
+            "cash": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["paper", "broker"],
+              "description": "Money in the account base currency, decimal strings; `broker` is null when there is no snapshot.",
+              "properties": {
+                "paper": { "type": "string" },
+                "broker": { "type": ["string", "null"] }
+              }
+            },
+            "positions": {
+              "type": "array",
+              "description": "Only the positions that differ.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["instrument_key", "paper_quantity", "broker_quantity", "paper_avg_price", "broker_avg_price"],
+                "properties": {
+                  "instrument_key": { "$ref": "common.v1.json#/$defs/instrumentKey" },
+                  "paper_quantity": { "type": "integer" },
+                  "broker_quantity": { "type": "integer" },
+                  "paper_avg_price": { "type": ["string", "null"], "description": "Null — no position on this side." },
+                  "broker_avg_price": { "type": ["string", "null"], "description": "Null — no position on this side." }
+                }
+              }
+            }
+          }
         },
-        "schema": {
-          "const": "afbws.account.orders.v2"
-        },
-        "request_id": {
-          "$ref": "common.v1.json#/$defs/requestId"
-        },
-        "bf_id": {
-          "$ref": "#/$defs/bfId"
-        },
-        "account_id": {
-          "$ref": "#/$defs/accountId"
-        },
-        "items": {
+        "unmatched": {
           "type": "array",
+          "items": { "$ref": "../payloads/broker.facts.json#/$defs/fact" },
+          "description": "Response and push."
+        },
+        "gaps": {
+          "type": "array",
+          "description": "Response and push.",
           "items": {
-            "$ref": "#/$defs/order"
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string", "description": "ISO 8601 timestamp." },
+              "to": { "type": "string", "description": "ISO 8601 timestamp." }
+            }
           }
         }
       },
-      "allOf": [
-        {
-          "if": {
-            "required": [
-              "items"
-            ]
-          },
-          "then": {
-            "required": [
-              "account_id"
-            ]
-          }
-        },
-        {
-          "if": {
-            "not": {
-              "required": [
-                "request_id"
-              ]
-            }
-          },
-          "then": {
-            "required": [
-              "account_id",
-              "items"
-            ]
-          }
-        }
-      ]
+      "if": { "required": ["diff"] },
+      "then": { "required": ["snapshot", "unmatched", "gaps"] },
+      "else": {
+        "required": ["request_id"],
+        "not": { "anyOf": [{ "required": ["snapshot"] }, { "required": ["unmatched"] }, { "required": ["gaps"] }] }
+      }
     },
-    "events": {
+    "brokerSnapshot": {
       "type": "object",
-      "title": "afbws.account.events.v2 — journal of incoming BF events for one bf_id/day (request / response).",
-      "description": "Request (`request_id`, no `items`): `bf_id` required, `date` (YYYY-MM-DD market date) omitted = today (market_today()), `account_id` optional (only the events of this one account). Response (same `request_id`, with `items`): `bf_id`, `date`, `items[]`. There is NO server push for events: `request_id` is always required.",
-      "required": [
-        "channel",
-        "schema",
-        "request_id",
-        "bf_id"
-      ],
+      "title": "Last broker snapshot of a linked account, as stored by AFB.",
       "additionalProperties": false,
+      "required": ["as_of", "cash", "positions"],
       "properties": {
-        "channel": {
-          "const": "account"
-        },
-        "schema": {
-          "const": "afbws.account.events.v2"
-        },
-        "request_id": {
-          "$ref": "common.v1.json#/$defs/requestId"
-        },
-        "bf_id": {
-          "$ref": "#/$defs/bfId"
-        },
-        "account_id": {
-          "$ref": "#/$defs/accountId",
-          "description": "Optional filter: only the events of this account. Request only."
-        },
-        "date": {
-          "type": "string",
-          "description": "YYYY-MM-DD market date; omitted in a request means today (market_today())."
-        },
-        "items": {
+        "as_of": { "type": "string" },
+        "cash": { "type": "array", "items": { "$ref": "#/$defs/cashBalance" } },
+        "positions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/eventRecord"
-          }
-        }
-      },
-      "allOf": [
-        {
-          "if": {
-            "required": [
-              "items"
-            ]
-          },
-          "then": {
-            "required": [
-              "date"
-            ]
-          }
-        },
-        {
-          "if": {
-            "required": [
-              "items"
-            ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "account_id"
-              ]
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["broker_ref", "quantity", "average_price"],
+            "properties": {
+              "instrument_key": { "$ref": "common.v1.json#/$defs/instrumentKey", "description": "Absent — the broker instrument is not found in the AFB catalog." },
+              "broker_ref": { "$ref": "../payloads/broker.accounts.json#/$defs/brokerRef" },
+              "quantity": { "type": "integer" },
+              "average_price": { "type": "string" }
             }
           }
         }
-      ]
+      }
     },
 "cash": {
       "type": "object",
@@ -888,7 +738,7 @@
     "reconcile": {
       "type": "object",
       "title": "afbws.account.reconcile.v2 — reconcile a `bond` account with the real state (request / response).",
-      "description": "Serves `bond` accounts only; for a `virtual` (and broker) account the backend answers `not_supported`; a closed `bond` account: `conflict`. Manual (later also broker / report) correction of positions and free cash. Request: `account_id`, `positions[]` (0..200, TARGET state of each instrument) and/or `cash` (TARGET free-cash balance in the account base currency); at least one of a non-empty `positions` or `cash`. The values are absolute: the backend computes the difference from the current state and skips unchanged rows (idempotent). A position row writes one `reconcile` log row with the NEW quantity / average price (amount 0; quantity 0 closes the position); a `cash` row writes one `reconcile` row with amount = new balance minus the previous one. Each position row is executed separately, partial success is allowed. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (refused position rows with `reason`; empty when all went through). A whole-request failure (including a negative `cash`) is `afbws.account.error.v2`. No server push.",
+      "description": "Serves `bond` accounts only; for a `virtual` (and broker) account the backend answers `not_supported`; a closed `bond` account: `conflict`. Manual or broker-based correction of positions and free cash. Request: `account_id`, `positions[]` (0..200, TARGET state of each instrument) and/or `cash` (TARGET free-cash balance in the account base currency); at least one of a non-empty `positions` or `cash`. The values are absolute: the backend computes the difference from the current state and skips unchanged rows (idempotent). A position row writes one `reconcile` log row with the NEW quantity / average price (amount 0; quantity 0 closes the position); a `cash` row writes one `reconcile` row with amount = new balance minus the previous one. Each position row is executed separately, partial success is allowed. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (refused position rows with `reason`; empty when all went through). A whole-request failure (including a negative `cash`) is `afbws.account.error.v2`. BROKER SOURCE: a request with `source: broker` carries no `positions` / `cash` — the backend takes them from the stored broker snapshot of the linked account (`afbws.account.broker.v2`); optional `instrument_keys[]` limits the correction to these instruments (money is then not changed), without it all positions and money are corrected. No server push.",
       "required": [
         "channel",
         "schema",
@@ -947,6 +797,20 @@
           "type": "string",
           "description": "Request only: new free-cash balance in the account BASE currency (decimal string, >= 0). Absent — cash is not changed."
         },
+        "source": {
+          "const": "broker",
+          "description": "Request only: take the target state from the stored broker snapshot. Absent — the values of the request (`positions` / `cash`)."
+        },
+        "instrument_keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "common.v1.json#/$defs/instrumentKey"
+          },
+          "description": "Request only, `source: broker` only: correct only these instruments (money is not changed)."
+        },
         "item": {
           "$ref": "#/$defs/accountSnapshot",
           "description": "Response only."
@@ -980,63 +844,36 @@
           "description": "Response only."
         }
       },
+      "dependentRequired": {
+        "instrument_keys": ["source"]
+      },
       "allOf": [
         {
-          "if": {
-            "required": [
-              "item"
-            ]
-          },
+          "if": { "required": ["item"] },
           "then": {
-            "required": [
-              "rejected"
-            ],
+            "required": ["rejected"],
             "not": {
               "anyOf": [
-                {
-                  "required": [
-                    "account_id"
-                  ]
-                },
-                {
-                  "required": [
-                    "positions"
-                  ]
-                },
-                {
-                  "required": [
-                    "cash"
-                  ]
-                }
+                { "required": ["account_id"] },
+                { "required": ["positions"] },
+                { "required": ["cash"] },
+                { "required": ["source"] }
               ]
             }
           },
           "else": {
-            "required": [
-              "account_id"
-            ],
-            "not": {
-              "required": [
-                "rejected"
-              ]
+            "required": ["account_id"],
+            "not": { "required": ["rejected"] },
+            "if": { "required": ["source"] },
+            "then": {
+              "not": { "anyOf": [{ "required": ["positions"] }, { "required": ["cash"] }] }
             },
-            "anyOf": [
-              {
-                "required": [
-                  "positions"
-                ],
-                "properties": {
-                  "positions": {
-                    "minItems": 1
-                  }
-                }
-              },
-              {
-                "required": [
-                  "cash"
-                ]
-              }
-            ]
+            "else": {
+              "anyOf": [
+                { "required": ["positions"], "properties": { "positions": { "minItems": 1 } } },
+                { "required": ["cash"] }
+              ]
+            }
           }
         }
       ]

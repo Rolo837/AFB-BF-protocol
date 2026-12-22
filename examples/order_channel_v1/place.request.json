@@ -1,0 +1,24 @@
+{
+  "channel": "order",
+  "schema": "afbws.order.place.v1",
+  "request_id": "7b1d0c9e-3a52-4f0e-9d0a-2f6a1c5e8b41",
+  "items": [
+    {
+      "order_id": "order-3f2b8c1a-5d4e-4a7b-9c10-8e2f6a1b4d55",
+      "account_id": "account-6f2a41c8",
+      "instrument_key": "MISX:TQOB:SU26238RMFS4",
+      "side": "buy",
+      "type": "limit",
+      "quantity": 100,
+      "limit_price_pct": "95"
+    },
+    {
+      "order_id": "order-9a7c4e2b-1f3d-4c8a-b6e5-0d9f2a7c3e18",
+      "account_id": "account-6f2a41c8",
+      "instrument_key": "MISX:TQOB:SU26238RMFS4",
+      "side": "sell",
+      "type": "market",
+      "quantity": 5
+    }
+  ]
+}

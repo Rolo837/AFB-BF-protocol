@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 744e2e79c2b4565823574a81a66ca6db03cd0428baf1a64d80a80573df2b03b8
+# source-hash: bba9d9f1f8bfde74e63c2d6c24b9bd5cc4539cef290245915c590149b78e3946
 
 from __future__ import annotations
 
@@ -542,6 +542,27 @@ AccountV2AccountId: TypeAlias = str
 AccountV2BfId: TypeAlias = str
 
 
+class AccountV2Broker(TypedDict):
+    """
+    Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.
+    """
+
+    channel: Literal["account"]
+    schema: Literal["afbws.account.broker.v2"]
+    request_id: NotRequired[AfbwsCommonV1RequestId]
+    account_id: AccountV2AccountId
+    snapshot: NotRequired[AccountV2BrokerSnapshot | None]
+    diff: NotRequired[Diff]
+    unmatched: NotRequired[list[PayloadsBrokerFactsFact]]
+    gaps: NotRequired[list[Gap]]
+
+
+class AccountV2BrokerSnapshot(TypedDict):
+    as_of: str
+    cash: list[PayloadsBrokerAccountsCashBalance]
+    positions: list[Position1]
+
+
 class AccountV2Error(TypedDict):
     channel: Literal["account"]
     schema: Literal["afbws.account.error.v2"]
@@ -553,29 +574,6 @@ class AccountV2Error(TypedDict):
     )
     message: str
     details: NotRequired[dict[str, Any]]
-
-
-class AccountV2EventRecord(TypedDict):
-    logged_at: str
-    bf_id: AccountV2BfId
-    deal_id: NotRequired[str | None]
-    category: Literal["deal", "order", "position", "condition"]
-    event: str
-    data: NotRequired[dict[str, Any] | None]
-
-
-class AccountV2Events(TypedDict):
-    """
-    Request (`request_id`, no `items`): `bf_id` required, `date` (YYYY-MM-DD market date) omitted = today (market_today()), `account_id` optional (only the events of this one account). Response (same `request_id`, with `items`): `bf_id`, `date`, `items[]`. There is NO server push for events: `request_id` is always required.
-    """
-
-    channel: Literal["account"]
-    schema: Literal["afbws.account.events.v2"]
-    request_id: AfbwsCommonV1RequestId
-    bf_id: AccountV2BfId
-    account_id: NotRequired[AccountV2AccountId]
-    date: NotRequired[str]
-    items: NotRequired[list[AccountV2EventRecord]]
 
 
 class AccountV2List(TypedDict):
@@ -590,38 +588,6 @@ class AccountV2List(TypedDict):
     account_id: NotRequired[AccountV2AccountId]
     force: NotRequired[bool]
     items: NotRequired[list[AccountV2Snapshot]]
-
-
-class AccountV2Order(TypedDict):
-    order_id: str
-    deal_id: NotRequired[str]
-    symbol: NotRequired[str]
-    side: NotRequired[str]
-    role: NotRequired[str]
-    status: NotRequired[str]
-    quantity: NotRequired[int]
-    filled_quantity: NotRequired[int]
-    leg_index: NotRequired[int]
-    limit_price: NotRequired[str | None]
-    average_price: NotRequired[str | None]
-    client_order_id: NotRequired[str]
-    cancel_source: NotRequired[Literal["system", "broker"]]
-    updated_at: NotRequired[str]
-    error_code: NotRequired[str | None]
-    error_message: NotRequired[str | None]
-
-
-class AccountV2Orders(TypedDict):
-    """
-    Request (`request_id`, no `items`): `bf_id` required; `account_id` omitted = the connector's default (trading) account (the only account order history is available for, see payloads/broker.orders.json). Response (same `request_id`, with `items`): `bf_id`, `account_id`, `items[]`. Push (no `request_id`, server-initiated): `bf_id`, `account_id`, `items[]` for the default (trading) account.
-    """
-
-    channel: Literal["account"]
-    schema: Literal["afbws.account.orders.v2"]
-    request_id: NotRequired[AfbwsCommonV1RequestId]
-    bf_id: AccountV2BfId
-    account_id: NotRequired[AccountV2AccountId]
-    items: NotRequired[list[AccountV2Order]]
 
 
 class AccountV2Snapshot(TypedDict):
@@ -640,6 +606,7 @@ class AccountV2Snapshot(TypedDict):
     cash: list[PayloadsBrokerAccountsCashBalance]
     positions: list[AfbwsAccountChannelV2Position]
     as_of: NotRequired[str]
+    cash_reserved: NotRequired[str]
 
 
 class Actor(TypedDict):
@@ -824,15 +791,17 @@ class AfbwsAccountChannelV2Position(TypedDict):
 
 class AfbwsAccountChannelV2Reconcile(TypedDict):
     """
-    Serves `bond` accounts only; for a `virtual` (and broker) account the backend answers `not_supported`; a closed `bond` account: `conflict`. Manual (later also broker / report) correction of positions and free cash. Request: `account_id`, `positions[]` (0..200, TARGET state of each instrument) and/or `cash` (TARGET free-cash balance in the account base currency); at least one of a non-empty `positions` or `cash`. The values are absolute: the backend computes the difference from the current state and skips unchanged rows (idempotent). A position row writes one `reconcile` log row with the NEW quantity / average price (amount 0; quantity 0 closes the position); a `cash` row writes one `reconcile` row with amount = new balance minus the previous one. Each position row is executed separately, partial success is allowed. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (refused position rows with `reason`; empty when all went through). A whole-request failure (including a negative `cash`) is `afbws.account.error.v2`. No server push.
+    Serves `bond` accounts only; for a `virtual` (and broker) account the backend answers `not_supported`; a closed `bond` account: `conflict`. Manual or broker-based correction of positions and free cash. Request: `account_id`, `positions[]` (0..200, TARGET state of each instrument) and/or `cash` (TARGET free-cash balance in the account base currency); at least one of a non-empty `positions` or `cash`. The values are absolute: the backend computes the difference from the current state and skips unchanged rows (idempotent). A position row writes one `reconcile` log row with the NEW quantity / average price (amount 0; quantity 0 closes the position); a `cash` row writes one `reconcile` row with amount = new balance minus the previous one. Each position row is executed separately, partial success is allowed. Response (same `request_id`): `item` — the account snapshot after the edit — and `rejected[]` (refused position rows with `reason`; empty when all went through). A whole-request failure (including a negative `cash`) is `afbws.account.error.v2`. BROKER SOURCE: a request with `source: broker` carries no `positions` / `cash` — the backend takes them from the stored broker snapshot of the linked account (`afbws.account.broker.v2`); optional `instrument_keys[]` limits the correction to these instruments (money is then not changed), without it all positions and money are corrected. No server push.
     """
 
     channel: Literal["account"]
     schema: Literal["afbws.account.reconcile.v2"]
     request_id: AfbwsCommonV1RequestId
     account_id: NotRequired[AccountV2AccountId]
-    positions: NotRequired[list[Position]]
+    positions: NotRequired[list[Position2]]
     cash: NotRequired[str]
+    source: NotRequired[Literal["broker"]]
+    instrument_keys: NotRequired[list[AfbwsCommonV1InstrumentKey]]
     item: NotRequired[AccountV2Snapshot]
     rejected: NotRequired[list[RejectedItem]]
 
@@ -2120,8 +2089,7 @@ AfbwsAccountChannelV2Journal = TypedDict(
 
 AccountChannelV2Message: TypeAlias = (
     AccountV2List
-    | AccountV2Orders
-    | AccountV2Events
+    | AccountV2Broker
     | AfbwsAccountChannelV2Cash
     | AfbwsAccountChannelV2Set
     | AfbwsAccountChannelV2Delete
@@ -2746,6 +2714,9 @@ class AfbwsMarketChannelV1SourceStatusEntry(TypedDict):
     state: Literal["ok", "degraded", "down"]
     since: str
     reason: NotRequired[str]
+
+
+AfbwsOrderChannelV1OrderId: TypeAlias = str
 
 
 class AfbwsPortfolioChannelV1AccountAction1(TypedDict):
@@ -3537,12 +3508,31 @@ class BrokerErrorPayload(TypedDict):
     message: NotRequired[str]
 
 
+class BrokerFactsPayload(TypedDict):
+    """
+    Account facts (trades and money movements) of one broker account for a period, as the broker reports them. Response to broker.get_facts and also sent on BF's own initiative (a session BF: at start; a daemon: once a day and after its own trades). The facts of `period` are complete; AFB deduplicates them by (account_id, fact_id).
+    """
+
+    account_id: str
+    period: Period
+    facts: list[PayloadsBrokerFactsFact]
+
+
 class BrokerGetAccountsPayload(TypedDict):
     """
     Request the full list of accounts visible to BF's broker token (not just its own trading account) — see belphegor/reporting/account_directory.py::AccountDirectory. AFB always sends an empty payload today; account_ids is reserved for a future partial-refresh use and is not currently read by BF.
     """
 
     account_ids: NotRequired[list[str]]
+
+
+BrokerGetFactsPayload = TypedDict(
+    "BrokerGetFactsPayload",
+    {
+        "account_id": str,
+        "from": str,
+    },
+)
 
 
 class BrokerGetOrdersPayload(TypedDict):
@@ -3613,11 +3603,6 @@ class BrokerPositionLedgerPayload(TypedDict):
     residual_by_symbol: dict[str, int]
 
 
-class BrokerRef(TypedDict):
-    broker: str
-    symbol: str
-
-
 class BrokerResolveInstrumentPayload(TypedDict):
     """
     Deal-instrument pre-flight (AFB's afbws.instrument.channel.v2 `detail`, and the tradeplan publish path) — `deal` is a compiled ExecutionDeal (afb.deal.v2), the same shape deal.publish carries, sent here purely for its target/instrument fields; BF does not persist it from this command.
@@ -3667,6 +3652,15 @@ class Candidates(TypedDict):
 
 
 Capability: TypeAlias = str
+
+
+class Cash(TypedDict):
+    """
+    Money in the account base currency, decimal strings; `broker` is null when there is no snapshot.
+    """
+
+    paper: str
+    broker: str | None
 
 
 Change = TypedDict(
@@ -4325,7 +4319,7 @@ class DealSnapshotPayload(TypedDict):
     deal_id: str
     execution_phase: NotRequired[str]
     observed: NotRequired[dict[str, Any]]
-    positions: NotRequired[list[Position1]]
+    positions: NotRequired[list[Position3]]
     quantity: NotRequired[int]
     status: NotRequired[str]
 
@@ -5417,6 +5411,15 @@ class Details(TypedDict):
     limit: NotRequired[Limit]
 
 
+class Diff(TypedDict):
+    """
+    Response and push. `paper` — the AFB account, `broker` — the broker snapshot.
+    """
+
+    cash: Cash
+    positions: list[Position]
+
+
 class Display(TypedDict):
     instrument_label: str
     condition_op: str
@@ -5540,6 +5543,7 @@ class Features(TypedDict):
     server_sltp: NotRequired[bool]
     execution_modes: NotRequired[list[Literal["client", "hybrid", "server"]]]
     reports_api: NotRequired[bool]
+    facts_history: NotRequired[bool]
     market_calendar: NotRequired[bool]
 
 
@@ -5570,6 +5574,15 @@ class Frame(TypedDict):
 
     width: int
     height: int
+
+
+Gap = TypedDict(
+    "Gap",
+    {
+        "from": str,
+        "to": str,
+    },
+)
 
 
 class GpV2(TypedDict):
@@ -6861,6 +6874,121 @@ class OrderFilledPayload(TypedDict):
     status: str
 
 
+class OrderV1Cancel1(TypedDict):
+    """
+    Request: `ids[]` (at least one) of orders. Response (same `request_id`): `items[]` — the cancelled orders — and `rejected[]` (an order that is not `open` is `conflict`).
+    """
+
+    channel: Literal["order"]
+    schema: Literal["afbws.order.cancel.v1"]
+    request_id: AfbwsCommonV1RequestId
+    ids: list[AfbwsOrderChannelV1OrderId]
+    items: NotRequired[list[OrderV1PaperOrder]]
+    rejected: NotRequired[list[OrderV1Rejection]]
+
+
+class OrderV1Cancel2(TypedDict):
+    """
+    Request: `ids[]` (at least one) of orders. Response (same `request_id`): `items[]` — the cancelled orders — and `rejected[]` (an order that is not `open` is `conflict`).
+    """
+
+    channel: Literal["order"]
+    schema: Literal["afbws.order.cancel.v1"]
+    request_id: AfbwsCommonV1RequestId
+    ids: NotRequired[list[AfbwsOrderChannelV1OrderId]]
+    items: list[OrderV1PaperOrder]
+    rejected: list[OrderV1Rejection]
+
+
+OrderV1Cancel: TypeAlias = OrderV1Cancel1 | OrderV1Cancel2
+
+
+class OrderV1Error(TypedDict):
+    """
+    Refusals of single orders are in `rejected[]` of the response, not here.
+    """
+
+    channel: Literal["order"]
+    schema: Literal["afbws.order.error.v1"]
+    request_id: AfbwsCommonV1RequestId
+    code: AfbwsCommonV1ErrorCode
+    message: str
+    details: NotRequired[dict[str, Any]]
+
+
+class OrderV1List(TypedDict):
+    """
+    Request (`request_id`, no `items`): optional `account_ids[]` (absent = orders of every account of the caller). Response (same `request_id`): `items[]`. Push (no `request_id`): `items[]` — the orders that changed (created, executed, got a broker fact, expired, cancelled); the client replaces them by `order_id`.
+    """
+
+    channel: Literal["order"]
+    schema: Literal["afbws.order.list.v1"]
+    request_id: NotRequired[AfbwsCommonV1RequestId]
+    account_ids: NotRequired[list[AccountV2AccountId]]
+    items: NotRequired[list[OrderV1PaperOrder]]
+
+
+class OrderV1NewOrder(TypedDict):
+    order_id: AfbwsOrderChannelV1OrderId
+    account_id: AccountV2AccountId
+    instrument_key: AfbwsCommonV1InstrumentKey
+    side: Literal["buy", "sell"]
+    type: Literal["market", "limit"]
+    quantity: int
+    limit_price_pct: NotRequired[str]
+
+
+class OrderV1PaperOrder(TypedDict):
+    order_id: AfbwsOrderChannelV1OrderId
+    account_id: AccountV2AccountId
+    instrument_key: AfbwsCommonV1InstrumentKey
+    side: Literal["buy", "sell"]
+    type: Literal["market", "limit"]
+    quantity: int
+    filled_quantity: int
+    limit_price_pct: NotRequired[str]
+    status: Literal["open", "filled", "cancelled", "expired"]
+    broker_linked: bool
+    created_at: str
+    expires_at: NotRequired[str]
+    closed_at: NotRequired[str]
+
+
+class OrderV1Place(TypedDict):
+    """
+    Request: `items[]` (at least one) of `newOrder`. Response (same `request_id`): `items[]` — the created `paperOrder`s (possibly empty) — and `rejected[]`. The batch is checked in the order of `items`: the money and units reserved by each accepted order reduce the free rest for the next ones. A repeated `order_id` is `conflict`. Distinguished by `rejected`: present => response, absent => request.
+    """
+
+    channel: Literal["order"]
+    schema: Literal["afbws.order.place.v1"]
+    request_id: AfbwsCommonV1RequestId
+    items: list[OrderV1NewOrder | OrderV1PaperOrder]
+    rejected: NotRequired[list[OrderV1Rejection]]
+
+
+OrderChannelV1Message: TypeAlias = (
+    OrderV1List | OrderV1Place | OrderV1Cancel | OrderV1Error
+)
+
+
+class OrderV1Rejection(TypedDict):
+    """
+    `id` is the order id from the request. `insufficient_cash` / `insufficient_position` — not enough free money / units; `no_last_price` — a market order of an instrument without a last price; `conflict` — the account is not active, the id is already used, or the order is already closed.
+    """
+
+    id: str
+    code: Literal[
+        "insufficient_cash",
+        "insufficient_position",
+        "no_last_price",
+        "validation_error",
+        "forbidden",
+        "not_found",
+        "conflict",
+    ]
+    message: NotRequired[str]
+
+
 class Owner(TypedDict):
     """
     `bf_id: bond` only (required there, forbidden for other accounts). Owner of the portfolio account. An EMPTY object `{}` means the account is the caller's own. For a public account of somebody else (read-only for the caller) `name` and `tier` describe the owner; `null` means the owner is unknown.
@@ -6918,6 +7046,11 @@ class PayloadsBrokerAccountsBrokerFee(TypedDict):
     transaction_id: NotRequired[str]
 
 
+class PayloadsBrokerAccountsBrokerRef(TypedDict):
+    broker: str
+    symbol: str
+
+
 class PayloadsBrokerAccountsCashBalance(TypedDict):
     currency: str
     value: str
@@ -6928,7 +7061,24 @@ class PayloadsBrokerAccountsPosition(TypedDict):
     average_price: str
     current_price: NotRequired[str | None]
     unrealized_pnl: NotRequired[str | None]
-    broker_ref: BrokerRef
+    broker_ref: PayloadsBrokerAccountsBrokerRef
+
+
+class PayloadsBrokerFactsFact(TypedDict):
+    fact_id: str
+    kind: Literal[
+        "trade", "coupon", "amortization", "redemption", "tax", "commission", "other"
+    ]
+    ts: str
+    broker_ref: NotRequired[PayloadsBrokerAccountsBrokerRef]
+    side: NotRequired[Literal["buy", "sell"]]
+    quantity: NotRequired[int]
+    price: NotRequired[str]
+    price_unit: NotRequired[Literal["pct", "money"]]
+    amount: str
+    currency: str
+    broker_order_id: NotRequired[str]
+    description: NotRequired[str]
 
 
 class PayloadsBrokerOrdersOrder(TypedDict):
@@ -6957,6 +7107,15 @@ class PayloadsDealRejectedBrokerError(TypedDict):
     native_message: NotRequired[str | None]
 
 
+Period = TypedDict(
+    "Period",
+    {
+        "from": str,
+        "to": str,
+    },
+)
+
+
 class Plans(TypedDict):
     statuses: NotRequired[list[str]]
 
@@ -6975,6 +7134,21 @@ class Portfolio(TypedDict):
 
 
 class Position(TypedDict):
+    instrument_key: AfbwsCommonV1InstrumentKey
+    paper_quantity: int
+    broker_quantity: int
+    paper_avg_price: str | None
+    broker_avg_price: str | None
+
+
+class Position1(TypedDict):
+    instrument_key: NotRequired[AfbwsCommonV1InstrumentKey]
+    broker_ref: PayloadsBrokerAccountsBrokerRef
+    quantity: int
+    average_price: str
+
+
+class Position2(TypedDict):
     """
     Target state of one instrument.
     """
@@ -6985,7 +7159,7 @@ class Position(TypedDict):
     accrued_int: NotRequired[str | None]
 
 
-class Position1(TypedDict):
+class Position3(TypedDict):
     symbol: NotRequired[str]
     quantity: NotRequired[int]
     average_price: NotRequired[str]

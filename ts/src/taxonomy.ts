@@ -134,6 +134,13 @@ export const MESSAGE_REGISTRY = {
     event: "get_orders",
     persists_on_bf: false,
   },
+  "broker.get_facts": {
+    message_class: "user",
+    direction: "afb2bf",
+    category: "broker",
+    event: "get_facts",
+    persists_on_bf: false,
+  },
   "broker.resolve_instrument": {
     message_class: "user",
     direction: "afb2bf",
@@ -153,6 +160,13 @@ export const MESSAGE_REGISTRY = {
     direction: "bf2afb",
     category: "broker",
     event: "orders",
+    persists_on_bf: false,
+  },
+  "broker.facts": {
+    message_class: "user",
+    direction: "bf2afb",
+    category: "broker",
+    event: "facts",
     persists_on_bf: false,
   },
   "broker.instrument_resolved": {

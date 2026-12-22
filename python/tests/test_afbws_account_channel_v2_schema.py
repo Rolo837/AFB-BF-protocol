@@ -1,8 +1,8 @@
 """afbws/account.channel.v2.json (AFB backend<->AFB frontend only).
 
 Convention (as afbws.alarm.v2/market): ONE schema id per message, the same
-schema is the request, its response and (list/orders) a server push; a message
-without `request_id` is a push. `events` has no push.
+schema is the request, its response and (list/bind/broker) a server push; a message
+without `request_id` is a push.
 """
 from __future__ import annotations
 
@@ -20,8 +20,6 @@ _SNAP = {
     "equity": "100", "cash": [{"currency": "RUB", "value": "60"}, {"currency": "USD", "value": "1"}],
     "positions": [], "as_of": "2026-10-15T09:30:00+00:00",
 }
-_ORDER = {"order_id": "o-1", "status": "filled", "quantity": 1}
-_EVENT = {"logged_at": "t", "bf_id": "bf", "category": "order", "event": "order.filled"}
 
 
 def _m(op, **kw):
@@ -49,10 +47,11 @@ def _invalid(validator, message):
 
 def test_account_v2_one_id_per_message():
     schema = json.loads((_ROOT / "spec" / "schemas" / "afbws" / "account.channel.v2.json").read_text())
-    ops = {"list", "orders", "events", "cash", "set", "delete", "reconcile", "bind", "ledger", "journal", "error"}
+    ops = {"list", "broker", "cash", "set", "delete", "reconcile", "bind", "ledger", "journal", "error"}
     assert ops <= set(schema["$defs"])
     stale = {"getRequest", "getResponse", "listRequest", "listResponse", "ordersRequest", "ordersResponse",
-             "eventsRequest", "eventsResponse", "errorResponse", "snapshotPush", "ordersPush"}
+             "eventsRequest", "eventsResponse", "errorResponse", "snapshotPush", "ordersPush",
+             "order", "orders", "events", "eventRecord"}
     assert not stale & set(schema["$defs"])
     ids = {d["properties"]["schema"]["const"] for d in schema["$defs"].values()
            if "schema" in d.get("properties", {}) and "channel" in d["properties"]}
@@ -103,32 +102,47 @@ def test_account_v2_snapshot_strict(registry):
     v.validate(_m("list", request_id="r", items=[no_asof]))
 
 
-def test_account_v2_orders(registry):
-    v = _v("orders", registry)
-    v.validate(_m("orders", request_id="r", bf_id="bf"))
-    v.validate(_m("orders", request_id="r", bf_id="bf", account_id="a"))
-    v.validate(_m("orders", request_id="r", bf_id="bf", account_id="a", items=[_ORDER]))
-    v.validate(_m("orders", bf_id="bf", account_id="a", items=[_ORDER]))  # push
-    _invalid(v, _m("orders", request_id="r"))  # no bf_id
-    _invalid(v, _m("orders", account_id="a", items=[_ORDER]))  # push without bf_id
-    _invalid(v, _m("orders", bf_id="bf", account_id="a"))  # push without items
-    _invalid(v, _m("orders", bf_id="bf", items=[_ORDER]))  # push without account_id
-    _invalid(v, _m("orders", request_id="r", bf_id="bf", items=[_ORDER]))  # response without account_id
-    _invalid(v, _m("orders", request_id="r", bf_id="bf", account_id="a", items=[{**_ORDER, "x": 1}]))
+def test_account_v2_orders_and_events_removed(registry):
+    root = _root(registry)
+    for op in ("orders", "events"):
+        _invalid(root, _m(op, request_id="r", bf_id="bf"))
 
 
-def test_account_v2_events(registry):
-    v = _v("events", registry)
-    v.validate(_m("events", request_id="r", bf_id="bf"))
-    v.validate(_m("events", request_id="r", bf_id="bf", date="2026-10-15"))
-    v.validate(_m("events", request_id="r", bf_id="bf", account_id="account-6f2a-41c8-9b0e"))
-    _invalid(v, _m("events", request_id="r", bf_id="bf", date="d", account_id="a", items=[_EVENT]))  # filter is request-only
-    v.validate(_m("events", request_id="r", bf_id="bf", date="2026-10-15", items=[_EVENT]))
-    # no push for events: request_id is mandatory
-    _invalid(v, _m("events", bf_id="bf", date="2026-10-15", items=[_EVENT]))
-    _invalid(v, _m("events", request_id="r"))
-    _invalid(v, _m("events", request_id="r", bf_id="bf", items=[_EVENT]))  # response without date
-    _invalid(v, _m("events", request_id="r", bf_id="bf", date="d", items=[{**_EVENT, "category": "x"}]))
+_FACT = {"fact_id": "1", "kind": "other", "ts": "2026-12-22T09:00:00Z", "amount": "-1", "currency": "RUB"}
+_DIFF = {"cash": {"paper": "1", "broker": None}, "positions": []}
+
+
+def test_account_v2_broker(registry):
+    v = _v("broker", registry)
+    body = {"account_id": "a", "snapshot": None, "diff": _DIFF, "unmatched": [_FACT], "gaps": [{"from": "a", "to": "b"}]}
+    v.validate(_m("broker", request_id="r", account_id="a"))
+    v.validate(_m("broker", request_id="r", **body))  # response
+    v.validate(_m("broker", **body))  # push
+    _invalid(v, _m("broker", account_id="a"))  # request needs request_id
+    _invalid(v, _m("broker", request_id="r"))
+    _invalid(v, _m("broker", request_id="r", account_id="a", gaps=[]))
+    for missing in ("snapshot", "unmatched", "gaps"):
+        _invalid(v, _m("broker", **{k: x for k, x in body.items() if k != missing}))
+    _invalid(v, _m("broker", **{**body, "unmatched": [{**_FACT, "kind": "gap"}]}))
+    for name in ("request", "response", "push"):
+        v.validate(json.loads((_EXAMPLES / f"broker.{name}.json").read_text()))
+
+
+def test_account_v2_cash_reserved(registry):
+    v = _v("accountSnapshot", registry)
+    v.validate({**_SNAP, "cash_reserved": "10.5"})
+    _invalid(v, {**_SNAP, "cash_reserved": 10.5})
+
+
+def test_account_v2_reconcile_from_broker(registry):
+    v = _v("reconcile", registry)
+    v.validate(_m("reconcile", request_id="r", account_id="a", source="broker"))
+    v.validate(_m("reconcile", request_id="r", account_id="a", source="broker", instrument_keys=["MISX:TQOB:X"]))
+    _invalid(v, _m("reconcile", request_id="r", account_id="a", source="broker", cash="1"))
+    _invalid(v, _m("reconcile", request_id="r", account_id="a", source="broker", instrument_keys=[]))
+    _invalid(v, _m("reconcile", request_id="r", account_id="a", instrument_keys=["MISX:TQOB:X"], cash="1"))
+    _invalid(v, _m("reconcile", request_id="r", account_id="a", source="manual", cash="1"))
+    v.validate(json.loads((_EXAMPLES / "reconcile.request.broker.json").read_text()))
 
 
 def test_account_v2_error(registry):
@@ -143,7 +157,7 @@ def test_account_v2_error(registry):
 def test_account_v2_root_dispatch(registry):
     root = _root(registry)
     root.validate(_m("list", request_id="r"))
-    root.validate(_m("orders", bf_id="bf", account_id="a", items=[]))
+    root.validate(_m("broker", request_id="r", account_id="a"))
     # v1 ids, the dropped `get` and the old suffixed ids are rejected
     for schema in ("afbws.account.list.request.v1", "afbws.account.list.response.v1", "afbws.account.get.response.v1",
                    "afbws.account.snapshot.push.v1", "afbws.account.orders.push.v1", "afbws.account.error.response.v1",

@@ -1,0 +1,63 @@
+{
+  "protocol": "afb.execution.v1",
+  "message_id": "84569ebb-7920-48fa-855c-842b5288038f",
+  "correlation_id": null,
+  "causation_id": null,
+  "sender": "finam-arena-316",
+  "recipient": "afb",
+  "type": "broker.facts",
+  "created_at": "2026-06-26T12:00:00+03:00",
+  "expires_at": "2026-06-26T12:05:00+03:00",
+  "idempotency_key": "finam-arena-316:broker.facts:fixture-0001",
+  "payload_hash": "9b703af817483851c0e61987e43fa15263800d9da718a4bbbabdafbde41c05e9",
+  "payload": {
+    "account_id": "1899011",
+    "period": {
+      "from": "2026-12-01T00:00:00Z",
+      "to": "2026-12-22T09:00:00Z"
+    },
+    "facts": [
+      {
+        "fact_id": "T-1001",
+        "kind": "trade",
+        "ts": "2026-12-22T08:12:05Z",
+        "broker_ref": {
+          "broker": "finam",
+          "symbol": "SU26238RMFS4@MISX"
+        },
+        "side": "buy",
+        "quantity": 10,
+        "price": "57.14",
+        "price_unit": "pct",
+        "amount": "-5802.10",
+        "currency": "RUB",
+        "broker_order_id": "81234567"
+      },
+      {
+        "fact_id": "C-2002",
+        "kind": "coupon",
+        "ts": "2026-12-09T12:00:00Z",
+        "broker_ref": {
+          "broker": "finam",
+          "symbol": "SU26238RMFS4@MISX"
+        },
+        "amount": "354.00",
+        "currency": "RUB",
+        "description": "Купонный доход"
+      },
+      {
+        "fact_id": "2990001",
+        "kind": "commission",
+        "ts": "2026-12-21T20:59:59Z",
+        "amount": "-15.30",
+        "currency": "RUB",
+        "description": "Брокерская комиссия"
+      }
+    ]
+  },
+  "signature": {
+    "alg": "Ed25519",
+    "key_id": "belphegor-test-1",
+    "value": "GIJEzFuaCk7-NEqg-mi2YtalnNztHF-9stKQPj5zPNdRknpEx44UAx_0y3rqZFEr9fYPHMI9AOHl7UFDm4lXDg"
+  }
+}
