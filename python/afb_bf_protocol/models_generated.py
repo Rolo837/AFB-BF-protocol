@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: eb24df903ec540501ae55a033302a2978b6a5c1d94f93b93154a81716f13326e
+# source-hash: 6497dff25a4e692272b69233e0e0f0139b2fe94f5c85c23c6254d1ed0ebf4a26
 
 from __future__ import annotations
 
@@ -6920,7 +6920,7 @@ class OrderV1Error(TypedDict):
 
 class OrderV1List(TypedDict):
     """
-    Request (`request_id`, no `items`): optional `account_ids[]` (absent = orders of every account of the caller). Response (same `request_id`): `items[]`. Push (no `request_id`): `items[]` — the orders that changed (created, executed, got a broker fact, expired, cancelled); the client replaces them by `order_id`.
+    Request (`request_id`, no `items`): optional `account_ids[]` (absent = orders of every account of the caller). Response (same `request_id`): `items[]`. Push (no `request_id`): `items[]` — the orders that changed (created, executed, expired, cancelled, synchronised with the broker — afbws.account.reconcile.v2 source=broker); the client replaces them by `order_id`.
     """
 
     channel: Literal["order"]
