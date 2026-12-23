@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 9fb978f8899877270e87378df5484ba50b6a0ac60acc1cfed424fd46336189ce
+# source-hash: 7c2e9eb7183935980ee50a00084daa749f4acaa98e84033f6e920f26cb3ef9f7
 
 from __future__ import annotations
 
@@ -7040,6 +7040,7 @@ class PayloadsBrokerAccountsAccount(TypedDict):
     cash: list[PayloadsBrokerAccountsCashBalance]
     positions: list[PayloadsBrokerAccountsPosition]
     broker_fees: NotRequired[list[PayloadsBrokerAccountsBrokerFee]]
+    skipped_positions: NotRequired[list[PayloadsBrokerAccountsSkippedPosition]]
 
 
 class PayloadsBrokerAccountsBrokerFee(TypedDict):
@@ -7065,6 +7066,11 @@ class PayloadsBrokerAccountsPosition(TypedDict):
     current_price: NotRequired[str | None]
     unrealized_pnl: NotRequired[str | None]
     broker_ref: PayloadsBrokerAccountsBrokerRef
+
+
+class PayloadsBrokerAccountsSkippedPosition(TypedDict):
+    symbol: str
+    reason: str
 
 
 class PayloadsBrokerFactsFact(TypedDict):

@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 9fb978f8899877270e87378df5484ba50b6a0ac60acc1cfed424fd46336189ce
+ * source-hash: 7c2e9eb7183935980ee50a00084daa749f4acaa98e84033f6e920f26cb3ef9f7
  */
 
 /**
@@ -12234,6 +12234,10 @@ export interface PayloadsBrokerAccounts_Account {
    * Broker commission booked on this account per trading day, a ROLLING WINDOW of the most recent days (a complete snapshot, not a delta — a lost push is healed by the next one; AFB upserts by (account_id, date) and keeps the older history itself). Absent: BF does not collect it (or the broker has no such data yet). The tariff-dependent broker commission cannot be attributed to a single deal (per contract, % of daily turnover, side-dependent), so it is account-level only; the per-trade exchange fee travels in deal.report `fills[].exchange_fee`.
    */
   broker_fees?: PayloadsBrokerAccounts_BrokerFee[];
+  /**
+   * Positions of this account that BF could not put into `positions` (e.g. the object is not found in the terminal's instrument directory, or the quantity is not an integer). AFB treats them as unrecognized positions and, while there is at least one, does not zero the instruments that have no matching position. Absent: nothing was skipped.
+   */
+  skipped_positions?: PayloadsBrokerAccounts_SkippedPosition[];
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -12241,7 +12245,13 @@ export interface PayloadsBrokerAccounts_Account {
  */
 export interface PayloadsBrokerAccounts_Position {
   quantity: number;
+  /**
+   * Average price per unit, decimal string. Bonds: in % of face value (as the exchange quotes it); all other instruments: money per unit in the instrument currency. BF does not convert a bond price into money — AFB does, by its own current face value of the bond.
+   */
   average_price: string;
+  /**
+   * Current price per unit, decimal string; same units as `average_price`: bonds — % of face value, other instruments — money per unit in the instrument currency. AFB converts bond prices into money by its own current face value.
+   */
   current_price?: string | null;
   unrealized_pnl?: string | null;
   broker_ref: PayloadsBrokerAccounts_BrokerRef;
@@ -12264,6 +12274,20 @@ export interface PayloadsBrokerAccounts_BrokerFee {
    * Broker transaction id when the day is a single transaction; omitted when several were summed.
    */
   transaction_id?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "PayloadsBrokerAccounts_SkippedPosition".
+ */
+export interface PayloadsBrokerAccounts_SkippedPosition {
+  /**
+   * Broker-side instrument locator, same as `broker_ref.symbol`.
+   */
+  symbol: string;
+  /**
+   * Why the position was skipped; a text for the AFB log.
+   */
+  reason: string;
 }
 /**
  * NACK for any broker.* command (get_accounts/get_orders/resolve_instrument). Correlated to the request via correlation_id.

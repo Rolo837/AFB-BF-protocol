@@ -9,8 +9,10 @@
 ## Unreleased
 
 ### Added
+- broker.accounts: у счёта необязательное skipped_positions [{symbol, reason}] — позиции, которые BF не смог отдать в positions
 
 ### Changed
+- broker.accounts: в описании average_price и current_price позиции записаны единицы цены — облигации в % номинала, прочие инструменты в деньгах за штуку; в деньги переводит AFB
 
 ### Fixed
 

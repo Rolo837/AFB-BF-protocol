@@ -26,7 +26,8 @@
       "status": "ok",
       "equity": "4300.00",
       "cash": [{ "currency": "RUB", "value": "4300.00" }],
-      "positions": []
+      "positions": [],
+      "skipped_positions": [{ "symbol": "RU000A107JN3@MISX", "reason": "quantity is not an integer" }]
     }
   ]
 }

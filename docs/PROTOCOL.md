@@ -288,6 +288,10 @@ stateDiagram-v2
 
 **Мультисчётность.** Один коннектор BF может видеть несколько счетов брокерского токена, но исполняет заявки только на одном — своём торговом (`daemon.capabilities.account_id` / `default_account_id` в `broker.accounts`). Видимость остальных read-only и не меняет исполнение. Это единственный путь получения счетов: `broker.get_accounts` в ответ и `broker.accounts` как ответ и как незапрошенный push после каждого reconcile. Согласования нет — флаг `features.multi_account` удалён (стал константой), как и устаревшая одно-счётная пара `broker.get_account`/`broker.account`. Каталог инструментов BF тоже удалён (`broker.get_catalog`/`broker.catalog`, `features.catalog`), как и `broker.get_instrument`/`broker.instrument` (заменены `broker.resolve_instrument`/`broker.instrument_resolved`). Получение любого из удалённых типов обрывает BF-линк (`verify_incoming` отклоняет тип вне `BF_EVENT_TYPES`).
 
+**Позиции счёта (`broker.accounts`).** Единицы `average_price` и `current_price`: облигации — в % номинала (как котирует биржа), прочие инструменты — деньги за штуку в валюте инструмента. BF цену облигации в деньги не переводит: это делает AFB по своему текущему номиналу бумаги.
+
+`accounts[].skipped_positions?` — позиции, которые BF не смог отдать в `positions` (например, объект не найден в справочнике терминала или количество нецелое): `[{symbol, reason}]`, `symbol` — локатор брокера, как `broker_ref.symbol`, `reason` — текст для лога AFB. AFB считает такие позиции неопознанными и при их наличии не обнуляет бумаги без пары.
+
 #### Факты счёта (`broker.facts` / `broker.get_facts`)
 
 Факты — сделки и движения денег по счёту, как их сообщает брокер.

@@ -166,6 +166,28 @@ def test_position_rejects_instrument_block(registry):
         }))
 
 
+# --- broker.accounts skipped_positions ------------------------------------
+
+def _accounts_with_skipped(skipped):
+    msg = _accounts_with_position({"quantity": 1, "average_price": "98.5", "broker_ref": {"broker": "alfa", "symbol": "RU000A101N52"}})
+    msg["accounts"][0]["skipped_positions"] = skipped
+    return msg
+
+
+def test_accounts_skipped_positions_valid(registry):
+    for skipped in ([], [{"symbol": "SU29014RMFS6", "reason": "fractional quantity"}]):
+        _validator(ACCOUNTS_ID, registry).validate(_accounts_with_skipped(skipped))  # does not raise
+
+
+def test_accounts_skipped_positions_invalid(registry):
+    from jsonschema import ValidationError
+
+    for item in ({"symbol": "X"}, {"reason": "r"}, {"symbol": "", "reason": "r"}, {"symbol": "X", "reason": ""},
+                 {"symbol": "X", "reason": "r", "quantity": 1}, "X"):
+        with pytest.raises(ValidationError):
+            _validator(ACCOUNTS_ID, registry).validate(_accounts_with_skipped([item]))
+
+
 # --- broker.resolve_instrument (deal.v2) --------------------------------
 
 def test_resolve_instrument_accepts_v2_deal_with_broker_symbol_and_account_id(registry):
