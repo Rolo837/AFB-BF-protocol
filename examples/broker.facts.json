@@ -9,7 +9,7 @@
   "created_at": "2026-06-26T12:00:00+03:00",
   "expires_at": "2026-06-26T12:05:00+03:00",
   "idempotency_key": "finam-arena-316:broker.facts:fixture-0001",
-  "payload_hash": "9b703af817483851c0e61987e43fa15263800d9da718a4bbbabdafbde41c05e9",
+  "payload_hash": "59115894a5f4f1d45c66eeafd90c67ee2f5f9210ac6336ab4405a3ddd42a3c35",
   "payload": {
     "account_id": "1899011",
     "period": {
@@ -28,7 +28,6 @@
         "side": "buy",
         "quantity": 10,
         "price": "57.14",
-        "price_unit": "pct",
         "amount": "-5802.10",
         "currency": "RUB",
         "broker_order_id": "81234567"
@@ -58,6 +57,6 @@
   "signature": {
     "alg": "Ed25519",
     "key_id": "belphegor-test-1",
-    "value": "GIJEzFuaCk7-NEqg-mi2YtalnNztHF-9stKQPj5zPNdRknpEx44UAx_0y3rqZFEr9fYPHMI9AOHl7UFDm4lXDg"
+    "value": "_x2aJB4TovhXajdd4CobovRbJx8sW_mKXBAGxr4ltFV1GdjIEhc5Ty4KwJy_tPWCbQ5VbcjIClOSXBfa6bfYAg"
   }
 }

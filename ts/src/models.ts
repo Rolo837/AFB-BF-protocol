@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 7c2e9eb7183935980ee50a00084daa749f4acaa98e84033f6e920f26cb3ef9f7
+ * source-hash: 35dd1f3bb74a85a87313334bc99211ec5abab15a66725b4688b9a2d67192f880
  */
 
 /**
@@ -152,6 +152,52 @@ export type AccountV2AccountId = string;
  * via the `definition` "AfbwsCommonV1_InstrumentKey".
  */
 export type AfbwsCommonV1_InstrumentKey = string;
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "PayloadsBrokerFacts_Fact".
+ */
+export type PayloadsBrokerFacts_Fact = {
+  [k: string]: unknown;
+} & {
+  /**
+   * Id of the operation at the broker.
+   */
+  fact_id: string;
+  /**
+   * `other`: any other money movement (deposit, withdrawal, transfer etc.).
+   */
+  kind: 'trade' | 'coupon' | 'amortization' | 'redemption' | 'tax' | 'commission' | 'other';
+  /**
+   * ISO 8601 time of the operation at the broker.
+   */
+  ts: string;
+  broker_ref?: PayloadsBrokerAccounts_BrokerRef1;
+  /**
+   * trade.
+   */
+  side?: 'buy' | 'sell';
+  /**
+   * Number of units: trade — traded units; redemption — written-off securities, if the broker gives it.
+   */
+  quantity?: number;
+  /**
+   * trade: price per unit, decimal string, as the broker quotes it — the same units as `average_price` in broker.accounts: bonds — % of face value, other instruments — money per unit in `currency`. BF does not convert; AFB converts bond prices by its own current face value.
+   */
+  price?: string;
+  /**
+   * Money with the broker's sign, decimal string: positive — credit, negative — debit. Required for every kind except `trade`; a trade carries it only when the broker gives the trade money (e.g. Alfa `Value`), absent otherwise (Finam `Trades` has no money).
+   */
+  amount?: string;
+  currency: string;
+  /**
+   * trade: order number at the broker.
+   */
+  broker_order_id?: string;
+  /**
+   * Name of the operation at the broker, to show a fact AFB could not match.
+   */
+  description?: string;
+};
 /**
  * Request: `account_id`, `kind` (deposit | withdraw), `currency`, `amount` (positive decimal string). Account money is held only in the account base currency: `currency` must equal it, otherwise the error is `validation_error`. The backend writes a `deposit` / `withdraw` operation (amount in the base currency); the starting capital is the first deposit. Response (same `request_id`, with `item`): the updated account snapshot. Errors (`afbws.account.error.v2`): `insufficient_cash` (withdraw above the balance), `validation_error` (`currency` differs from the account base currency), `forbidden` (the portfolio is personal and the caller is not its owner, or it is public and the caller is not staff), `not_found`, `not_supported` (a broker account), `conflict` (a closed account). Serves `virtual` and `bond` accounts. No server push (the owner receives `afbws.account.list.v2`).
  *
@@ -4138,54 +4184,6 @@ export interface PayloadsBrokerAccounts_BrokerRef {
    * Broker-side instrument locator (e.g. TICKER@MIC); the same value deals carry as target.instrument.broker_symbol.
    */
   symbol: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "PayloadsBrokerFacts_Fact".
- */
-export interface PayloadsBrokerFacts_Fact {
-  /**
-   * Id of the operation at the broker.
-   */
-  fact_id: string;
-  /**
-   * `other`: any other money movement (deposit, withdrawal, transfer etc.).
-   */
-  kind: 'trade' | 'coupon' | 'amortization' | 'redemption' | 'tax' | 'commission' | 'other';
-  /**
-   * ISO 8601 time of the operation at the broker.
-   */
-  ts: string;
-  broker_ref?: PayloadsBrokerAccounts_BrokerRef1;
-  /**
-   * trade.
-   */
-  side?: 'buy' | 'sell';
-  /**
-   * Number of units: trade — traded units; redemption — written-off securities, if the broker gives it.
-   */
-  quantity?: number;
-  /**
-   * trade: price per unit, decimal string, in the unit `price_unit`.
-   */
-  price?: string;
-  /**
-   * Unit of `price`: `pct` — percent of the nominal, `money` — money in `currency`.
-   */
-  price_unit?: 'pct' | 'money';
-  /**
-   * Money with the broker's sign, decimal string: positive — credit, negative — debit.
-   */
-  amount: string;
-  currency: string;
-  /**
-   * trade: order number at the broker.
-   */
-  broker_order_id?: string;
-  /**
-   * Name of the operation at the broker, to show a fact AFB could not match.
-   */
-  description?: string;
 }
 /**
  * Instrument of the fact; absent when the broker does not bind the operation to an instrument.

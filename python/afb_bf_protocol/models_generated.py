@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 7c2e9eb7183935980ee50a00084daa749f4acaa98e84033f6e920f26cb3ef9f7
+# source-hash: 35dd1f3bb74a85a87313334bc99211ec5abab15a66725b4688b9a2d67192f880
 
 from __future__ import annotations
 
@@ -7083,8 +7083,7 @@ class PayloadsBrokerFactsFact(TypedDict):
     side: NotRequired[Literal["buy", "sell"]]
     quantity: NotRequired[int]
     price: NotRequired[str]
-    price_unit: NotRequired[Literal["pct", "money"]]
-    amount: str
+    amount: NotRequired[str]
     currency: str
     broker_order_id: NotRequired[str]
     description: NotRequired[str]

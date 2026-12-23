@@ -16,7 +16,6 @@
       "side": "buy",
       "quantity": 10,
       "price": "57.14",
-      "price_unit": "pct",
       "amount": "-5802.10",
       "currency": "RUB",
       "broker_order_id": "81234567"

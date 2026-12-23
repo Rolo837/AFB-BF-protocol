@@ -11,6 +11,7 @@
 ### Added
 
 ### Changed
+- **`broker.facts`**: `amount` обязателен у всех видов, кроме `trade` — у сделки только если брокер отдаёт деньги (Альфа `Value`; у Finam `Accounts.Trades` их нет); `price_unit` удалён — `price` в единицах брокера, как `average_price` в `broker.accounts` (облигации — % номинала), BF не пересчитывает.
 
 ### Fixed
 
