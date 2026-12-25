@@ -8,7 +8,20 @@
 Каждое сообщение — подписанный JSON-конверт (`spec/schemas/envelope.json`, подпись Ed25519).
 Транспорт: WebSocket, BF подключается к AFB на `ws://<host>/bf/v1`.
 
+Единицы цены во всех сообщениях — см. [«Единицы цены»](#единицы-цены).
+
 ---
+
+## Единицы цены
+
+Это единственное описание единиц цены протокола: в описаниях полей схем единицы не пишутся.
+
+- Во всех сообщениях BF↔AFB цена облигации — в % номинала (как котирует биржа), прочих бумаг — в деньгах за штуку в валюте инструмента; цена фьючерса — как котирует биржа (в пунктах, в деньги не пересчитывается).
+- Ни BF, ни AFB при передаче и хранении цену не пересчитывают.
+- AFB переводит цену облигации в деньги только при записи в журнал счёта.
+- Правило распространяется и на данные брокера, которые AFB передаёт фронту в `afbws.account.broker.v2`: `snapshot.positions`, `snapshot.orders`, `diff.positions[].paper_avg_price` / `broker_avg_price` (по облигации — в %) и факты `unmatched[]`.
+
+Журнальные поля канала `account` v2 (`accountOp.price`, `reconcile.positions[].avg_price`, позиции снимка счёта) — это журнал, он в деньгах, и правило их не касается.
 
 ## 1. Начальное рукопожатие (Handshake)
 
@@ -288,6 +301,12 @@ stateDiagram-v2
 
 **Мультисчётность.** Один коннектор BF может видеть несколько счетов брокерского токена, но исполняет заявки только на одном — своём торговом (`daemon.capabilities.account_id` / `default_account_id` в `broker.accounts`). Видимость остальных read-only и не меняет исполнение. Это единственный путь получения счетов: `broker.get_accounts` в ответ и `broker.accounts` как ответ и как незапрошенный push после каждого reconcile. Согласования нет — флаг `features.multi_account` удалён (стал константой), как и устаревшая одно-счётная пара `broker.get_account`/`broker.account`. Каталог инструментов BF тоже удалён (`broker.get_catalog`/`broker.catalog`, `features.catalog`), как и `broker.get_instrument`/`broker.instrument` (заменены `broker.resolve_instrument`/`broker.instrument_resolved`). Получение любого из удалённых типов обрывает BF-линк (`verify_incoming` отклоняет тип вне `BF_EVENT_TYPES`).
 
+**Позиции счёта (`broker.accounts`).** Единицы `average_price`, `current_price` и `orders[].price` — см. [«Единицы цены»](#единицы-цены).
+
+`accounts[].orders?` — активные заявки счёта у брокера, в том числе выставленные пользователем вручную, а не только BF (это не `broker.orders` — список заявок сделок BF): `[{broker_ref, side, type, quantity, filled_quantity, price?, created_at}]`. `side` — `buy`/`sell`, `type` — `limit`/`market`, количества — в штуках, `created_at` — ISO; `price` у рыночной нет. Номера заявки нет. Поля нет — BF заявки не собирает; пустой массив — активных заявок нет.
+
+`accounts[].skipped_positions?` — позиции, которые BF не смог отдать в `positions` (например, объект не найден в справочнике терминала или количество нецелое): `[{symbol, reason}]`, `symbol` — локатор брокера, как `broker_ref.symbol`, `reason` — текст для лога AFB. AFB считает такие позиции неопознанными и при их наличии не обнуляет бумаги без пары.
+
 #### Факты счёта (`broker.facts` / `broker.get_facts`)
 
 Факты — сделки и движения денег по счёту, как их сообщает брокер.
@@ -297,17 +316,17 @@ stateDiagram-v2
 | Поле `fact` | Смысл |
 |---|---|
 | `fact_id` | id операции у брокера |
-| `kind` | `trade`, `coupon`, `amortization`, `redemption`, `tax`, `commission`, `other` (прочие движения денег: ввод/вывод, перевод и т.п.) |
+| `kind` | `trade`, `coupon`, `amortization`, `redemption`, `tax`, `commission`, `deposit` (ввод денег), `withdraw` (вывод денег), `other` (прочие движения денег: перевод и т.п.) |
 | `ts` | время операции у брокера (ISO) |
 | `broker_ref?` | бумага `{broker, symbol}`, как в `broker.accounts`; нет, если брокер не привязывает операцию к бумаге |
 | `side?` | `buy` / `sell` (сделка) |
 | `quantity?` | штуки (сделка; погашение — списанные бумаги, если брокер отдаёт) |
-| `price?`, `price_unit?` | цена сделки и её единица: `pct` (% номинала) или `money` |
-| `amount`, `currency` | деньги со знаком брокера: `+` зачисление, `−` списание |
+| `price?` | цена сделки |
+| `amount`, `currency` | деньги со знаком брокера: `+` зачисление, `−` списание; у `trade` — только если брокер их отдаёт (Альфа `Value`; у Finam `Trades` денег нет) |
 | `broker_order_id?` | номер заявки у брокера (сделка) |
 | `description?` | название операции у брокера — для показа несопоставленного факта |
 
-Обязательны `fact_id`, `kind`, `ts`, `amount`, `currency`.
+Обязательны `fact_id`, `kind`, `ts`, `currency`; `amount` — у всех видов, кроме `trade`.
 
 **`broker.get_facts`** (AFB → BF): `{account_id, from}`. BF отвечает `broker.facts` с фактическим `period`: он может начинаться позже запрошенного `from`. `daemon.capabilities.features.facts_history: true` — брокер отдаёт факты за прошлые дни; без флага доступен только текущий день.
 
@@ -586,19 +605,21 @@ Top-level `period` — общий таймфрейм вычисления ала
     `request_id` + `items[]`; без `request_id` — push полного списка счетов **одного**
     `bf_id`: `bf_id`, `items[]`; `accountSnapshot.cash_reserved?` — резерв открытых лимитных покупок,
     свободные деньги = `cash − cash_reserved`), `broker` (сравнение с брокером: запрос `account_id`; ответ и push без
-    `request_id` — `account_id`, `snapshot` (`as_of`, `cash[]`, `positions[]`) или `null`, `diff` (`cash{paper, broker}`
+    `request_id` — `account_id`, `snapshot` (`as_of`, `cash[]`, `positions[]`, `orders[]?` — активные заявки брокера
+    для сравнения с открытыми бумажными: `instrument_key?`, `broker_ref`, `side`, `type`, `quantity`, `filled_quantity`,
+    `price?`, `created_at`; единицы цен — см. [«Единицы цены»](#единицы-цены)) или `null`, `diff` (`cash{paper, broker}`
     и только расходящиеся `positions[]`), `unmatched[]` (факты `broker.facts`, не сопоставленные), `gaps[]` (`{from, to}` —
     периоды без данных брокера)), `reconcile` с `source: broker` (без `positions`/`cash` — значения берутся из хранимого
     снимка брокера; `instrument_keys[]` — только эти бумаги, деньги тогда не меняются), `set` (открыть виртуальный счёт: `name` 1..64 без учёта регистра уникально, `amount` > 0 в рублях;
     с `account_id` — переименование, `amount` запрещён; ответ `item`; ошибки `validation_error`, `not_found`, `limit_exceeded`, `not_supported`), `delete` (`account_id` →
-    `account_id`; ошибки `not_found`, `not_supported`, `conflict` — у счёта есть сделки), `bind` (привязка счёта AFB к счёту брокера: `account_id` + `link` = `{bf_id, external_id}` — номер из `accounts` записи коннектора `link` v3 — или `null` — отвязать; ответ `item`; связь хранится только у счёта и видна в `accountSnapshot.link`; ошибки `forbidden`, `not_found`, `conflict`, `validation_error`; пуш — то же сообщение без `request_id`: `item` (снимок счёта) + `reason` — сейчас только `lost`: привязанный номер пропал из `accounts` коннектора при очередном отчёте BF; владельцу, один раз на переходе «был → пропал», привязка и lifecycle не меняются, клиент предлагает отвязать — `bind` с `link: null`), `error`. Операции `get` нет: счёт — `list` с
+    `account_id`; ошибки `not_found`, `not_supported`, `conflict` — у счёта есть сделки), `bind` (привязка счёта AFB — виртуального или bond, его открывает пользователь; AFB счета под номера не заводит — к счёту брокера: `account_id` + `link` = `{bf_id, external_id}` — номер из `accounts` записи коннектора `link` v3 — или `null` — отвязать; ответ `item`; связь хранится только у счёта и видна в `accountSnapshot.link`; ошибки `forbidden`, `not_found`, `conflict`, `validation_error`; пуш — то же сообщение без `request_id`: `item` (снимок счёта) + `reason` — сейчас только `lost`: привязанный номер пропал из `accounts` коннектора при очередном отчёте BF; владельцу, один раз на переходе «был → пропал», привязка и lifecycle не меняются, клиент предлагает отвязать — `bind` с `link: null`), `error`. Операции `get` нет: счёт — `list` с
     `bf_id` и `account_id`. Форма `accountSnapshot` определена в самом файле; мультивалютность — через `cash[]`, у виртуального
     счёта заполняется `as_of`. Запрос не несёт `items`; ответ не несёт полей запроса.
   - `order.channel.v1`: заявки счёта (id клиента `order-<uuid>`), все операции над списком. `list`
     (запрос `account_ids?`; ответ `items[]`; push без `request_id` — `items[]` изменившихся заявок,
     клиент заменяет по `order_id`; заявки не удаляются), `place` (`items[]` из `newOrder`: `order_id`,
     `account_id`, `instrument_key`, `side`, `type` market|limit, `quantity`, `limit_price_pct` — только
-    у limit, % номинала; ответ `items[]` `paperOrder` + `rejected[]`; пачка проверяется по порядку,
+    у limit; ответ `items[]` `paperOrder` + `rejected[]`; пачка проверяется по порядку,
     резерв принятой заявки уменьшает остаток для следующих), `cancel` (`ids[]` → `items[]` +
     `rejected[]`), `error`. Коды `rejected[]`: `insufficient_cash`, `insufficient_position`,
     `no_last_price`, `validation_error`, `forbidden`, `not_found`, `conflict` (счёт не активен,

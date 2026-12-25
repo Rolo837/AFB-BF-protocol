@@ -16,7 +16,6 @@
       "side": "buy",
       "quantity": 10,
       "price": "57.14",
-      "price_unit": "pct",
       "amount": "-5802.10",
       "currency": "RUB",
       "broker_order_id": "81234567"
@@ -40,6 +39,14 @@
       "amount": "-15.30",
       "currency": "RUB",
       "description": "Брокерская комиссия"
+    },
+    {
+      "fact_id": "2990002",
+      "kind": "deposit",
+      "ts": "2026-12-15T10:00:00Z",
+      "amount": "50000.00",
+      "currency": "RUB",
+      "description": "Ввод денежных средств"
     }
   ]
 }

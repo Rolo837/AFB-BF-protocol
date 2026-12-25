@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 9fb978f8899877270e87378df5484ba50b6a0ac60acc1cfed424fd46336189ce
+# source-hash: 40e66831e6f3b230db606f432014882dd80128fb2eaad687f1cec4699380c928
 
 from __future__ import annotations
 
@@ -544,7 +544,7 @@ AccountV2BfId: TypeAlias = str
 
 class AccountV2Broker(TypedDict):
     """
-    Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.
+    Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot, with the active broker orders in `orders[]`; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.
     """
 
     channel: Literal["account"]
@@ -561,6 +561,7 @@ class AccountV2BrokerSnapshot(TypedDict):
     as_of: str
     cash: list[PayloadsBrokerAccountsCashBalance]
     positions: list[Position1]
+    orders: NotRequired[list[Order]]
 
 
 class AccountV2Error(TypedDict):
@@ -697,7 +698,7 @@ class AfbwsAccountChannelV2AccountOp(TypedDict):
 
 class AfbwsAccountChannelV2Bind(TypedDict):
     """
-    Links an AFB account (now a `bond` one) to a broker account of a connector, or unlinks it. The link is stored only on the account (the connector record has no link). Request: `account_id` and `link` — an object `{bf_id, external_id}` links the account (the number must be in the `accounts` list of the connector, `afbws.link.connector.v3`), `null` unlinks it. Response (same `request_id`): `item` — the account snapshot after the change (its `link`). After unlinking the account is an ordinary one again (no link), its log is not changed. Refusals are `afbws.account.error.v2`: somebody else's account or connector — `forbidden`; no such connector, or the number is not in its list — `not_found`; the account is already linked (linking) or not linked (unlinking), the number is already taken by another account — `conflict`; an account of kind `broker` — `validation_error` (such accounts are created by the connector); a `closed` or `blocked` account — `conflict`. Push (the same message WITHOUT `request_id`, `account_id`, `link`): `item` — the account snapshot (its `link` stays as it was) and `reason` — why it is pushed; the only reason now is `lost` (the list of reasons is extensible). `lost`: the broker account number the AFB account is linked to (`item.link`) is no longer in the `accounts` list of the connector (`afbws.link.connector.v3`) at the next report of BF. Sent to the owner only on the transition «was present -> gone» and is not repeated. The link and the lifecycle of the account do not change, the account is not synchronised with the broker snapshot until the number returns. The client shows a notification offering to unlink (request `bind` with `link: null`).
+    Links an AFB account of the user (a `virtual` or `bond` one; the user opens it first — `afbws.account.set.v2` or with a bond portfolio) to a broker account of a connector, or unlinks it. AFB does not create accounts for broker numbers: an account for a number is `set` + `bind` from the client. The link is stored only on the account (the connector record has no link). Request: `account_id` and `link` — an object `{bf_id, external_id}` links the account (the number must be in the `accounts` list of the connector, `afbws.link.connector.v3`), `null` unlinks it. Response (same `request_id`): `item` — the account snapshot after the change (its `link`). After unlinking the account is an ordinary one again (no link), its log is not changed. Refusals are `afbws.account.error.v2`: somebody else's account or connector — `forbidden`; no such connector, or the number is not in its list — `not_found`; the account is already linked (linking) or not linked (unlinking), the number is already taken by another account — `conflict`; linking an account of kind `broker` — `validation_error` (such rows were created by AFB automatically before; they can only be unlinked); a `closed` or `blocked` account — `conflict`. Push (the same message WITHOUT `request_id`, `account_id`, `link`): `item` — the account snapshot (its `link` stays as it was) and `reason` — why it is pushed; the only reason now is `lost` (the list of reasons is extensible). `lost`: the broker account number the AFB account is linked to (`item.link`) is no longer in the `accounts` list of the connector (`afbws.link.connector.v3`) at the next report of BF. Sent to the owner only on the transition «was present -> gone» and is not repeated. The link and the lifecycle of the account do not change, the account is not synchronised with the broker snapshot until the number returns. The client shows a notification offering to unlink (request `bind` with `link: null`).
     """
 
     channel: Literal["account"]
@@ -6851,6 +6852,17 @@ class Operation(TypedDict):
     op: NotRequired[str]
 
 
+class Order(TypedDict):
+    instrument_key: NotRequired[AfbwsCommonV1InstrumentKey]
+    broker_ref: PayloadsBrokerAccountsBrokerRef
+    side: Literal["buy", "sell"]
+    type: Literal["limit", "market"]
+    quantity: int
+    filled_quantity: int
+    price: NotRequired[str]
+    created_at: str
+
+
 class OrderCreatedPayload(TypedDict):
     deal_seq: NotRequired[int]
     at: NotRequired[str]
@@ -7040,6 +7052,18 @@ class PayloadsBrokerAccountsAccount(TypedDict):
     cash: list[PayloadsBrokerAccountsCashBalance]
     positions: list[PayloadsBrokerAccountsPosition]
     broker_fees: NotRequired[list[PayloadsBrokerAccountsBrokerFee]]
+    orders: NotRequired[list[PayloadsBrokerAccountsAccountOrder]]
+    skipped_positions: NotRequired[list[PayloadsBrokerAccountsSkippedPosition]]
+
+
+class PayloadsBrokerAccountsAccountOrder(TypedDict):
+    broker_ref: PayloadsBrokerAccountsBrokerRef
+    side: Literal["buy", "sell"]
+    type: Literal["limit", "market"]
+    quantity: int
+    filled_quantity: int
+    price: NotRequired[str]
+    created_at: str
 
 
 class PayloadsBrokerAccountsBrokerFee(TypedDict):
@@ -7067,18 +7091,30 @@ class PayloadsBrokerAccountsPosition(TypedDict):
     broker_ref: PayloadsBrokerAccountsBrokerRef
 
 
+class PayloadsBrokerAccountsSkippedPosition(TypedDict):
+    symbol: str
+    reason: str
+
+
 class PayloadsBrokerFactsFact(TypedDict):
     fact_id: str
     kind: Literal[
-        "trade", "coupon", "amortization", "redemption", "tax", "commission", "other"
+        "trade",
+        "coupon",
+        "amortization",
+        "redemption",
+        "tax",
+        "commission",
+        "deposit",
+        "withdraw",
+        "other",
     ]
     ts: str
     broker_ref: NotRequired[PayloadsBrokerAccountsBrokerRef]
     side: NotRequired[Literal["buy", "sell"]]
     quantity: NotRequired[int]
     price: NotRequired[str]
-    price_unit: NotRequired[Literal["pct", "money"]]
-    amount: str
+    amount: NotRequired[str]
     currency: str
     broker_order_id: NotRequired[str]
     description: NotRequired[str]

@@ -44,6 +44,16 @@
           "type": "array",
           "items": { "$ref": "#/$defs/brokerFee" },
           "description": "Broker commission booked on this account per trading day, a ROLLING WINDOW of the most recent days (a complete snapshot, not a delta — a lost push is healed by the next one; AFB upserts by (account_id, date) and keeps the older history itself). Absent: BF does not collect it (or the broker has no such data yet). The tariff-dependent broker commission cannot be attributed to a single deal (per contract, % of daily turnover, side-dependent), so it is account-level only; the per-trade exchange fee travels in deal.report `fills[].exchange_fee`."
+        },
+        "orders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/accountOrder" },
+          "description": "Active orders of this account at the broker, including the ones the user placed by hand, not only BF's own. Not to be confused with `broker.orders`, which lists the orders of BF's deals. Absent: BF does not collect orders; an empty array: there are no active orders."
+        },
+        "skipped_positions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/skippedPosition" },
+          "description": "Positions of this account that BF could not put into `positions` (e.g. the object is not found in the terminal's instrument directory, or the quantity is not an integer). AFB treats them as unrecognized positions and, while there is at least one, does not zero the instruments that have no matching position. Absent: nothing was skipped."
         }
       }
     },
@@ -76,14 +86,43 @@
         "symbol": { "type": "string", "minLength": 1, "description": "Broker-side instrument locator (e.g. TICKER@MIC); the same value deals carry as target.instrument.broker_symbol." }
       }
     },
+    "accountOrder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["broker_ref", "side", "type", "quantity", "filled_quantity", "created_at"],
+      "properties": {
+        "broker_ref": { "$ref": "#/$defs/brokerRef" },
+        "side": { "enum": ["buy", "sell"] },
+        "type": { "enum": ["limit", "market"] },
+        "quantity": { "type": "integer", "description": "Ordered number of units." },
+        "filled_quantity": { "type": "integer", "description": "Number of units already filled." },
+        "price": { "type": "string", "description": "Order price, decimal string; absent for a market order." },
+        "created_at": { "type": "string", "description": "ISO 8601 timestamp the order was placed at the broker." }
+      }
+    },
+    "skippedPosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["symbol", "reason"],
+      "properties": {
+        "symbol": { "type": "string", "minLength": 1, "description": "Broker-side instrument locator, same as `broker_ref.symbol`." },
+        "reason": { "type": "string", "minLength": 1, "description": "Why the position was skipped; a text for the AFB log." }
+      }
+    },
     "position": {
       "type": "object",
       "additionalProperties": false,
       "required": ["quantity", "average_price", "broker_ref"],
       "properties": {
         "quantity": { "type": "integer" },
-        "average_price": { "type": "string" },
-        "current_price": { "type": ["string", "null"] },
+        "average_price": {
+          "type": "string",
+          "description": "Average price, decimal string."
+        },
+        "current_price": {
+          "type": ["string", "null"],
+          "description": "Current price, decimal string."
+        },
         "unrealized_pnl": { "type": ["string", "null"] },
         "broker_ref": { "$ref": "#/$defs/brokerRef" }
       }

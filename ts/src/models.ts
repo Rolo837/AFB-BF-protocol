@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 9fb978f8899877270e87378df5484ba50b6a0ac60acc1cfed424fd46336189ce
+ * source-hash: 40e66831e6f3b230db606f432014882dd80128fb2eaad687f1cec4699380c928
  */
 
 /**
@@ -95,7 +95,7 @@ export type AccessV1UsersSetItem1 = {
   [k: string]: unknown;
 };
 /**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`bind`/`broker`, the server push (a message WITHOUT `request_id`). `bind` has a push (`reason: lost` — the linked broker account number is gone from the connector's list); `journal` has a push of account events not tied to a deal; `error` is the single typed error. Operations: list, broker, cash, set, delete, reconcile, bind, ledger, journal, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created together with the portfolio and CLOSED by the system when the portfolio is deleted: `lifecycle: closed`, it stays in `list`, read-only) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). A broker account of a connector is registered by the backend when the connector reports it; its number at the broker is `external_id` of the snapshot. Only the trading account of a connector is listed. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of an account is `set` (open / rename / reopen / unblock) and `delete` (a `virtual` account: physical removal without history, otherwise closing; a `closed` or `blocked` account of any kind: physical removal with the whole history); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it and a closed one is never reopened; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed | blocked`): `suspended`, `closed` and `blocked` accounts stay in `list`; `blocked` — the owner was blocked by staff, the account is read-only like a closed one and is unblocked by the owner with `set` + `lifecycle: active`; `closed` is read-only (`cash` / `reconcile` of a closed `virtual` or `bond` account: `conflict`; `ledger` stays available), a closed `virtual` account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot is this file's own strict shape, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself. `bind` links an AFB account (now a `bond` one) to a broker account or unlinks it (`afbws.account.bind.v2`): the link is stored ONLY on the account and is reported by the snapshot field `link`. `broker` compares a linked AFB account with the last broker snapshot (`afbws.account.broker.v2`).
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.account.channel.v2). Same convention as afbws.alarm.v2/afbws.market: ONE schema id per message (`afbws.account.<op>.v2`, no .request/.response/.push suffixes); the same schema is the request, its response (echoes `request_id`) and, for `list`/`bind`/`broker`, the server push (a message WITHOUT `request_id`). `bind` has a push (`reason: lost` — the linked broker account number is gone from the connector's list); `journal` has a push of account events not tied to a deal; `error` is the single typed error. Operations: list, broker, cash, set, delete, reconcile, bind, ledger, journal, error. `list` takes `bf_id` + `account_id`. ACCOUNT ID. `account_id` is the id of the `account` row in trading.db (`account-xxxx-xxxx-xxxx`) for a `virtual` and a broker account; for a `bond` account (virtual account of a bond portfolio; created together with the portfolio and CLOSED by the system when the portfolio is deleted: `lifecycle: closed`, it stays in `list`, read-only) it is `account-<suffix>` (the portfolio id `portfolio-<suffix>` with the prefix replaced). The backend does not create accounts for broker numbers: the user opens an account (`set`) and links it to a broker account (`bind`). Rows of kind `broker` registered automatically by older backends stay in `list` (their number at the broker is `external_id` of the snapshot); they can only be unlinked. `bf_id` is the account type for AFB-side accounts: `virtual` (trading simulation) and `bond` (portfolio account). The lifecycle of an account is `set` (open / rename / reopen / unblock) and `delete` (a `virtual` account: physical removal without history, otherwise closing; a `closed` or `blocked` account of any kind: physical removal with the whole history); the lifecycle of a `bond` account is bound to its portfolio (afbws.bonds.channel.v1), so there is no `open` for it and a closed one is never reopened; target quantities of a `bond` account are set by afbws.bonds.positions.set.v1. Operations `cash` and `ledger` serve accounts of type `virtual` and `bond`; `reconcile` serves `bond` only (for a `virtual` account the backend answers `not_supported`); each has no server push, so `request_id` is always required. The money of a `bond` account is held ONLY in its base currency: cash[] has at most one element. Every account snapshot carries `lifecycle` (`active | suspended | closed | blocked`): `suspended`, `closed` and `blocked` accounts stay in `list`; `blocked` — the owner was blocked by staff, the account is read-only like a closed one and is unblocked by the owner with `set` + `lifecycle: active`; `closed` is read-only (`cash` / `reconcile` of a closed `virtual` or `bond` account: `conflict`; `ledger` stays available), a closed `virtual` account of the user may be reopened by `set` with `lifecycle: active`. `items` are explicit allow-list projections built by backend/trade/public_views.py (never a verbatim proxy of a BF broker.* payload); $defs accountSnapshot is this file's own strict shape, reusing only the field-level $defs of payloads/broker.accounts.json. A multi-currency broker account is expressed through cash[] (one entry per currency); the virtual account fills `as_of`. `account` means a single account (one bf_id may have more than one), not the connector itself. `bind` links an AFB account (a `virtual` or `bond` one, opened by the user) to a broker account or unlinks it (`afbws.account.bind.v2`): the link is stored ONLY on the account and is reported by the snapshot field `link`. `broker` compares a linked AFB account with the last broker snapshot (`afbws.account.broker.v2`).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccountChannelV2Message".
@@ -152,6 +152,52 @@ export type AccountV2AccountId = string;
  * via the `definition` "AfbwsCommonV1_InstrumentKey".
  */
 export type AfbwsCommonV1_InstrumentKey = string;
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "PayloadsBrokerFacts_Fact".
+ */
+export type PayloadsBrokerFacts_Fact = {
+  [k: string]: unknown;
+} & {
+  /**
+   * Id of the operation at the broker.
+   */
+  fact_id: string;
+  /**
+   * `deposit`: money paid into the account; `withdraw`: money taken out of the account; `other`: any other money movement (transfer etc.).
+   */
+  kind: 'trade' | 'coupon' | 'amortization' | 'redemption' | 'tax' | 'commission' | 'deposit' | 'withdraw' | 'other';
+  /**
+   * ISO 8601 time of the operation at the broker.
+   */
+  ts: string;
+  broker_ref?: PayloadsBrokerAccounts_BrokerRef1;
+  /**
+   * trade.
+   */
+  side?: 'buy' | 'sell';
+  /**
+   * Number of units: trade — traded units; redemption — written-off securities, if the broker gives it.
+   */
+  quantity?: number;
+  /**
+   * trade: price, decimal string.
+   */
+  price?: string;
+  /**
+   * Money with the broker's sign, decimal string: positive — credit, negative — debit. Required for every kind except `trade`; a trade carries it only when the broker gives the trade money (e.g. Alfa `Value`), absent otherwise (Finam `Trades` has no money).
+   */
+  amount?: string;
+  currency: string;
+  /**
+   * trade: order number at the broker.
+   */
+  broker_order_id?: string;
+  /**
+   * Name of the operation at the broker, to show a fact AFB could not match.
+   */
+  description?: string;
+};
 /**
  * Request: `account_id`, `kind` (deposit | withdraw), `currency`, `amount` (positive decimal string). Account money is held only in the account base currency: `currency` must equal it, otherwise the error is `validation_error`. The backend writes a `deposit` / `withdraw` operation (amount in the base currency); the starting capital is the first deposit. Response (same `request_id`, with `item`): the updated account snapshot. Errors (`afbws.account.error.v2`): `insufficient_cash` (withdraw above the balance), `validation_error` (`currency` differs from the account base currency), `forbidden` (the portfolio is personal and the caller is not its owner, or it is public and the caller is not staff), `not_found`, `not_supported` (a broker account), `conflict` (a closed account). Serves `virtual` and `bond` accounts. No server push (the owner receives `afbws.account.list.v2`).
  *
@@ -267,7 +313,7 @@ export type AfbwsAccountChannelV2_Reconcile = {
   }[];
 };
 /**
- * Links an AFB account (now a `bond` one) to a broker account of a connector, or unlinks it. The link is stored only on the account (the connector record has no link). Request: `account_id` and `link` — an object `{bf_id, external_id}` links the account (the number must be in the `accounts` list of the connector, `afbws.link.connector.v3`), `null` unlinks it. Response (same `request_id`): `item` — the account snapshot after the change (its `link`). After unlinking the account is an ordinary one again (no link), its log is not changed. Refusals are `afbws.account.error.v2`: somebody else's account or connector — `forbidden`; no such connector, or the number is not in its list — `not_found`; the account is already linked (linking) or not linked (unlinking), the number is already taken by another account — `conflict`; an account of kind `broker` — `validation_error` (such accounts are created by the connector); a `closed` or `blocked` account — `conflict`. Push (the same message WITHOUT `request_id`, `account_id`, `link`): `item` — the account snapshot (its `link` stays as it was) and `reason` — why it is pushed; the only reason now is `lost` (the list of reasons is extensible). `lost`: the broker account number the AFB account is linked to (`item.link`) is no longer in the `accounts` list of the connector (`afbws.link.connector.v3`) at the next report of BF. Sent to the owner only on the transition «was present -> gone» and is not repeated. The link and the lifecycle of the account do not change, the account is not synchronised with the broker snapshot until the number returns. The client shows a notification offering to unlink (request `bind` with `link: null`).
+ * Links an AFB account of the user (a `virtual` or `bond` one; the user opens it first — `afbws.account.set.v2` or with a bond portfolio) to a broker account of a connector, or unlinks it. AFB does not create accounts for broker numbers: an account for a number is `set` + `bind` from the client. The link is stored only on the account (the connector record has no link). Request: `account_id` and `link` — an object `{bf_id, external_id}` links the account (the number must be in the `accounts` list of the connector, `afbws.link.connector.v3`), `null` unlinks it. Response (same `request_id`): `item` — the account snapshot after the change (its `link`). After unlinking the account is an ordinary one again (no link), its log is not changed. Refusals are `afbws.account.error.v2`: somebody else's account or connector — `forbidden`; no such connector, or the number is not in its list — `not_found`; the account is already linked (linking) or not linked (unlinking), the number is already taken by another account — `conflict`; linking an account of kind `broker` — `validation_error` (such rows were created by AFB automatically before; they can only be unlinked); a `closed` or `blocked` account — `conflict`. Push (the same message WITHOUT `request_id`, `account_id`, `link`): `item` — the account snapshot (its `link` stays as it was) and `reason` — why it is pushed; the only reason now is `lost` (the list of reasons is extensible). `lost`: the broker account number the AFB account is linked to (`item.link`) is no longer in the `accounts` list of the connector (`afbws.link.connector.v3`) at the next report of BF. Sent to the owner only on the transition «was present -> gone» and is not repeated. The link and the lifecycle of the account do not change, the account is not synchronised with the broker snapshot until the number returns. The client shows a notification offering to unlink (request `bind` with `link: null`).
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsAccountChannelV2_Bind".
@@ -3963,7 +4009,7 @@ export interface AccountV2Snapshot {
    */
   external_id: string | null;
   /**
-   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   * Link of this AFB account (a `virtual` or `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
    */
   link: {
     /**
@@ -4048,7 +4094,7 @@ export interface AfbwsAccountChannelV2_Position {
   broker_ref?: {};
 }
 /**
- * Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.
+ * Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot, with the active broker orders in `orders[]`; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccountV2Broker".
@@ -4124,6 +4170,34 @@ export interface AccountV2BrokerSnapshot {
     quantity: number;
     average_price: string;
   }[];
+  /**
+   * Active orders of the broker account, to compare with the open paper orders (afbws.order.channel.v1). Absent: the snapshot carries no orders (BF does not collect them, or the snapshot was stored before they appeared); an empty array: there are no active orders.
+   */
+  orders?: {
+    /**
+     * Absent — the broker instrument is not found in the AFB catalog.
+     */
+    instrument_key?: string;
+    broker_ref: PayloadsBrokerAccounts_BrokerRef;
+    side: 'buy' | 'sell';
+    type: 'limit' | 'market';
+    /**
+     * Ordered number of units.
+     */
+    quantity: number;
+    /**
+     * Number of units already filled.
+     */
+    filled_quantity: number;
+    /**
+     * Order price, decimal string; absent for a market order.
+     */
+    price?: string;
+    /**
+     * ISO 8601 timestamp the order was placed at the broker.
+     */
+    created_at: string;
+  }[];
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -4138,54 +4212,6 @@ export interface PayloadsBrokerAccounts_BrokerRef {
    * Broker-side instrument locator (e.g. TICKER@MIC); the same value deals carry as target.instrument.broker_symbol.
    */
   symbol: string;
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "PayloadsBrokerFacts_Fact".
- */
-export interface PayloadsBrokerFacts_Fact {
-  /**
-   * Id of the operation at the broker.
-   */
-  fact_id: string;
-  /**
-   * `other`: any other money movement (deposit, withdrawal, transfer etc.).
-   */
-  kind: 'trade' | 'coupon' | 'amortization' | 'redemption' | 'tax' | 'commission' | 'other';
-  /**
-   * ISO 8601 time of the operation at the broker.
-   */
-  ts: string;
-  broker_ref?: PayloadsBrokerAccounts_BrokerRef1;
-  /**
-   * trade.
-   */
-  side?: 'buy' | 'sell';
-  /**
-   * Number of units: trade — traded units; redemption — written-off securities, if the broker gives it.
-   */
-  quantity?: number;
-  /**
-   * trade: price per unit, decimal string, in the unit `price_unit`.
-   */
-  price?: string;
-  /**
-   * Unit of `price`: `pct` — percent of the nominal, `money` — money in `currency`.
-   */
-  price_unit?: 'pct' | 'money';
-  /**
-   * Money with the broker's sign, decimal string: positive — credit, negative — debit.
-   */
-  amount: string;
-  currency: string;
-  /**
-   * trade: order number at the broker.
-   */
-  broker_order_id?: string;
-  /**
-   * Name of the operation at the broker, to show a fact AFB could not match.
-   */
-  description?: string;
 }
 /**
  * Instrument of the fact; absent when the broker does not bind the operation to an instrument.
@@ -4222,7 +4248,7 @@ export interface AccountV2Snapshot1 {
    */
   external_id: string | null;
   /**
-   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   * Link of this AFB account (a `virtual` or `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
    */
   link: {
     /**
@@ -4297,7 +4323,7 @@ export interface AccountV2Snapshot2 {
    */
   external_id: string | null;
   /**
-   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   * Link of this AFB account (a `virtual` or `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
    */
   link: {
     /**
@@ -4384,7 +4410,7 @@ export interface AccountV2Snapshot3 {
    */
   external_id: string | null;
   /**
-   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   * Link of this AFB account (a `virtual` or `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
    */
   link: {
     /**
@@ -4459,7 +4485,7 @@ export interface AccountV2Snapshot4 {
    */
   external_id: string | null;
   /**
-   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   * Link of this AFB account (a `virtual` or `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
    */
   link: {
     /**
@@ -6040,7 +6066,7 @@ export interface AccountV2Snapshot5 {
    */
   external_id: string | null;
   /**
-   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   * Link of this AFB account (a `virtual` or `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
    */
   link: {
     /**
@@ -10507,7 +10533,7 @@ export interface AccountV2Snapshot6 {
    */
   external_id: string | null;
   /**
-   * Link of this AFB account (now a `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
+   * Link of this AFB account (a `virtual` or `bond` one) to a broker account: `{bf_id, external_id}` or null (not linked). Always present. For a `broker` account it is null: its number at the broker stays in `external_id`. Existing `bf_id` and `external_id` keep their meaning. Changed by `afbws.account.bind.v2`.
    */
   link: {
     /**
@@ -12234,6 +12260,14 @@ export interface PayloadsBrokerAccounts_Account {
    * Broker commission booked on this account per trading day, a ROLLING WINDOW of the most recent days (a complete snapshot, not a delta — a lost push is healed by the next one; AFB upserts by (account_id, date) and keeps the older history itself). Absent: BF does not collect it (or the broker has no such data yet). The tariff-dependent broker commission cannot be attributed to a single deal (per contract, % of daily turnover, side-dependent), so it is account-level only; the per-trade exchange fee travels in deal.report `fills[].exchange_fee`.
    */
   broker_fees?: PayloadsBrokerAccounts_BrokerFee[];
+  /**
+   * Active orders of this account at the broker, including the ones the user placed by hand, not only BF's own. Not to be confused with `broker.orders`, which lists the orders of BF's deals. Absent: BF does not collect orders; an empty array: there are no active orders.
+   */
+  orders?: PayloadsBrokerAccounts_AccountOrder[];
+  /**
+   * Positions of this account that BF could not put into `positions` (e.g. the object is not found in the terminal's instrument directory, or the quantity is not an integer). AFB treats them as unrecognized positions and, while there is at least one, does not zero the instruments that have no matching position. Absent: nothing was skipped.
+   */
+  skipped_positions?: PayloadsBrokerAccounts_SkippedPosition[];
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -12241,7 +12275,13 @@ export interface PayloadsBrokerAccounts_Account {
  */
 export interface PayloadsBrokerAccounts_Position {
   quantity: number;
+  /**
+   * Average price, decimal string.
+   */
   average_price: string;
+  /**
+   * Current price, decimal string.
+   */
   current_price?: string | null;
   unrealized_pnl?: string | null;
   broker_ref: PayloadsBrokerAccounts_BrokerRef;
@@ -12264,6 +12304,45 @@ export interface PayloadsBrokerAccounts_BrokerFee {
    * Broker transaction id when the day is a single transaction; omitted when several were summed.
    */
   transaction_id?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "PayloadsBrokerAccounts_AccountOrder".
+ */
+export interface PayloadsBrokerAccounts_AccountOrder {
+  broker_ref: PayloadsBrokerAccounts_BrokerRef;
+  side: 'buy' | 'sell';
+  type: 'limit' | 'market';
+  /**
+   * Ordered number of units.
+   */
+  quantity: number;
+  /**
+   * Number of units already filled.
+   */
+  filled_quantity: number;
+  /**
+   * Order price, decimal string; absent for a market order.
+   */
+  price?: string;
+  /**
+   * ISO 8601 timestamp the order was placed at the broker.
+   */
+  created_at: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "PayloadsBrokerAccounts_SkippedPosition".
+ */
+export interface PayloadsBrokerAccounts_SkippedPosition {
+  /**
+   * Broker-side instrument locator, same as `broker_ref.symbol`.
+   */
+  symbol: string;
+  /**
+   * Why the position was skipped; a text for the AFB log.
+   */
+  reason: string;
 }
 /**
  * NACK for any broker.* command (get_accounts/get_orders/resolve_instrument). Correlated to the request via correlation_id.

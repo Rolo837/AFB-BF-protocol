@@ -17,6 +17,17 @@
           "unrealized_pnl": "5.00",
           "broker_ref": { "broker": "finam", "symbol": "SBER@MISX" }
         }
+      ],
+      "orders": [
+        {
+          "broker_ref": { "broker": "finam", "symbol": "SU26238RMFS4@MISX" },
+          "side": "buy",
+          "type": "limit",
+          "quantity": 100,
+          "filled_quantity": 20,
+          "price": "57.10",
+          "created_at": "2026-08-01T06:20:00+03:00"
+        }
       ]
     },
     {
@@ -26,7 +37,8 @@
       "status": "ok",
       "equity": "4300.00",
       "cash": [{ "currency": "RUB", "value": "4300.00" }],
-      "positions": []
+      "positions": [],
+      "skipped_positions": [{ "symbol": "RU000A107JN3@MISX", "reason": "quantity is not an integer" }]
     }
   ]
 }
