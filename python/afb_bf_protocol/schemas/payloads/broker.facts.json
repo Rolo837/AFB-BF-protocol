@@ -36,7 +36,7 @@
         "broker_ref": { "$ref": "broker.accounts.json#/$defs/brokerRef", "description": "Instrument of the fact; absent when the broker does not bind the operation to an instrument." },
         "side": { "enum": ["buy", "sell"], "description": "trade." },
         "quantity": { "type": "integer", "description": "Number of units: trade — traded units; redemption — written-off securities, if the broker gives it." },
-        "price": { "type": "string", "description": "trade: price per unit, decimal string, as the broker quotes it — the same units as `average_price` in broker.accounts: bonds — % of face value, other instruments — money per unit in `currency`. BF does not convert; AFB converts bond prices by its own current face value." },
+        "price": { "type": "string", "description": "trade: price, decimal string." },
         "amount": { "type": "string", "description": "Money with the broker's sign, decimal string: positive — credit, negative — debit. Required for every kind except `trade`; a trade carries it only when the broker gives the trade money (e.g. Alfa `Value`), absent otherwise (Finam `Trades` has no money)." },
         "currency": { "type": "string", "minLength": 1 },
         "broker_order_id": { "type": "string", "description": "trade: order number at the broker." },

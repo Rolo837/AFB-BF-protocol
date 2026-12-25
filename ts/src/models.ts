@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 19fd751fdbac1fbb5a445ce4d97b22ec7b344aa04343f58a8f94388a9fa0c813
+ * source-hash: 40e66831e6f3b230db606f432014882dd80128fb2eaad687f1cec4699380c928
  */
 
 /**
@@ -181,7 +181,7 @@ export type PayloadsBrokerFacts_Fact = {
    */
   quantity?: number;
   /**
-   * trade: price per unit, decimal string, as the broker quotes it — the same units as `average_price` in broker.accounts: bonds — % of face value, other instruments — money per unit in `currency`. BF does not convert; AFB converts bond prices by its own current face value.
+   * trade: price, decimal string.
    */
   price?: string;
   /**
@@ -4190,7 +4190,7 @@ export interface AccountV2BrokerSnapshot {
      */
     filled_quantity: number;
     /**
-     * Order price per unit, decimal string; absent for a market order. As the broker quotes it, AFB does not convert: bonds — % of face value, comparable with `limit_price_pct` of a paper order (unlike `positions[].average_price` of a recognized bond, which is money per unit); other instruments — money per unit in the instrument currency.
+     * Order price, decimal string; absent for a market order.
      */
     price?: string;
     /**
@@ -12276,11 +12276,11 @@ export interface PayloadsBrokerAccounts_Account {
 export interface PayloadsBrokerAccounts_Position {
   quantity: number;
   /**
-   * Average price per unit, decimal string. Bonds: in % of face value (as the exchange quotes it); all other instruments: money per unit in the instrument currency. BF does not convert a bond price into money — AFB does, by its own current face value of the bond.
+   * Average price, decimal string.
    */
   average_price: string;
   /**
-   * Current price per unit, decimal string; same units as `average_price`: bonds — % of face value, other instruments — money per unit in the instrument currency. AFB converts bond prices into money by its own current face value.
+   * Current price, decimal string.
    */
   current_price?: string | null;
   unrealized_pnl?: string | null;
@@ -12322,7 +12322,7 @@ export interface PayloadsBrokerAccounts_AccountOrder {
    */
   filled_quantity: number;
   /**
-   * Order price per unit, decimal string; absent for a market order. Same units as the position `average_price`: bonds — % of face value, other instruments — money per unit in the instrument currency. BF does not convert.
+   * Order price, decimal string; absent for a market order.
    */
   price?: string;
   /**

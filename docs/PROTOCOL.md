@@ -8,7 +8,20 @@
 Каждое сообщение — подписанный JSON-конверт (`spec/schemas/envelope.json`, подпись Ed25519).
 Транспорт: WebSocket, BF подключается к AFB на `ws://<host>/bf/v1`.
 
+Единицы цены во всех сообщениях — см. [«Единицы цены»](#единицы-цены).
+
 ---
+
+## Единицы цены
+
+Это единственное описание единиц цены протокола: в описаниях полей схем единицы не пишутся.
+
+- Во всех сообщениях BF↔AFB цена облигации — в % номинала (как котирует биржа), прочих бумаг — в деньгах за штуку в валюте инструмента; цена фьючерса — как котирует биржа (в пунктах, в деньги не пересчитывается).
+- Ни BF, ни AFB при передаче и хранении цену не пересчитывают.
+- AFB переводит цену облигации в деньги только при записи в журнал счёта.
+- Правило распространяется и на данные брокера, которые AFB передаёт фронту в `afbws.account.broker.v2`: `snapshot.positions`, `snapshot.orders`, `diff.positions[].paper_avg_price` / `broker_avg_price` (по облигации — в %) и факты `unmatched[]`.
+
+Журнальные поля канала `account` v2 (`accountOp.price`, `reconcile.positions[].avg_price`, позиции снимка счёта) — это журнал, он в деньгах, и правило их не касается.
 
 ## 1. Начальное рукопожатие (Handshake)
 
@@ -288,9 +301,9 @@ stateDiagram-v2
 
 **Мультисчётность.** Один коннектор BF может видеть несколько счетов брокерского токена, но исполняет заявки только на одном — своём торговом (`daemon.capabilities.account_id` / `default_account_id` в `broker.accounts`). Видимость остальных read-only и не меняет исполнение. Это единственный путь получения счетов: `broker.get_accounts` в ответ и `broker.accounts` как ответ и как незапрошенный push после каждого reconcile. Согласования нет — флаг `features.multi_account` удалён (стал константой), как и устаревшая одно-счётная пара `broker.get_account`/`broker.account`. Каталог инструментов BF тоже удалён (`broker.get_catalog`/`broker.catalog`, `features.catalog`), как и `broker.get_instrument`/`broker.instrument` (заменены `broker.resolve_instrument`/`broker.instrument_resolved`). Получение любого из удалённых типов обрывает BF-линк (`verify_incoming` отклоняет тип вне `BF_EVENT_TYPES`).
 
-**Позиции счёта (`broker.accounts`).** Единицы `average_price` и `current_price`: облигации — в % номинала (как котирует биржа), прочие инструменты — деньги за штуку в валюте инструмента. BF цену облигации в деньги не переводит: это делает AFB по своему текущему номиналу бумаги.
+**Позиции счёта (`broker.accounts`).** Единицы `average_price`, `current_price` и `orders[].price` — см. [«Единицы цены»](#единицы-цены).
 
-`accounts[].orders?` — активные заявки счёта у брокера, в том числе выставленные пользователем вручную, а не только BF (это не `broker.orders` — список заявок сделок BF): `[{broker_ref, side, type, quantity, filled_quantity, price?, created_at}]`. `side` — `buy`/`sell`, `type` — `limit`/`market`, количества — в штуках, `created_at` — ISO; `price` (у рыночной нет) — в тех же единицах, что `average_price`, BF не пересчитывает. Номера заявки нет. Поля нет — BF заявки не собирает; пустой массив — активных заявок нет.
+`accounts[].orders?` — активные заявки счёта у брокера, в том числе выставленные пользователем вручную, а не только BF (это не `broker.orders` — список заявок сделок BF): `[{broker_ref, side, type, quantity, filled_quantity, price?, created_at}]`. `side` — `buy`/`sell`, `type` — `limit`/`market`, количества — в штуках, `created_at` — ISO; `price` у рыночной нет. Номера заявки нет. Поля нет — BF заявки не собирает; пустой массив — активных заявок нет.
 
 `accounts[].skipped_positions?` — позиции, которые BF не смог отдать в `positions` (например, объект не найден в справочнике терминала или количество нецелое): `[{symbol, reason}]`, `symbol` — локатор брокера, как `broker_ref.symbol`, `reason` — текст для лога AFB. AFB считает такие позиции неопознанными и при их наличии не обнуляет бумаги без пары.
 
@@ -308,7 +321,7 @@ stateDiagram-v2
 | `broker_ref?` | бумага `{broker, symbol}`, как в `broker.accounts`; нет, если брокер не привязывает операцию к бумаге |
 | `side?` | `buy` / `sell` (сделка) |
 | `quantity?` | штуки (сделка; погашение — списанные бумаги, если брокер отдаёт) |
-| `price?` | цена сделки как её котирует брокер — единицы как у `average_price` в `broker.accounts`: облигации — % номинала, прочее — деньги за штуку; BF не пересчитывает |
+| `price?` | цена сделки |
 | `amount`, `currency` | деньги со знаком брокера: `+` зачисление, `−` списание; у `trade` — только если брокер их отдаёт (Альфа `Value`; у Finam `Trades` денег нет) |
 | `broker_order_id?` | номер заявки у брокера (сделка) |
 | `description?` | название операции у брокера — для показа несопоставленного факта |
@@ -594,8 +607,7 @@ Top-level `period` — общий таймфрейм вычисления ала
     свободные деньги = `cash − cash_reserved`), `broker` (сравнение с брокером: запрос `account_id`; ответ и push без
     `request_id` — `account_id`, `snapshot` (`as_of`, `cash[]`, `positions[]`, `orders[]?` — активные заявки брокера
     для сравнения с открытыми бумажными: `instrument_key?`, `broker_ref`, `side`, `type`, `quantity`, `filled_quantity`,
-    `price?`, `created_at`; цена как у брокера — у облигаций % номинала, как `limit_price_pct` бумажной заявки (в отличие
-    от `average_price` опознанной позиции снимка, которая в деньгах)) или `null`, `diff` (`cash{paper, broker}`
+    `price?`, `created_at`; единицы цен — см. [«Единицы цены»](#единицы-цены)) или `null`, `diff` (`cash{paper, broker}`
     и только расходящиеся `positions[]`), `unmatched[]` (факты `broker.facts`, не сопоставленные), `gaps[]` (`{from, to}` —
     периоды без данных брокера)), `reconcile` с `source: broker` (без `positions`/`cash` — значения берутся из хранимого
     снимка брокера; `instrument_keys[]` — только эти бумаги, деньги тогда не меняются), `set` (открыть виртуальный счёт: `name` 1..64 без учёта регистра уникально, `amount` > 0 в рублях;
@@ -607,7 +619,7 @@ Top-level `period` — общий таймфрейм вычисления ала
     (запрос `account_ids?`; ответ `items[]`; push без `request_id` — `items[]` изменившихся заявок,
     клиент заменяет по `order_id`; заявки не удаляются), `place` (`items[]` из `newOrder`: `order_id`,
     `account_id`, `instrument_key`, `side`, `type` market|limit, `quantity`, `limit_price_pct` — только
-    у limit, % номинала; ответ `items[]` `paperOrder` + `rejected[]`; пачка проверяется по порядку,
+    у limit; ответ `items[]` `paperOrder` + `rejected[]`; пачка проверяется по порядку,
     резерв принятой заявки уменьшает остаток для следующих), `cancel` (`ids[]` → `items[]` +
     `rejected[]`), `error`. Коды `rejected[]`: `insufficient_cash`, `insufficient_position`,
     `no_last_price`, `validation_error`, `forbidden`, `not_found`, `conflict` (счёт не активен,

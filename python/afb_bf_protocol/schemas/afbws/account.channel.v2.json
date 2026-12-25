@@ -519,7 +519,7 @@
               "type": { "enum": ["limit", "market"] },
               "quantity": { "type": "integer", "description": "Ordered number of units." },
               "filled_quantity": { "type": "integer", "description": "Number of units already filled." },
-              "price": { "type": "string", "description": "Order price per unit, decimal string; absent for a market order. As the broker quotes it, AFB does not convert: bonds — % of face value, comparable with `limit_price_pct` of a paper order (unlike `positions[].average_price` of a recognized bond, which is money per unit); other instruments — money per unit in the instrument currency." },
+              "price": { "type": "string", "description": "Order price, decimal string; absent for a market order." },
               "created_at": { "type": "string", "description": "ISO 8601 timestamp the order was placed at the broker." }
             }
           }
