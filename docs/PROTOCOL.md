@@ -290,6 +290,8 @@ stateDiagram-v2
 
 **Позиции счёта (`broker.accounts`).** Единицы `average_price` и `current_price`: облигации — в % номинала (как котирует биржа), прочие инструменты — деньги за штуку в валюте инструмента. BF цену облигации в деньги не переводит: это делает AFB по своему текущему номиналу бумаги.
 
+`accounts[].orders?` — активные заявки счёта у брокера, в том числе выставленные пользователем вручную, а не только BF (это не `broker.orders` — список заявок сделок BF): `[{broker_ref, side, type, quantity, filled_quantity, price?, created_at}]`. `side` — `buy`/`sell`, `type` — `limit`/`market`, количества — в штуках, `created_at` — ISO; `price` (у рыночной нет) — в тех же единицах, что `average_price`, BF не пересчитывает. Номера заявки нет. Поля нет — BF заявки не собирает; пустой массив — активных заявок нет.
+
 `accounts[].skipped_positions?` — позиции, которые BF не смог отдать в `positions` (например, объект не найден в справочнике терминала или количество нецелое): `[{symbol, reason}]`, `symbol` — локатор брокера, как `broker_ref.symbol`, `reason` — текст для лога AFB. AFB считает такие позиции неопознанными и при их наличии не обнуляет бумаги без пары.
 
 #### Факты счёта (`broker.facts` / `broker.get_facts`)
@@ -301,7 +303,7 @@ stateDiagram-v2
 | Поле `fact` | Смысл |
 |---|---|
 | `fact_id` | id операции у брокера |
-| `kind` | `trade`, `coupon`, `amortization`, `redemption`, `tax`, `commission`, `other` (прочие движения денег: ввод/вывод, перевод и т.п.) |
+| `kind` | `trade`, `coupon`, `amortization`, `redemption`, `tax`, `commission`, `deposit` (ввод денег), `withdraw` (вывод денег), `other` (прочие движения денег: перевод и т.п.) |
 | `ts` | время операции у брокера (ISO) |
 | `broker_ref?` | бумага `{broker, symbol}`, как в `broker.accounts`; нет, если брокер не привязывает операцию к бумаге |
 | `side?` | `buy` / `sell` (сделка) |
@@ -590,7 +592,10 @@ Top-level `period` — общий таймфрейм вычисления ала
     `request_id` + `items[]`; без `request_id` — push полного списка счетов **одного**
     `bf_id`: `bf_id`, `items[]`; `accountSnapshot.cash_reserved?` — резерв открытых лимитных покупок,
     свободные деньги = `cash − cash_reserved`), `broker` (сравнение с брокером: запрос `account_id`; ответ и push без
-    `request_id` — `account_id`, `snapshot` (`as_of`, `cash[]`, `positions[]`) или `null`, `diff` (`cash{paper, broker}`
+    `request_id` — `account_id`, `snapshot` (`as_of`, `cash[]`, `positions[]`, `orders[]?` — активные заявки брокера
+    для сравнения с открытыми бумажными: `instrument_key?`, `broker_ref`, `side`, `type`, `quantity`, `filled_quantity`,
+    `price?`, `created_at`; цена как у брокера — у облигаций % номинала, как `limit_price_pct` бумажной заявки (в отличие
+    от `average_price` опознанной позиции снимка, которая в деньгах)) или `null`, `diff` (`cash{paper, broker}`
     и только расходящиеся `positions[]`), `unmatched[]` (факты `broker.facts`, не сопоставленные), `gaps[]` (`{from, to}` —
     периоды без данных брокера)), `reconcile` с `source: broker` (без `positions`/`cash` — значения берутся из хранимого
     снимка брокера; `instrument_keys[]` — только эти бумаги, деньги тогда не меняются), `set` (открыть виртуальный счёт: `name` 1..64 без учёта регистра уникально, `amount` > 0 в рублях;

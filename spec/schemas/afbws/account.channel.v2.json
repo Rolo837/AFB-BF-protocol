@@ -414,7 +414,7 @@
     "broker": {
       "type": "object",
       "title": "afbws.account.broker.v2 — compare a linked account with the broker (request / response / server push).",
-      "description": "Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.",
+      "description": "Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot, with the active broker orders in `orders[]`; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.",
       "required": ["channel", "schema", "account_id"],
       "additionalProperties": false,
       "properties": {
@@ -502,6 +502,25 @@
               "broker_ref": { "$ref": "../payloads/broker.accounts.json#/$defs/brokerRef" },
               "quantity": { "type": "integer" },
               "average_price": { "type": "string" }
+            }
+          }
+        },
+        "orders": {
+          "type": "array",
+          "description": "Active orders of the broker account, to compare with the open paper orders (afbws.order.channel.v1). Absent: the snapshot carries no orders (BF does not collect them, or the snapshot was stored before they appeared); an empty array: there are no active orders.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["broker_ref", "side", "type", "quantity", "filled_quantity", "created_at"],
+            "properties": {
+              "instrument_key": { "$ref": "common.v1.json#/$defs/instrumentKey", "description": "Absent — the broker instrument is not found in the AFB catalog." },
+              "broker_ref": { "$ref": "../payloads/broker.accounts.json#/$defs/brokerRef" },
+              "side": { "enum": ["buy", "sell"] },
+              "type": { "enum": ["limit", "market"] },
+              "quantity": { "type": "integer", "description": "Ordered number of units." },
+              "filled_quantity": { "type": "integer", "description": "Number of units already filled." },
+              "price": { "type": "string", "description": "Order price per unit, decimal string; absent for a market order. As the broker quotes it, AFB does not convert: bonds — % of face value, comparable with `limit_price_pct` of a paper order (unlike `positions[].average_price` of a recognized bond, which is money per unit); other instruments — money per unit in the instrument currency." },
+              "created_at": { "type": "string", "description": "ISO 8601 timestamp the order was placed at the broker." }
             }
           }
         }

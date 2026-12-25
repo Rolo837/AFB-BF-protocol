@@ -9,7 +9,7 @@
   "created_at": "2026-06-26T12:00:00+03:00",
   "expires_at": "2026-06-26T12:05:00+03:00",
   "idempotency_key": "finam-arena-316:broker.facts:fixture-0001",
-  "payload_hash": "59115894a5f4f1d45c66eeafd90c67ee2f5f9210ac6336ab4405a3ddd42a3c35",
+  "payload_hash": "367322f43c7c72a724c6317db0ff783fe4332b0519b4e563b418faca76afb7a4",
   "payload": {
     "account_id": "1899011",
     "period": {
@@ -51,12 +51,20 @@
         "amount": "-15.30",
         "currency": "RUB",
         "description": "Брокерская комиссия"
+      },
+      {
+        "fact_id": "2990002",
+        "kind": "deposit",
+        "ts": "2026-12-15T10:00:00Z",
+        "amount": "50000.00",
+        "currency": "RUB",
+        "description": "Ввод денежных средств"
       }
     ]
   },
   "signature": {
     "alg": "Ed25519",
     "key_id": "belphegor-test-1",
-    "value": "_x2aJB4TovhXajdd4CobovRbJx8sW_mKXBAGxr4ltFV1GdjIEhc5Ty4KwJy_tPWCbQ5VbcjIClOSXBfa6bfYAg"
+    "value": "9xUY_2Awnly_sBGS3FRUYyOJ7pWmyUndSM-hs1ayyzgoc6dKni23PFa0-rtBoxStLcBJeA1Z1PWiHkk2U59uDA"
   }
 }

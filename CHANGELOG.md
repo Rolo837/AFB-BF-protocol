@@ -9,6 +9,9 @@
 ## Unreleased
 
 ### Added
+- `broker.accounts`: у счёта необязательное `orders[]` — активные заявки счёта у брокера (в том числе выставленные вручную): `broker_ref`, `side`, `type`, `quantity`, `filled_quantity`, `price?` (единицы как `average_price`), `created_at`.
+- `broker.facts`: виды `deposit` (ввод денег) и `withdraw` (вывод денег), `amount` обязателен; в `other` они больше не входят.
+- `afbws.account.broker.v2`: в снимке необязательное `orders[]` — активные заявки брокера для сравнения с открытыми бумажными; `price` — как у брокера (облигации — % номинала, как `limit_price_pct`).
 
 ### Changed
 - **`broker.facts`**: `amount` обязателен у всех видов, кроме `trade` — у сделки только если брокер отдаёт деньги (Альфа `Value`; у Finam `Accounts.Trades` их нет); `price_unit` удалён — `price` в единицах брокера, как `average_price` в `broker.accounts` (облигации — % номинала), BF не пересчитывает.

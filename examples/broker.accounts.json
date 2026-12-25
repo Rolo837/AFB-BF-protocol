@@ -9,7 +9,7 @@
   "created_at": "2026-06-26T12:00:00+03:00",
   "expires_at": "2026-06-26T12:05:00+03:00",
   "idempotency_key": "finam-arena-316:broker.accounts:fixture-0001",
-  "payload_hash": "cd3345ed5c7b0a01d3a342eca03f7f28b70a49d2483f5fbeee21e30faadcf4bd",
+  "payload_hash": "4bf532ed9e45d7fe90abfdb80eb9e00346e60e69b622d9592360bce04e65e01a",
   "payload": {
     "default_account_id": "1899011",
     "as_of": "2026-08-01T06:33:00+03:00",
@@ -36,6 +36,20 @@
               "broker": "finam",
               "symbol": "SBER@MISX"
             }
+          }
+        ],
+        "orders": [
+          {
+            "broker_ref": {
+              "broker": "finam",
+              "symbol": "SU26238RMFS4@MISX"
+            },
+            "side": "buy",
+            "type": "limit",
+            "quantity": 100,
+            "filled_quantity": 20,
+            "price": "57.10",
+            "created_at": "2026-08-01T06:20:00+03:00"
           }
         ]
       },
@@ -64,6 +78,6 @@
   "signature": {
     "alg": "Ed25519",
     "key_id": "belphegor-test-1",
-    "value": "GiswgXo2-CEd6304f0B8i0uzTsg_PWlhhG18LA1I8XaCc6oGjLciUoJMk1OIx01BlLjOn67M0qK4ZW9VaojSDg"
+    "value": "PoM6ZlIbmC7pvVfzDdvnSDZ_OflYDty4o5q7EfiKwGkMgz7ZyXDpJ533FPxHnGHtL6vWJpFDyKDYS2bW4GlQDg"
   }
 }

@@ -45,6 +45,11 @@
           "items": { "$ref": "#/$defs/brokerFee" },
           "description": "Broker commission booked on this account per trading day, a ROLLING WINDOW of the most recent days (a complete snapshot, not a delta — a lost push is healed by the next one; AFB upserts by (account_id, date) and keeps the older history itself). Absent: BF does not collect it (or the broker has no such data yet). The tariff-dependent broker commission cannot be attributed to a single deal (per contract, % of daily turnover, side-dependent), so it is account-level only; the per-trade exchange fee travels in deal.report `fills[].exchange_fee`."
         },
+        "orders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/accountOrder" },
+          "description": "Active orders of this account at the broker, including the ones the user placed by hand, not only BF's own. Not to be confused with `broker.orders`, which lists the orders of BF's deals. Absent: BF does not collect orders; an empty array: there are no active orders."
+        },
         "skipped_positions": {
           "type": "array",
           "items": { "$ref": "#/$defs/skippedPosition" },
@@ -79,6 +84,20 @@
       "properties": {
         "broker": { "type": "string", "minLength": 1, "description": "BF connector/broker id (e.g. finam)." },
         "symbol": { "type": "string", "minLength": 1, "description": "Broker-side instrument locator (e.g. TICKER@MIC); the same value deals carry as target.instrument.broker_symbol." }
+      }
+    },
+    "accountOrder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["broker_ref", "side", "type", "quantity", "filled_quantity", "created_at"],
+      "properties": {
+        "broker_ref": { "$ref": "#/$defs/brokerRef" },
+        "side": { "enum": ["buy", "sell"] },
+        "type": { "enum": ["limit", "market"] },
+        "quantity": { "type": "integer", "description": "Ordered number of units." },
+        "filled_quantity": { "type": "integer", "description": "Number of units already filled." },
+        "price": { "type": "string", "description": "Order price per unit, decimal string; absent for a market order. Same units as the position `average_price`: bonds — % of face value, other instruments — money per unit in the instrument currency. BF does not convert." },
+        "created_at": { "type": "string", "description": "ISO 8601 timestamp the order was placed at the broker." }
       }
     },
     "skippedPosition": {

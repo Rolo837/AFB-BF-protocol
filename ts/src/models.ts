@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: 099bbc6ceb52f312f0ea70bbdbdd74a47a0d293568435228c502daf8fc8dd309
+ * source-hash: 19fd751fdbac1fbb5a445ce4d97b22ec7b344aa04343f58a8f94388a9fa0c813
  */
 
 /**
@@ -164,9 +164,9 @@ export type PayloadsBrokerFacts_Fact = {
    */
   fact_id: string;
   /**
-   * `other`: any other money movement (deposit, withdrawal, transfer etc.).
+   * `deposit`: money paid into the account; `withdraw`: money taken out of the account; `other`: any other money movement (transfer etc.).
    */
-  kind: 'trade' | 'coupon' | 'amortization' | 'redemption' | 'tax' | 'commission' | 'other';
+  kind: 'trade' | 'coupon' | 'amortization' | 'redemption' | 'tax' | 'commission' | 'deposit' | 'withdraw' | 'other';
   /**
    * ISO 8601 time of the operation at the broker.
    */
@@ -4094,7 +4094,7 @@ export interface AfbwsAccountChannelV2_Position {
   broker_ref?: {};
 }
 /**
- * Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.
+ * Request (`request_id`, no `diff`): `account_id` of the caller's own account. Response (same `request_id`): `account_id`, `snapshot` (the last stored broker snapshot, with the active broker orders in `orders[]`; null — there was none), `diff` (cash and ONLY the positions that differ), `unmatched[]` (broker facts AFB could not match, same shape as payloads/broker.facts.json#/$defs/fact) and `gaps[]` (periods without broker facts). Push (the same message WITHOUT `request_id`): the same fields, sent on a new snapshot or new facts. Errors: `afbws.account.error.v2`. Bringing the account to the broker state is `afbws.account.reconcile.v2` with `source: broker`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AccountV2Broker".
@@ -4169,6 +4169,34 @@ export interface AccountV2BrokerSnapshot {
     broker_ref: PayloadsBrokerAccounts_BrokerRef;
     quantity: number;
     average_price: string;
+  }[];
+  /**
+   * Active orders of the broker account, to compare with the open paper orders (afbws.order.channel.v1). Absent: the snapshot carries no orders (BF does not collect them, or the snapshot was stored before they appeared); an empty array: there are no active orders.
+   */
+  orders?: {
+    /**
+     * Absent — the broker instrument is not found in the AFB catalog.
+     */
+    instrument_key?: string;
+    broker_ref: PayloadsBrokerAccounts_BrokerRef;
+    side: 'buy' | 'sell';
+    type: 'limit' | 'market';
+    /**
+     * Ordered number of units.
+     */
+    quantity: number;
+    /**
+     * Number of units already filled.
+     */
+    filled_quantity: number;
+    /**
+     * Order price per unit, decimal string; absent for a market order. As the broker quotes it, AFB does not convert: bonds — % of face value, comparable with `limit_price_pct` of a paper order (unlike `positions[].average_price` of a recognized bond, which is money per unit); other instruments — money per unit in the instrument currency.
+     */
+    price?: string;
+    /**
+     * ISO 8601 timestamp the order was placed at the broker.
+     */
+    created_at: string;
   }[];
 }
 /**
@@ -12233,6 +12261,10 @@ export interface PayloadsBrokerAccounts_Account {
    */
   broker_fees?: PayloadsBrokerAccounts_BrokerFee[];
   /**
+   * Active orders of this account at the broker, including the ones the user placed by hand, not only BF's own. Not to be confused with `broker.orders`, which lists the orders of BF's deals. Absent: BF does not collect orders; an empty array: there are no active orders.
+   */
+  orders?: PayloadsBrokerAccounts_AccountOrder[];
+  /**
    * Positions of this account that BF could not put into `positions` (e.g. the object is not found in the terminal's instrument directory, or the quantity is not an integer). AFB treats them as unrecognized positions and, while there is at least one, does not zero the instruments that have no matching position. Absent: nothing was skipped.
    */
   skipped_positions?: PayloadsBrokerAccounts_SkippedPosition[];
@@ -12272,6 +12304,31 @@ export interface PayloadsBrokerAccounts_BrokerFee {
    * Broker transaction id when the day is a single transaction; omitted when several were summed.
    */
   transaction_id?: string;
+}
+/**
+ * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
+ * via the `definition` "PayloadsBrokerAccounts_AccountOrder".
+ */
+export interface PayloadsBrokerAccounts_AccountOrder {
+  broker_ref: PayloadsBrokerAccounts_BrokerRef;
+  side: 'buy' | 'sell';
+  type: 'limit' | 'market';
+  /**
+   * Ordered number of units.
+   */
+  quantity: number;
+  /**
+   * Number of units already filled.
+   */
+  filled_quantity: number;
+  /**
+   * Order price per unit, decimal string; absent for a market order. Same units as the position `average_price`: bonds — % of face value, other instruments — money per unit in the instrument currency. BF does not convert.
+   */
+  price?: string;
+  /**
+   * ISO 8601 timestamp the order was placed at the broker.
+   */
+  created_at: string;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
