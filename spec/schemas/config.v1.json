@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/config.v1.json",
   "title": "afb.config.v1 — per-user settings payload (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Canon of the user settings carried by `afbws.config.settings.v1` (root = the `settings` object) and of the platform defaults carried by `afbws.config.defaults.v1` (`$defs/defaults`). Replaces the parked `draft/` schemas and the legacy `settings` channel payload. Every property is optional: the on-disk user file stores only what the user overrode and a write is a partial patch (blocks `profile`/`interface`/`dataset`/`dashboard`/`form`/`participants`/`bonds` are deep-merged (arrays such as `participants.columns` are replaced whole), `trade` is replaced whole). Not part of the payload any more: `limits` (travels in `auth_ok`), `favorites` (channel `instrument`), `indicators`/`primitives` (channel `gp`), alarms/tradeplans (their own channels). Booleans are real JSON booleans.",
+  "description": "Canon of the user settings carried by `afbws.config.settings.v1` (root = the `settings` object) and of the platform defaults carried by `afbws.config.defaults.v1` (`$defs/defaults`). Replaces the parked `draft/` schemas and the legacy `settings` channel payload. Every property is optional: the on-disk user file stores only what the user overrode and a write is a partial patch: every block is merged field by field, lists (such as `participants.columns`) are replaced whole, and a field the user has not changed is not stored. Not part of the payload any more: `limits` (travels in `auth_ok`), `favorites` (channel `instrument`), `indicators`/`primitives` (channel `gp`), alarms/tradeplans (their own channels). Booleans are real JSON booleans.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -19,7 +19,8 @@
     "bonds": {
       "type": "object",
       "title": "settings.bonds — bond notification prefs.",
-      "description": "Notification preferences of the bond portfolios (capability `bonds`). Deep-merged on write like `interface`.",
+      "deprecated": true,
+      "description": "Не хранится: принимается от старых клиентов и отбрасывается.",
       "additionalProperties": false,
       "properties": {
         "notice_days": {
@@ -51,16 +52,6 @@
         "sound": { "type": "string", "description": "Notification sound id, e.g. 'game/coin'." }
       }
     },
-    "layout": {
-      "type": "object",
-      "title": "settings.interface.layout — page offsets and debug flag (formerly top-level `service`).",
-      "additionalProperties": true,
-      "properties": {
-        "offset_right": { "type": "integer" },
-        "offset_top": { "type": "integer" },
-        "debug_mode": { "type": "boolean" }
-      }
-    },
     "chartToolbar": {
       "type": "object",
       "additionalProperties": true,
@@ -84,69 +75,30 @@
         }
       }
     },
-    "servicesFilters": {
-      "type": "object",
-      "additionalProperties": true,
-      "properties": {
-        "instruments": {
-          "type": "object",
-          "additionalProperties": true,
-          "properties": { "markets": { "type": "array", "items": { "type": "string" } } }
-        },
-        "alarms": {
-          "type": "object",
-          "additionalProperties": true,
-          "properties": { "statuses": { "type": "array", "items": { "type": "string" } } }
-        },
-        "plans": {
-          "type": "object",
-          "additionalProperties": true,
-          "properties": { "statuses": { "type": "array", "items": { "type": "string" } } }
-        }
-      }
-    },
     "interface": {
       "type": "object",
       "title": "settings.interface — UI prefs.",
       "additionalProperties": true,
       "properties": {
-        "layout": { "$ref": "#/$defs/layout" },
         "snow_mode": { "type": "boolean" },
         "settings_storage": {
           "type": "string",
           "enum": ["server", "local"],
           "description": "Where the per-service form switches (`settings.form.*`) are stored: `server` — in the user file (default), `local` — in the browser's localStorage under identical `form.*` keys. This value itself is always stored on the server."
         },
-        "chart_type": {
-          "type": "string",
-          "enum": ["candles", "bars"],
-          "description": "Exchange chart rendering: `candles` — Japanese candlesticks (default), `bars` — OHLC bars."
-        },
-        "smart_alarms": { "type": "boolean" },
-        "preset_timeframes": {
-          "type": "object",
-          "additionalProperties": true,
-          "properties": {
-            "positions": { "type": "string" },
-            "trades": { "type": "string" },
-            "hhi": { "type": "string" },
-            "orders": { "type": "string" }
-          }
-        },
         "chart_toolbar": { "$ref": "#/$defs/chartToolbar" },
-        "services_filters": { "$ref": "#/$defs/servicesFilters" },
-        "trade_plan_default_capital_rub": { "type": "number" },
         "futures_days_to_expiration": {
           "type": "integer",
           "minimum": 0,
-          "description": "Days-to-expiration threshold the frontend uses to pick the front futures contract of a derivative: the member with the minimum expiration not earlier than today + N. Default 2, matching `securities.days_to_expiration` in AFB's `config/afb.yaml`."
+          "description": "Days-to-expiration threshold the frontend uses to pick the front futures contract of a derivative: the member with the minimum expiration not earlier than today + N. Default 2, matching `securities.days_to_expiration` in AFB's `config/afb.yaml`. Нет значения у пользователя — сервер подставляет общую настройку `expiration.warning_days`."
         }
       }
     },
     "dataset": {
       "type": "object",
       "title": "settings.dataset — chart series styling.",
-      "description": "Freeform per-series style config (color/style/panel triplets, e.g. positions.longColor, trades.tradesBColor). Keys vary per series and grow as new series are added — deliberately open string/number maps rather than enumerating dozens of purely presentational keys.",
+      "deprecated": true,
+      "description": "Не хранится: принимается от старых клиентов и отбрасывается.",
       "additionalProperties": true,
       "properties": {
         "positions": { "type": "object", "additionalProperties": { "type": ["string", "number"] } },
@@ -170,15 +122,8 @@
     "dashboard": {
       "type": "object",
       "title": "settings.dashboard — widget grid.",
-      "description": "`cols` is clamped 8-24 by the frontend normalizer rather than enforced here.",
       "additionalProperties": true,
       "properties": {
-        "cols": { "type": "integer" },
-        "breakpoints": {
-          "type": "object",
-          "additionalProperties": true,
-          "properties": { "lg": { "type": "integer" }, "xl": { "type": "integer" } }
-        },
         "layouts": {
           "type": "object",
           "additionalProperties": true,
@@ -218,7 +163,6 @@
       "title": "settings.trade — user trading prefs (replaced whole on write).",
       "additionalProperties": true,
       "properties": {
-        "default_connector": { "type": "string" },
         "default_risk_pct": {
           "type": "number",
           "minimum": 0,
@@ -266,7 +210,7 @@
           "properties": {
             "use_recommended": { "type": "boolean", "description": "Use the recommended column set and order in the 'Market participants' service (default true); when false the user's `participants.columns` and `participants.widths` apply." },
             "collection_colors": { "type": "boolean", "description": "Bubble chart of the 'Market participants' service: true - bubbles use the colour of their catalog collection; false (default) - each collection gets its own colour from the project palette in order." },
-            "size_by_volume": { "type": "boolean", "description": "Bubble chart of the 'Market participants' service: true (default) - bubble size is the traded volume; false - all bubbles have one size." }
+            "size_by_volume": { "type": "boolean", "deprecated": true, "description": "Не хранится: принимается от старых клиентов и отбрасывается." }
           }
         }
       }
@@ -290,6 +234,8 @@
         },
         "sort": {
           "type": "object",
+          "deprecated": true,
+          "description": "Не хранится: принимается от старых клиентов и отбрасывается.",
           "additionalProperties": false,
           "properties": {
             "column": { "type": "string", "minLength": 1 },
@@ -302,7 +248,8 @@
           "description": "Selected axes of the bubble chart.",
           "properties": {
             "x": { "type": "string", "minLength": 1 },
-            "y": { "type": "string", "minLength": 1 }
+            "y": { "type": "string", "minLength": 1 },
+            "size": { "type": "string", "enum": ["same", "volume", "openinterest"], "description": "What the bubble size shows." }
           }
         }
       }

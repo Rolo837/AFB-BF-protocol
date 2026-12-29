@@ -22,7 +22,8 @@
       "max_primitives_per_user": 100,
       "max_sets": 20,
       "max_favorite_colors": 5,
-      "max_connectors": 2
+      "max_connectors": 2,
+      "max_virtual_accounts": 3
     },
     "mode": "full",
     "trial": null,

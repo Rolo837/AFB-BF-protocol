@@ -1,0 +1,53 @@
+{
+  "channel": "config",
+  "schema": "afbws.config.system.v1",
+  "request_id": "sy-2",
+  "settings": {
+    "expiration": {
+      "warning_days": 3,
+      "enabled": true,
+      "notify": true
+    },
+    "connection": {
+      "session_days": 7,
+      "auth_timeout_sec": 15.0,
+      "send_timeout_sec": 2.0,
+      "ping_interval_sec": 20.0,
+      "ping_timeout_sec": 20.0
+    },
+    "candles": {
+      "sources": {
+        "1min": [
+          "moex"
+        ],
+        "5min": [
+          "moex"
+        ],
+        "15min": [
+          "finam",
+          "moex"
+        ],
+        "4h": [
+          "finam",
+          "moex"
+        ]
+      },
+      "switch_timeout_sec": {
+        "finam": 5.0,
+        "moex": 10.0
+      }
+    },
+    "freshness": {
+      "enabled": true,
+      "interval_sec": 60.0,
+      "candles_lag_min": 10.0,
+      "positions_lag_min": 15.0
+    },
+    "notify": {
+      "down_after_min": 15.0,
+      "stale_after_min": 15.0,
+      "recover_after_min": 10.0,
+      "repeat_critical_min": 360.0
+    }
+  }
+}

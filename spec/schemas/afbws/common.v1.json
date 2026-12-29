@@ -55,7 +55,8 @@
         "max_primitives_per_user",
         "max_sets",
         "max_favorite_colors",
-        "max_connectors"
+        "max_connectors",
+        "max_virtual_accounts"
       ],
       "additionalProperties": false,
       "properties": {
@@ -79,6 +80,11 @@
           "type": "integer",
           "minimum": 0,
           "description": "Сколько коннекторов BF (не удалённых) может создать пользователь; создание требует capability trade. По умолчанию 2."
+        },
+        "max_virtual_accounts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Сколько незакрытых виртуальных счетов может иметь пользователь. По умолчанию 3."
         }
       }
     },

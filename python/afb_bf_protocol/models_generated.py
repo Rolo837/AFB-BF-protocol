@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: 40e66831e6f3b230db606f432014882dd80128fb2eaad687f1cec4699380c928
+# source-hash: abefa4b13a8a1f04bb39024c55872dfdaeb96f26c6da72ef01145102c4e6b64d
 
 from __future__ import annotations
 
@@ -47,6 +47,7 @@ class AccessLimits(TypedDict):
     max_sets: int
     max_favorite_colors: int
     max_connectors: int
+    max_virtual_accounts: int
 
 
 AccessMode: TypeAlias = Literal["full", "basic"]
@@ -1551,6 +1552,30 @@ class AfbwsCatalogChannelV1Asset(TypedDict):
     members: NotRequired[list[AfbwsCatalogChannelV1Member]]
 
 
+class AfbwsCatalogChannelV1BoardAdd(TypedDict):
+    section: str
+    board: str
+    currency: NotRequired[str]
+    distressed: NotRequired[bool]
+
+
+class AfbwsCatalogChannelV1BoardRef(TypedDict):
+    section: str
+    board: str
+
+
+class AfbwsCatalogChannelV1Boards(TypedDict):
+    """
+    Request: `section`. Response: `section` and `boards[]` in ISS order; boards already added are not excluded. ISS did not answer: error `source_unavailable`. Manager only.
+    """
+
+    channel: Literal["catalog"]
+    schema: Literal["afbws.catalog.boards.v1"]
+    request_id: AfbwsCommonV1RequestId
+    section: str
+    boards: NotRequired[list[Board]]
+
+
 class AfbwsCatalogChannelV1Collection(TypedDict):
     """
     `asset_ids`, when present, is the WHOLE ordered composition of the collection (the assets filed into it); an asset lives in at most one collection, so naming it here moves it. In a snapshot `asset_ids` is always present. Omit in a commit to leave the composition untouched.
@@ -1796,6 +1821,126 @@ class AfbwsCatalogChannelV1Rejection(TypedDict):
     message: NotRequired[str]
 
 
+class AfbwsCatalogChannelV1SectionBoard(TypedDict):
+    board: str
+    title: str
+    currency: str | None
+    distressed: bool
+    instruments: int
+
+
+class AfbwsCatalogChannelV1SectionDataset(TypedDict):
+    dataset: str
+    enabled: bool
+
+
+class AfbwsCatalogChannelV1SectionRow(TypedDict):
+    section: str
+    title: str
+    datasets: list[AfbwsCatalogChannelV1SectionDataset]
+    control_keys: list[AfbwsCommonV1InstrumentKey]
+    boards: list[AfbwsCatalogChannelV1SectionBoard]
+
+
+class AfbwsCatalogChannelV1SectionUpdate(TypedDict):
+    """
+    A list that is sent replaces the stored one; an omitted list is left unchanged.
+    """
+
+    section: str
+    datasets: NotRequired[list[Dataset]]
+    control_keys: NotRequired[list[AfbwsCommonV1InstrumentKey]]
+
+
+class AfbwsCatalogChannelV1Sections1(TypedDict):
+    """
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    """
+
+    channel: Literal["catalog"]
+    schema: Literal["afbws.catalog.sections.v1"]
+    request_id: AfbwsCommonV1RequestId
+    base_revision: NotRequired[int]
+    update: NotRequired[list[AfbwsCatalogChannelV1SectionUpdate]]
+    add_boards: NotRequired[list[AfbwsCatalogChannelV1BoardAdd]]
+    delete_boards: NotRequired[list[AfbwsCatalogChannelV1BoardRef]]
+    revision: NotRequired[int]
+    sections: NotRequired[list[AfbwsCatalogChannelV1SectionRow]]
+
+
+class AfbwsCatalogChannelV1Sections2(TypedDict):
+    """
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    """
+
+    channel: Literal["catalog"]
+    schema: Literal["afbws.catalog.sections.v1"]
+    request_id: AfbwsCommonV1RequestId
+    base_revision: int
+    update: list[AfbwsCatalogChannelV1SectionUpdate]
+    add_boards: NotRequired[list[AfbwsCatalogChannelV1BoardAdd]]
+    delete_boards: NotRequired[list[AfbwsCatalogChannelV1BoardRef]]
+    revision: NotRequired[int]
+    sections: NotRequired[list[AfbwsCatalogChannelV1SectionRow]]
+
+
+class AfbwsCatalogChannelV1Sections3(TypedDict):
+    """
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    """
+
+    channel: Literal["catalog"]
+    schema: Literal["afbws.catalog.sections.v1"]
+    request_id: AfbwsCommonV1RequestId
+    base_revision: int
+    update: NotRequired[list[AfbwsCatalogChannelV1SectionUpdate]]
+    add_boards: list[AfbwsCatalogChannelV1BoardAdd]
+    delete_boards: NotRequired[list[AfbwsCatalogChannelV1BoardRef]]
+    revision: NotRequired[int]
+    sections: NotRequired[list[AfbwsCatalogChannelV1SectionRow]]
+
+
+class AfbwsCatalogChannelV1Sections4(TypedDict):
+    """
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    """
+
+    channel: Literal["catalog"]
+    schema: Literal["afbws.catalog.sections.v1"]
+    request_id: AfbwsCommonV1RequestId
+    base_revision: int
+    update: NotRequired[list[AfbwsCatalogChannelV1SectionUpdate]]
+    add_boards: NotRequired[list[AfbwsCatalogChannelV1BoardAdd]]
+    delete_boards: list[AfbwsCatalogChannelV1BoardRef]
+    revision: NotRequired[int]
+    sections: NotRequired[list[AfbwsCatalogChannelV1SectionRow]]
+
+
+class AfbwsCatalogChannelV1Sections5(TypedDict):
+    """
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    """
+
+    channel: Literal["catalog"]
+    schema: Literal["afbws.catalog.sections.v1"]
+    request_id: AfbwsCommonV1RequestId
+    base_revision: NotRequired[int]
+    update: NotRequired[list[AfbwsCatalogChannelV1SectionUpdate]]
+    add_boards: NotRequired[list[AfbwsCatalogChannelV1BoardAdd]]
+    delete_boards: NotRequired[list[AfbwsCatalogChannelV1BoardRef]]
+    revision: int
+    sections: list[AfbwsCatalogChannelV1SectionRow]
+
+
+AfbwsCatalogChannelV1Sections: TypeAlias = (
+    AfbwsCatalogChannelV1Sections1
+    | AfbwsCatalogChannelV1Sections2
+    | AfbwsCatalogChannelV1Sections3
+    | AfbwsCatalogChannelV1Sections4
+    | AfbwsCatalogChannelV1Sections5
+)
+
+
 class AfbwsCatalogChannelV1Set(TypedDict):
     """
     `type` is decided on create (default `asset`); on update it must equal the stored one. A set of type `asset` carries `asset_ids[]`, of type `instrument` carries `instrument_keys[]`; the list, when present, is the WHOLE composition in its final order.
@@ -1976,6 +2121,8 @@ AfbwsCatalogChannelV1Root: TypeAlias = (
     | AfbwsCatalogChannelV1Support
     | AfbwsCatalogChannelV1Commit
     | AfbwsCatalogChannelV1Refresh
+    | AfbwsCatalogChannelV1Sections
+    | AfbwsCatalogChannelV1Boards
     | AfbwsCatalogChannelV1Error
 )
 
@@ -3419,10 +3566,6 @@ AlarmChannelV2Message: TypeAlias = (
 
 
 class Alarms(TypedDict):
-    statuses: NotRequired[list[str]]
-
-
-class Alarms1(TypedDict):
     confirm_delete: NotRequired[bool]
 
 
@@ -3484,9 +3627,9 @@ class Binding(TypedDict):
     symbol: NotRequired[str]
 
 
-class Breakpoints(TypedDict):
-    lg: NotRequired[int]
-    xl: NotRequired[int]
+class Board(TypedDict):
+    board: str
+    title: str
 
 
 Broker: TypeAlias = str
@@ -3634,6 +3777,7 @@ class Bubble(TypedDict):
 
     x: NotRequired[str]
     y: NotRequired[str]
+    size: NotRequired[Literal["same", "volume", "openinterest"]]
 
 
 class CalendarUpdatePayload(TypedDict):
@@ -3654,6 +3798,11 @@ class Candidates(TypedDict):
 
     add: list[AfbwsCommonV1InstrumentKey]
     remove: list[AfbwsCommonV1InstrumentKey]
+
+
+class Candles(TypedDict):
+    sources: NotRequired[dict[str, list[Literal["moex", "finam"]]]]
+    switch_timeout_sec: NotRequired[SwitchTimeoutSec]
 
 
 Capability: TypeAlias = str
@@ -3858,19 +4007,13 @@ ConditionV1Timeframe: TypeAlias = Literal[
 
 
 class ConfigDashboard(TypedDict):
-    """
-    `cols` is clamped 8-24 by the frontend normalizer rather than enforced here.
-    """
-
-    cols: NotRequired[int]
-    breakpoints: NotRequired[Breakpoints]
     layouts: NotRequired[Layouts]
     widgets: NotRequired[dict[str, Widgets]]
 
 
 class ConfigDataset(TypedDict):
     """
-    Freeform per-series style config (color/style/panel triplets, e.g. positions.longColor, trades.tradesBColor). Keys vary per series and grow as new series are added — deliberately open string/number maps rather than enumerating dozens of purely presentational keys.
+    Не хранится: принимается от старых клиентов и отбрасывается.
     """
 
     positions: NotRequired[dict[str, str | float]]
@@ -3891,7 +4034,7 @@ class ConfigDefaults(TypedDict):
 
 class ConfigDefaultsMessage(TypedDict):
     """
-    Request without `defaults` = read (any user). Request with `defaults` = write (manager only, else error `forbidden`); `defaults.dataset` is required on write. The response always carries the full stored `defaults`. Push (no `request_id`) is sent right after `auth_ok`; `defaults` is required there.
+    DEPRECATED: сервер отдаёт постоянные значения, запись отклоняет. Request without `defaults` = read (any user). Request with `defaults` = write (manager only, else error `forbidden`); `defaults.dataset` is required on write. The response always carries the full stored `defaults`. Push (no `request_id`) is sent right after `auth_ok`; `defaults` is required there.
     """
 
     channel: Literal["config"]
@@ -3902,7 +4045,7 @@ class ConfigDefaultsMessage(TypedDict):
 
 class ConfigError(TypedDict):
     """
-    `item` is populated on a refused settings/defaults mutation: the authoritative current server state (a `settings` object for afbws.config.settings.v1, a `defaults` object for afbws.config.defaults.v1); the client applies it and shows `message`.
+    `item` is populated on a refused settings/defaults/system mutation: the authoritative current server state (a `settings` object for afbws.config.settings.v1, a `defaults` object for afbws.config.defaults.v1, a `settings` object of afbws.config.system.v1); the client applies it and shows `message`.
     """
 
     channel: Literal["config"]
@@ -3926,22 +4069,10 @@ class ConfigHelp(TypedDict):
 
 
 class ConfigInterface(TypedDict):
-    layout: NotRequired[ConfigLayout]
     snow_mode: NotRequired[bool]
     settings_storage: NotRequired[Literal["server", "local"]]
-    chart_type: NotRequired[Literal["candles", "bars"]]
-    smart_alarms: NotRequired[bool]
-    preset_timeframes: NotRequired[PresetTimeframes]
     chart_toolbar: NotRequired[ConfigV1ChartToolbar]
-    services_filters: NotRequired[ConfigV1ServicesFilters]
-    trade_plan_default_capital_rub: NotRequired[float]
     futures_days_to_expiration: NotRequired[int]
-
-
-class ConfigLayout(TypedDict):
-    offset_right: NotRequired[int]
-    offset_top: NotRequired[int]
-    debug_mode: NotRequired[bool]
 
 
 class ConfigProfile(TypedDict):
@@ -3979,7 +4110,7 @@ class ConfigRoles(TypedDict):
 
 class ConfigSettings(TypedDict):
     """
-    Request without `settings` = read. Request with `settings` = partial write (blocks `profile`/`interface`/`dataset`/`dashboard` deep-merged, `trade` replaced whole; `profile.notify_system` from a non-manager is ignored). The response (same `request_id`) always carries the full stored `settings`. Push (no `request_id`) carries the full `settings`, sent right after `auth_ok`; `settings` is required there. Refusal: `afbws.config.error.v1` with `item` = current settings.
+    Request without `settings` = read. Request with `settings` = partial patch: every block is merged field by field, lists are replaced whole, a field the user has not changed is not stored (`profile.notify_system` from a non-manager is ignored). The response (same `request_id`) always carries the full stored `settings`. Push (no `request_id`) carries the full `settings`, sent right after `auth_ok`; `settings` is required there. Refusal: `afbws.config.error.v1` with `item` = current settings.
     """
 
     channel: Literal["config"]
@@ -3990,7 +4121,7 @@ class ConfigSettings(TypedDict):
 
 class ConfigSettingsV1(TypedDict):
     """
-    Canon of the user settings carried by `afbws.config.settings.v1` (root = the `settings` object) and of the platform defaults carried by `afbws.config.defaults.v1` (`$defs/defaults`). Replaces the parked `draft/` schemas and the legacy `settings` channel payload. Every property is optional: the on-disk user file stores only what the user overrode and a write is a partial patch (blocks `profile`/`interface`/`dataset`/`dashboard`/`form`/`participants`/`bonds` are deep-merged (arrays such as `participants.columns` are replaced whole), `trade` is replaced whole). Not part of the payload any more: `limits` (travels in `auth_ok`), `favorites` (channel `instrument`), `indicators`/`primitives` (channel `gp`), alarms/tradeplans (their own channels). Booleans are real JSON booleans.
+    Canon of the user settings carried by `afbws.config.settings.v1` (root = the `settings` object) and of the platform defaults carried by `afbws.config.defaults.v1` (`$defs/defaults`). Replaces the parked `draft/` schemas and the legacy `settings` channel payload. Every property is optional: the on-disk user file stores only what the user overrode and a write is a partial patch: every block is merged field by field, lists (such as `participants.columns`) are replaced whole, and a field the user has not changed is not stored. Not part of the payload any more: `limits` (travels in `auth_ok`), `favorites` (channel `instrument`), `indicators`/`primitives` (channel `gp`), alarms/tradeplans (their own channels). Booleans are real JSON booleans.
     """
 
     profile: NotRequired[ConfigProfile]
@@ -4001,6 +4132,25 @@ class ConfigSettingsV1(TypedDict):
     form: NotRequired[ConfigV1Form]
     participants: NotRequired[ConfigV1Participants]
     bonds: NotRequired[ConfigV1Bonds]
+
+
+class ConfigSystem(TypedDict):
+    """
+    Request without `settings` = read; with `settings` = write of the sent fields only (merged field by field; `candles.sources` — period by period, the list of a period is replaced whole). The response always carries all five blocks with every field. Refusal: `afbws.config.error.v1` with `item` = current settings. Non-manager: error `forbidden`. Changes apply without a restart, except `connection.ping_*`.
+    """
+
+    channel: Literal["config"]
+    schema: Literal["afbws.config.system.v1"]
+    request_id: AfbwsCommonV1RequestId
+    settings: NotRequired[ConfigSystemSettings]
+
+
+class ConfigSystemSettings(TypedDict):
+    expiration: NotRequired[Expiration]
+    connection: NotRequired[Connection]
+    candles: NotRequired[Candles]
+    freshness: NotRequired[Freshness]
+    notify: NotRequired[Notify]
 
 
 class ConfigToken1(TypedDict):
@@ -4038,12 +4188,12 @@ ConfigChannelV1Message: TypeAlias = (
     | ConfigHelp
     | ConfigRoles
     | ConfigToken
+    | ConfigSystem
     | ConfigError
 )
 
 
 class ConfigTrade(TypedDict):
-    default_connector: NotRequired[str]
     default_risk_pct: NotRequired[float]
     notify: NotRequired[ConfigV1TradeNotify]
     chart_deal_markers: NotRequired[bool]
@@ -4051,7 +4201,7 @@ class ConfigTrade(TypedDict):
 
 class ConfigV1Bonds(TypedDict):
     """
-    Notification preferences of the bond portfolios (capability `bonds`). Deep-merged on write like `interface`.
+    Не хранится: принимается от старых клиентов и отбрасывается.
     """
 
     notice_days: NotRequired[int]
@@ -4079,9 +4229,9 @@ class ConfigV1Form(TypedDict):
     Stored here when `interface.settings_storage` is `server`; otherwise the same keys (`form.<service>.<name>`) live in localStorage.
     """
 
-    alarms: NotRequired[Alarms1]
+    alarms: NotRequired[Alarms]
     primitives: NotRequired[Primitives]
-    plans: NotRequired[Plans1]
+    plans: NotRequired[Plans]
     participants: NotRequired[Participants]
 
 
@@ -4096,12 +4246,6 @@ class ConfigV1Participants(TypedDict):
     bubble: NotRequired[Bubble]
 
 
-class ConfigV1ServicesFilters(TypedDict):
-    instruments: NotRequired[Instruments]
-    alarms: NotRequired[Alarms]
-    plans: NotRequired[Plans]
-
-
 class ConfigV1TradeNotify(TypedDict):
     trigger: NotRequired[bool]
     order_placed: NotRequired[bool]
@@ -4109,6 +4253,14 @@ class ConfigV1TradeNotify(TypedDict):
     position: NotRequired[bool]
     close: NotRequired[bool]
     link: NotRequired[bool]
+
+
+class Connection(TypedDict):
+    session_days: NotRequired[int]
+    auth_timeout_sec: NotRequired[float]
+    send_timeout_sec: NotRequired[float]
+    ping_interval_sec: NotRequired[float]
+    ping_timeout_sec: NotRequired[float]
 
 
 class Create(TypedDict):
@@ -4152,7 +4304,10 @@ class DaemonStatusPayload(TypedDict):
     changes: NotRequired[list[Change]]
 
 
-class Dataset(TypedDict):
+Dataset: TypeAlias = str
+
+
+class Dataset1(TypedDict):
     dataset_id: GpV2DatasetId
     instrument: DealInstrument
     as_of: str
@@ -4174,7 +4329,7 @@ class DatasetUpdatePayload(TypedDict):
     AFB-pushed feed of dataset series values so BF can evaluate `condition.v1.json`'s dataset operator itself — BF has no exchange/Algopack access of its own and never will (the Algopack token is IP-bound to AFB). `dataset_id` is the id of a real dataset series (`gp.v2.json#/$defs/dataset`, the same id the condition carries); AFB itself translates dataset_id -> series field -> value, BF looks the value up by (dataset_id, ticker) and knows nothing about fields. SNAPSHOT SEMANTICS: `datasets` is the FULL current set of records this AFB wants this BF to hold, never a diff — on receipt BF REPLACES its entire dataset cache for the connection with this array (replace-all, not merge); a record absent from a later dataset.update is gone, not merely unchanged. An empty `datasets` array is valid and means 'nothing needed' (clears the cache). AFB derives which (dataset_id, instrument) pairs are needed from the dataset conditions on deals currently published to this BF (every leg — entry/stop_loss/take_profit, both left and right sides of the comparison) and resolves exchange-side keying itself (e.g. a futures position dataset is keyed by the underlying asset, not the contract code) — BF must not attempt to re-derive or re-key this.
     """
 
-    datasets: list[Dataset]
+    datasets: list[Dataset1]
 
 
 class Day(TypedDict):
@@ -5540,6 +5695,12 @@ class ExchangeFee(TypedDict):
     currency: str
 
 
+class Expiration(TypedDict):
+    warning_days: NotRequired[int]
+    enabled: NotRequired[bool]
+    notify: NotRequired[bool]
+
+
 FavoritePreset: TypeAlias = str
 
 
@@ -5579,6 +5740,13 @@ class Frame(TypedDict):
 
     width: int
     height: int
+
+
+class Freshness(TypedDict):
+    enabled: NotRequired[bool]
+    interval_sec: NotRequired[float]
+    candles_lag_min: NotRequired[float]
+    positions_lag_min: NotRequired[float]
 
 
 Gap = TypedDict(
@@ -5974,10 +6142,6 @@ Id: TypeAlias = str
 class Instrument(TypedDict):
     shortname: NotRequired[str]
     secname: NotRequired[str]
-
-
-class Instruments(TypedDict):
-    markets: NotRequired[list[str]]
 
 
 IssIssColumnsV1Root: TypeAlias = Any
@@ -6846,6 +7010,13 @@ class NotificationSystemV1Root(TypedDict):
     timestamp: NotRequired[str]
 
 
+class Notify(TypedDict):
+    down_after_min: NotRequired[float]
+    stale_after_min: NotRequired[float]
+    recover_after_min: NotRequired[float]
+    repeat_critical_min: NotRequired[float]
+
+
 class Operation(TypedDict):
     deal_id: str
     revision: int
@@ -7156,10 +7327,6 @@ Period = TypedDict(
 
 
 class Plans(TypedDict):
-    statuses: NotRequired[list[str]]
-
-
-class Plans1(TypedDict):
     auto_execute: NotRequired[bool]
     editor_left: NotRequired[bool]
     hide_on_share: NotRequired[bool]
@@ -7215,13 +7382,6 @@ class PositionOpenedPayload(TypedDict):
         str | float | int | bool | dict[str, Any] | list[Any] | None
     ]
     symbol: NotRequired[str]
-
-
-class PresetTimeframes(TypedDict):
-    positions: NotRequired[str]
-    trades: NotRequired[str]
-    hhi: NotRequired[str]
-    orders: NotRequired[str]
 
 
 class PriceRange(TypedDict):
@@ -7484,6 +7644,10 @@ class Slot(TypedDict):
 
 
 class Sort(TypedDict):
+    """
+    Не хранится: принимается от старых клиентов и отбрасывается.
+    """
+
     column: NotRequired[str]
     direction: NotRequired[Literal["asc", "desc"]]
 
@@ -7494,6 +7658,15 @@ class Subscription(TypedDict):
 
 
 SupportItem: TypeAlias = str
+
+
+class SwitchTimeoutSec(TypedDict):
+    """
+    Сколько ждать источник свечей, прежде чем обратиться к следующему, секунд.
+    """
+
+    finam: NotRequired[float]
+    moex: NotRequired[float]
 
 
 class Target(TypedDict):

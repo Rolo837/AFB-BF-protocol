@@ -1,0 +1,5 @@
+{
+  "channel": "config",
+  "schema": "afbws.config.system.v1",
+  "request_id": "sy-1"
+}

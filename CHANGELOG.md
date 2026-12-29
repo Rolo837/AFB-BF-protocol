@@ -9,8 +9,14 @@
 ## Unreleased
 
 ### Added
+- Канал catalog: операции sections (секции рынка и борды: чтение и правка) и boards (борды секции по данным ISS).
+- Канал config: операция system — настройки сервера, только персонал.
+- accessLimits: max_virtual_accounts — предел незакрытых виртуальных счетов.
+- config.v1: participants.bubble.size.
 
 ### Changed
+- config.v1: убраны поля, которые никто не читает; запись настроек сливается по полям во всех блоках.
+- config.channel: операция defaults устарела — сервер отдаёт постоянные значения, запись отклоняет.
 
 ### Fixed
 

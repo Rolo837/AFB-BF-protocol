@@ -3,7 +3,7 @@
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/config.channel.v1.json",
   "x-afbws-support-id": "afbws.config.channel.v1",
   "title": "config channel — schema-first (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.config.channel.v1). Replaces the legacy `settings`, `help` and `setup` channels (no fallback). Same convention as afbws.market/afbws.gp: ONE schema id per message (`afbws.config.<op>.v1`, no .request/.response/.push suffixes); the same schema is the request, its response and, where documented, a server push. A message WITHOUT `request_id` is a server push. A failed request is answered with `afbws.config.error.v1`; a refused mutation of settings/defaults carries the authoritative current state in `error.item` (the client must apply it and show `message`) — there is no `rejected` flag. Operations: `settings` (user settings), `defaults` (platform defaults; write is manager only), `help` (rendered markdown section), `roles` (manager only), `token` (manager only: MOEX / GetCourse API tokens, write-only). After `auth_ok` the server pushes `defaults` and `settings` without `request_id`. See AFB/docs/ws/config.md.",
+  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.config.channel.v1). Replaces the legacy `settings`, `help` and `setup` channels (no fallback). Same convention as afbws.market/afbws.gp: ONE schema id per message (`afbws.config.<op>.v1`, no .request/.response/.push suffixes); the same schema is the request, its response and, where documented, a server push. A message WITHOUT `request_id` is a server push. A failed request is answered with `afbws.config.error.v1`; a refused mutation of settings/defaults carries the authoritative current state in `error.item` (the client must apply it and show `message`) — there is no `rejected` flag. Operations: `settings` (user settings), `defaults` (platform defaults; write is manager only), `help` (rendered markdown section), `roles` (manager only), `token` (manager only: MOEX / GetCourse API tokens, write-only), `system` (manager only: server settings of the whole installation). After `auth_ok` the server pushes `defaults` and `settings` without `request_id`. See AFB/docs/ws/config.md.",
   "type": "object",
   "oneOf": [
     { "$ref": "#/$defs/settings" },
@@ -11,13 +11,14 @@
     { "$ref": "#/$defs/help" },
     { "$ref": "#/$defs/roles" },
     { "$ref": "#/$defs/token" },
+    { "$ref": "#/$defs/system" },
     { "$ref": "#/$defs/error" }
   ],
   "$defs": {
     "settings": {
       "type": "object",
       "title": "afbws.config.settings.v1 — user settings (request / response / server push).",
-      "description": "Request without `settings` = read. Request with `settings` = partial write (blocks `profile`/`interface`/`dataset`/`dashboard` deep-merged, `trade` replaced whole; `profile.notify_system` from a non-manager is ignored). The response (same `request_id`) always carries the full stored `settings`. Push (no `request_id`) carries the full `settings`, sent right after `auth_ok`; `settings` is required there. Refusal: `afbws.config.error.v1` with `item` = current settings.",
+      "description": "Request without `settings` = read. Request with `settings` = partial patch: every block is merged field by field, lists are replaced whole, a field the user has not changed is not stored (`profile.notify_system` from a non-manager is ignored). The response (same `request_id`) always carries the full stored `settings`. Push (no `request_id`) carries the full `settings`, sent right after `auth_ok`; `settings` is required there. Refusal: `afbws.config.error.v1` with `item` = current settings.",
       "required": ["channel", "schema"],
       "additionalProperties": false,
       "properties": {
@@ -36,7 +37,8 @@
     "defaults": {
       "type": "object",
       "title": "afbws.config.defaults.v1 — platform default settings (request / response / server push).",
-      "description": "Request without `defaults` = read (any user). Request with `defaults` = write (manager only, else error `forbidden`); `defaults.dataset` is required on write. The response always carries the full stored `defaults`. Push (no `request_id`) is sent right after `auth_ok`; `defaults` is required there.",
+      "deprecated": true,
+      "description": "DEPRECATED: сервер отдаёт постоянные значения, запись отклоняет. Request without `defaults` = read (any user). Request with `defaults` = write (manager only, else error `forbidden`); `defaults.dataset` is required on write. The response always carries the full stored `defaults`. Push (no `request_id`) is sent right after `auth_ok`; `defaults` is required there.",
       "required": ["channel", "schema"],
       "additionalProperties": false,
       "properties": {
@@ -143,10 +145,89 @@
         { "required": ["ok"] }
       ]
     },
+    "system": {
+      "type": "object",
+      "title": "afbws.config.system.v1 — server settings of the installation (request / response), manager only.",
+      "description": "Request without `settings` = read; with `settings` = write of the sent fields only (merged field by field; `candles.sources` — period by period, the list of a period is replaced whole). The response always carries all five blocks with every field. Refusal: `afbws.config.error.v1` with `item` = current settings. Non-manager: error `forbidden`. Changes apply without a restart, except `connection.ping_*`.",
+      "required": ["channel", "schema", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "channel": { "const": "config" },
+        "schema": { "const": "afbws.config.system.v1" },
+        "request_id": { "$ref": "common.v1.json#/$defs/requestId" },
+        "settings": { "$ref": "#/$defs/systemSettings" }
+      }
+    },
+    "systemSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expiration": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "warning_days": { "type": "integer", "minimum": 0, "description": "За сколько дней до экспирации предупреждать; порог по умолчанию у пользователей без своего значения." },
+            "enabled": { "type": "boolean", "description": "Выполнять уборку по экспирации деривативов." },
+            "notify": { "type": "boolean", "description": "Уведомлять пользователей о приближающейся экспирации." }
+          }
+        },
+        "connection": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "session_days": { "type": "integer", "minimum": 1, "description": "Сколько дней живёт сессия входа с последнего обращения." },
+            "auth_timeout_sec": { "type": "number", "exclusiveMinimum": 0, "description": "Сколько ждать авторизации нового соединения, секунд." },
+            "send_timeout_sec": { "type": "number", "exclusiveMinimum": 0, "description": "Сколько ждать отправки сообщения клиенту, секунд." },
+            "ping_interval_sec": { "type": "number", "exclusiveMinimum": 0, "description": "Период ping соединения, секунд; действует после перезапуска сервера." },
+            "ping_timeout_sec": { "type": "number", "exclusiveMinimum": 0, "description": "Сколько ждать ответа на ping, секунд; действует после перезапуска сервера." }
+          }
+        },
+        "candles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sources": {
+              "type": "object",
+              "additionalProperties": { "type": "array", "uniqueItems": true, "items": { "enum": ["moex", "finam"] } },
+              "description": "Порядок источников свечей по периодам."
+            },
+            "switch_timeout_sec": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Сколько ждать источник свечей, прежде чем обратиться к следующему, секунд.",
+              "properties": {
+                "finam": { "type": "number", "exclusiveMinimum": 0, "description": "Ожидание Finam, секунд." },
+                "moex": { "type": "number", "exclusiveMinimum": 0, "description": "Ожидание MOEX, секунд." }
+              }
+            }
+          }
+        },
+        "freshness": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean", "description": "Контролировать свежесть данных." },
+            "interval_sec": { "type": "number", "exclusiveMinimum": 0, "description": "Период проверки свежести, секунд." },
+            "candles_lag_min": { "type": "number", "exclusiveMinimum": 0, "description": "Отставание свечей, после которого данные считаются устаревшими, минут." },
+            "positions_lag_min": { "type": "number", "exclusiveMinimum": 0, "description": "Отставание позиций, после которого данные считаются устаревшими, минут." }
+          }
+        },
+        "notify": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "down_after_min": { "type": "number", "exclusiveMinimum": 0, "description": "Через сколько минут недоступности источника слать уведомление." },
+            "stale_after_min": { "type": "number", "exclusiveMinimum": 0, "description": "Через сколько минут устаревших данных слать уведомление." },
+            "recover_after_min": { "type": "number", "exclusiveMinimum": 0, "description": "Сколько минут работы нужно, чтобы считать источник восстановившимся." },
+            "repeat_critical_min": { "type": "number", "exclusiveMinimum": 0, "description": "Период повтора критического уведомления, минут." }
+          }
+        }
+      }
+    },
     "error": {
       "type": "object",
       "title": "afbws.config.error.v1 — typed error for a whole request (server -> client).",
-      "description": "`item` is populated on a refused settings/defaults mutation: the authoritative current server state (a `settings` object for afbws.config.settings.v1, a `defaults` object for afbws.config.defaults.v1); the client applies it and shows `message`.",
+      "description": "`item` is populated on a refused settings/defaults/system mutation: the authoritative current server state (a `settings` object for afbws.config.settings.v1, a `defaults` object for afbws.config.defaults.v1, a `settings` object of afbws.config.system.v1); the client applies it and shows `message`.",
       "required": ["channel", "schema", "code", "message"],
       "additionalProperties": false,
       "properties": {

@@ -1,0 +1,16 @@
+{
+  "channel": "catalog",
+  "schema": "afbws.catalog.boards.v1",
+  "request_id": "bo-1",
+  "section": "stock",
+  "boards": [
+    {
+      "board": "TQBR",
+      "title": "Т+: Акции и ДР"
+    },
+    {
+      "board": "TQTF",
+      "title": "Т+: ETF"
+    }
+  ]
+}

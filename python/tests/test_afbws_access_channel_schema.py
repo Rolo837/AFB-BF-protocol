@@ -729,3 +729,11 @@ def test_error_codes(registry):
     _bad(v, {**msg, "code": "limit_exceeded"})
     _bad(v, {**msg, "code": "bf_offline"})
     _bad(v, {**msg, "item": {}})
+
+
+def test_access_limits_require_max_virtual_accounts(registry):
+    v = _v(_COMMON_ID, "access", registry)
+    lim = dict(_access()["limits"])
+    _ok(v, _access(limits={**lim, "max_virtual_accounts": 0}))
+    _bad(v, _access(limits={**lim, "max_virtual_accounts": -1}))
+    _bad(v, _access(limits={k: x for k, x in lim.items() if k != "max_virtual_accounts"}))
