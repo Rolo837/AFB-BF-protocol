@@ -3,7 +3,7 @@
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/catalog.channel.v1.json",
   "x-afbws-support-id": "afbws.catalog.channel.v1",
   "title": "catalog channel — schema-first, MANAGER ONLY (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.catalog.channel.v1). The asset manager's own channel; replaces the manager half of afbws.instrument (`catalog`, `pool`, `inventory`, `commit`, `refresh`, `sources`), which is left untouched. Same convention as afbws.alarm/afbws.gp/afbws.config: ONE schema id per message (`afbws.catalog.<op>.v1`), the same schema is the request, its response and, for `refresh`, a server push; a message WITHOUT `request_id` is a server push; a failed request is answered with `afbws.catalog.error.v1`. Every non-manager request -> error `forbidden`. Any list is capped at 100 items. Operations: `snapshot`, `symbols`, `support`, `commit`, `refresh`. See AFB/docs/ws/catalog.md.",
+  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.catalog.channel.v1). The asset manager's own channel; replaces the manager half of afbws.instrument (`catalog`, `pool`, `inventory`, `commit`, `refresh`, `sources`), which is left untouched. Same convention as afbws.alarm/afbws.gp/afbws.config: ONE schema id per message (`afbws.catalog.<op>.v1`), the same schema is the request, its response and, for `refresh`, a server push; a message WITHOUT `request_id` is a server push; a failed request is answered with `afbws.catalog.error.v1`. Every non-manager request -> error `forbidden`. Request lists and `symbols` rows are capped at 100 items. Operations: `snapshot`, `symbols`, `support`, `commit`, `refresh`, `sections`, `boards`. See AFB/docs/ws/catalog.md.",
   "type": "object",
   "oneOf": [
     {
@@ -20,6 +20,12 @@
     },
     {
       "$ref": "#/$defs/refresh"
+    },
+    {
+      "$ref": "#/$defs/sections"
+    },
+    {
+      "$ref": "#/$defs/boards"
     },
     {
       "$ref": "#/$defs/error"
@@ -1177,6 +1183,136 @@
           }
         }
       ]
+    },
+    "sectionDataset": {
+      "type": "object",
+      "required": ["dataset", "enabled"],
+      "additionalProperties": false,
+      "properties": {
+        "dataset": { "type": "string", "minLength": 1 },
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "sectionBoard": {
+      "type": "object",
+      "required": ["board", "title", "currency", "distressed", "instruments"],
+      "additionalProperties": false,
+      "properties": {
+        "board": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "currency": { "type": ["string", "null"], "description": "Bonds only: the currency of the face value this board is for." },
+        "distressed": { "type": "boolean", "description": "Bonds only: the board of defaulted papers." },
+        "instruments": { "type": "integer", "minimum": 0, "description": "Number of active instruments of the board (for the delete confirmation)." }
+      }
+    },
+    "sectionRow": {
+      "type": "object",
+      "required": ["section", "title", "datasets", "control_keys", "boards"],
+      "additionalProperties": false,
+      "properties": {
+        "section": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "datasets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/sectionDataset" },
+          "description": "Every dataset the section is able to collect, in the backend's order."
+        },
+        "control_keys": {
+          "type": "array",
+          "items": { "$ref": "common.v1.json#/$defs/instrumentKey" },
+          "description": "Instruments of the data freshness control; the order matters."
+        },
+        "boards": { "type": "array", "items": { "$ref": "#/$defs/sectionBoard" }, "description": "Ordered by rank; the first one is the default board." }
+      }
+    },
+    "sectionUpdate": {
+      "type": "object",
+      "required": ["section"],
+      "additionalProperties": false,
+      "description": "A list that is sent replaces the stored one; an omitted list is left unchanged.",
+      "properties": {
+        "section": { "type": "string", "minLength": 1 },
+        "datasets": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1 } },
+        "control_keys": { "type": "array", "maxItems": 100, "items": { "$ref": "common.v1.json#/$defs/instrumentKey" } }
+      }
+    },
+    "boardAdd": {
+      "type": "object",
+      "required": ["section", "board"],
+      "additionalProperties": false,
+      "properties": {
+        "section": { "type": "string", "minLength": 1 },
+        "board": { "type": "string", "minLength": 1 },
+        "currency": { "type": "string", "minLength": 1, "description": "`bonds` only: the currency of the face value (not RUB, not taken by another board)." },
+        "distressed": { "type": "boolean", "description": "`bonds` only." }
+      }
+    },
+    "boardRef": {
+      "type": "object",
+      "required": ["section", "board"],
+      "additionalProperties": false,
+      "properties": {
+        "section": { "type": "string", "minLength": 1 },
+        "board": { "type": "string", "minLength": 1 }
+      }
+    },
+    "sections": {
+      "type": "object",
+      "title": "afbws.catalog.sections.v1 — market sections and boards (request / response)",
+      "description": "Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.",
+      "required": ["channel", "schema", "request_id"],
+      "additionalProperties": false,
+      "properties": {
+        "channel": { "const": "catalog" },
+        "schema": { "const": "afbws.catalog.sections.v1" },
+        "request_id": { "$ref": "common.v1.json#/$defs/requestId" },
+        "base_revision": { "type": "integer", "minimum": 0 },
+        "update": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/sectionUpdate" } },
+        "add_boards": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/boardAdd" } },
+        "delete_boards": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/boardRef" } },
+        "revision": { "type": "integer", "minimum": 0 },
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/sectionRow" } }
+      },
+      "oneOf": [
+        {
+          "maxProperties": 3,
+          "not": { "anyOf": [{ "required": ["base_revision"] }, { "required": ["revision"] }, { "required": ["sections"] }] }
+        },
+        {
+          "required": ["base_revision"],
+          "anyOf": [{ "required": ["update"] }, { "required": ["add_boards"] }, { "required": ["delete_boards"] }],
+          "not": { "anyOf": [{ "required": ["revision"] }, { "required": ["sections"] }] }
+        },
+        {
+          "required": ["revision", "sections"],
+          "not": { "anyOf": [{ "required": ["base_revision"] }, { "required": ["update"] }, { "required": ["add_boards"] }, { "required": ["delete_boards"] }] }
+        }
+      ]
+    },
+    "boards": {
+      "type": "object",
+      "title": "afbws.catalog.boards.v1 — boards of a section traded according to ISS (request / response)",
+      "description": "Request: `section`. Response: `section` and `boards[]` in ISS order; boards already added are not excluded. ISS did not answer: error `source_unavailable`. Manager only.",
+      "required": ["channel", "schema", "request_id", "section"],
+      "additionalProperties": false,
+      "properties": {
+        "channel": { "const": "catalog" },
+        "schema": { "const": "afbws.catalog.boards.v1" },
+        "request_id": { "$ref": "common.v1.json#/$defs/requestId" },
+        "section": { "type": "string", "minLength": 1 },
+        "boards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["board", "title"],
+            "additionalProperties": false,
+            "properties": {
+              "board": { "type": "string", "minLength": 1 },
+              "title": { "type": "string" }
+            }
+          }
+        }
+      }
     },
     "error": {
       "type": "object",

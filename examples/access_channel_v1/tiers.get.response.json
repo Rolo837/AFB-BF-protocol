@@ -19,7 +19,8 @@
         "max_primitives_per_user": 1000,
         "max_sets": 100,
         "max_favorite_colors": 5,
-        "max_connectors": 2
+        "max_connectors": 2,
+        "max_virtual_accounts": 3
       }
     },
     {
@@ -37,7 +38,8 @@
         "max_primitives_per_user": 1000,
         "max_sets": 100,
         "max_favorite_colors": 5,
-        "max_connectors": 2
+        "max_connectors": 2,
+        "max_virtual_accounts": 3
       }
     },
     {
@@ -54,7 +56,8 @@
         "max_primitives_per_user": 100,
         "max_sets": 20,
         "max_favorite_colors": 5,
-        "max_connectors": 2
+        "max_connectors": 2,
+        "max_virtual_accounts": 3
       }
     },
     {
@@ -68,7 +71,8 @@
         "max_primitives_per_user": 20,
         "max_sets": 3,
         "max_favorite_colors": 1,
-        "max_connectors": 2
+        "max_connectors": 2,
+        "max_virtual_accounts": 3
       }
     },
     {
@@ -82,7 +86,8 @@
         "max_primitives_per_user": 20,
         "max_sets": 3,
         "max_favorite_colors": 1,
-        "max_connectors": 2
+        "max_connectors": 2,
+        "max_virtual_accounts": 3
       }
     }
   ]

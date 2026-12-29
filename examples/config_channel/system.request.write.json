@@ -1,0 +1,17 @@
+{
+  "channel": "config",
+  "schema": "afbws.config.system.v1",
+  "request_id": "sy-2",
+  "settings": {
+    "expiration": {
+      "warning_days": 3
+    },
+    "candles": {
+      "sources": {
+        "5min": [
+          "moex"
+        ]
+      }
+    }
+  }
+}

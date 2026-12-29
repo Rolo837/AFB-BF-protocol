@@ -207,7 +207,6 @@ const NAMED_DEF_SCHEMAS = {
   },
   "config.v1.json": {
     profile: "ConfigProfile",
-    layout: "ConfigLayout",
     interface: "ConfigInterface",
     dataset: "ConfigDataset",
     dashboard: "ConfigDashboard",
@@ -221,6 +220,8 @@ const NAMED_DEF_SCHEMAS = {
     roles: "ConfigRoles",
     roleTier: "ConfigRoleTier",
     token: "ConfigToken",
+    system: "ConfigSystem",
+    systemSettings: "ConfigSystemSettings",
     error: "ConfigError",
   },
   "afbws/screener.channel.v1.json": {

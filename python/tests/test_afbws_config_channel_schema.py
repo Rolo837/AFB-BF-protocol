@@ -3,6 +3,9 @@
 Validated as dict literals against the channel schema's $defs."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 CONFIG_CHANNEL_ID = "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/config.channel.v1.json"
@@ -211,3 +214,63 @@ def test_channel_root_oneof_routes_by_schema(registry):
     root.validate(_msg("token", request_id="r1", kind="moex", ok=True))
     with pytest.raises(Exception):
         root.validate({"channel": "config", "schema": "afbws.config.nope.v1"})
+
+
+EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "config_channel"
+
+
+def test_system_read_patch_and_examples(registry):
+    v = _validator("system", registry)
+    v.validate(_msg("system", request_id="r1"))
+    v.validate(_msg("system", request_id="r1", settings={}))
+    v.validate(_msg("system", request_id="r1", settings={"expiration": {"warning_days": 0}}))
+    v.validate(_msg("system", request_id="r1", settings={"candles": {"sources": {"5min": ["finam", "moex"]}}}))
+    v.validate(_msg("system", request_id="r1", settings={"candles": {"switch_timeout_sec": {"moex": 1.5}}}))
+    root = _validator("system", registry)
+    files = sorted(EXAMPLES.glob("*.json"))
+    assert len(files) == 3
+    for path in files:
+        root.validate(json.loads(path.read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize("settings", [
+    {"unknown": {}},
+    {"expiration": {"warning_days": -1}},
+    {"expiration": {"dry_run": True}},
+    {"connection": {"session_days": 0}},
+    {"connection": {"send_timeout_sec": 0}},
+    {"candles": {"sources": {"5min": ["moex", "moex"]}}},
+    {"candles": {"sources": {"5min": ["alfa"]}}},
+    {"candles": {"switch_timeout_sec": {"finam": 0}}},
+    {"freshness": {"enabled": "yes"}},
+    {"notify": {"down_after_min": 0}},
+])
+def test_system_rejects(registry, settings):
+    with pytest.raises(Exception):
+        _validator("system", registry).validate(_msg("system", request_id="r1", settings=settings))
+
+
+def test_system_requires_request_id(registry):
+    with pytest.raises(Exception):
+        _validator("system", registry).validate(_msg("system"))
+
+
+def test_participants_bubble_size(registry):
+    v = _validator("settings", registry)
+    for size in ("same", "volume", "openinterest"):
+        v.validate(_msg("settings", request_id="r1", settings={"participants": {"bubble": {"size": size}}}))
+    with pytest.raises(Exception):
+        v.validate(_msg("settings", request_id="r1", settings={"participants": {"bubble": {"size": "big"}}}))
+
+
+def test_old_client_dead_fields_still_pass(registry):
+    _validator("settings", registry).validate(_msg("settings", request_id="r1", settings={
+        "interface": {"layout": {"offset_top": 1}, "chart_type": "bars", "smart_alarms": True,
+                      "preset_timeframes": {"hhi": "1d"}, "services_filters": {}, "trade_plan_default_capital_rub": 1},
+        "dashboard": {"cols": 12, "breakpoints": {"lg": 12}},
+        "trade": {"default_connector": "bf-1"},
+        "bonds": {"notice_days": 14},
+        "dataset": {"hhi": {}},
+        "form": {"participants": {"size_by_volume": True}},
+        "participants": {"sort": {"column": "a", "direction": "asc"}},
+    }))

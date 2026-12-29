@@ -1,0 +1,67 @@
+{
+  "channel": "catalog",
+  "schema": "afbws.catalog.sections.v1",
+  "request_id": "se-2",
+  "revision": 13,
+  "sections": [
+    {
+      "section": "stock",
+      "title": "Акции",
+      "datasets": [
+        {
+          "dataset": "trades",
+          "enabled": true
+        },
+        {
+          "dataset": "hhi",
+          "enabled": true
+        },
+        {
+          "dataset": "obstats",
+          "enabled": false
+        }
+      ],
+      "control_keys": [
+        "MISX:TQBR:SBER"
+      ],
+      "boards": [
+        {
+          "board": "TQBR",
+          "title": "Т+: Акции и ДР",
+          "currency": null,
+          "distressed": false,
+          "instruments": 120
+        },
+        {
+          "board": "TQTF",
+          "title": "Т+: ETF",
+          "currency": null,
+          "distressed": false,
+          "instruments": 0
+        }
+      ]
+    },
+    {
+      "section": "bonds",
+      "title": "Облигации",
+      "datasets": [],
+      "control_keys": [],
+      "boards": [
+        {
+          "board": "TQCB",
+          "title": "Т+: Облигации",
+          "currency": null,
+          "distressed": false,
+          "instruments": 2500
+        },
+        {
+          "board": "TQOY",
+          "title": "Т+: Облигации (CNY)",
+          "currency": "CNY",
+          "distressed": false,
+          "instruments": 0
+        }
+      ]
+    }
+  ]
+}
