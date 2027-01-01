@@ -11,9 +11,15 @@
 ### Added
 
 ### Changed
-- Операции `catalog.sections`, `catalog.boards` и `config.system` — только администратору (описания схем)
 
 ### Fixed
+
+### Removed
+
+## v2.13.8 — 2027-01-02
+
+### Changed
+- Операции `catalog.sections`, `catalog.boards` и `config.system` — только администратору (описания схем)
 
 ### Removed
 - afbws.catalog.sections.v1: наборы данных секций (`sectionDataset`, `datasets` в строке секции и в `update`)
