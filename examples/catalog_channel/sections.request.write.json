@@ -6,10 +6,6 @@
   "update": [
     {
       "section": "stock",
-      "datasets": [
-        "trades",
-        "hhi"
-      ],
       "control_keys": [
         "MISX:TQBR:SBER"
       ]

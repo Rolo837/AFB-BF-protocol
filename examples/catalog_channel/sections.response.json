@@ -7,20 +7,6 @@
     {
       "section": "stock",
       "title": "Акции",
-      "datasets": [
-        {
-          "dataset": "trades",
-          "enabled": true
-        },
-        {
-          "dataset": "hhi",
-          "enabled": true
-        },
-        {
-          "dataset": "obstats",
-          "enabled": false
-        }
-      ],
       "control_keys": [
         "MISX:TQBR:SBER"
       ],
@@ -44,7 +30,6 @@
     {
       "section": "bonds",
       "title": "Облигации",
-      "datasets": [],
       "control_keys": [],
       "boards": [
         {

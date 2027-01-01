@@ -1,7 +1,7 @@
 # DO NOT EDIT BY HAND — generated from spec/schemas/ (via
 # spec/.generated/bundled-schema.json) by datamodel-codegen, invoked from
 # tools/generate.py. Run `afb-bf-protocol-generate` to regenerate.
-# source-hash: abefa4b13a8a1f04bb39024c55872dfdaeb96f26c6da72ef01145102c4e6b64d
+# source-hash: 3f47523f079231b433b43181273df1be305bc14f7d4d434c533701886c62df20
 
 from __future__ import annotations
 
@@ -1566,7 +1566,7 @@ class AfbwsCatalogChannelV1BoardRef(TypedDict):
 
 class AfbwsCatalogChannelV1Boards(TypedDict):
     """
-    Request: `section`. Response: `section` and `boards[]` in ISS order; boards already added are not excluded. ISS did not answer: error `source_unavailable`. Manager only.
+    Request: `section`. Response: `section` and `boards[]` in ISS order; boards already added are not excluded. ISS did not answer: error `source_unavailable`. Admin only.
     """
 
     channel: Literal["catalog"]
@@ -1829,15 +1829,9 @@ class AfbwsCatalogChannelV1SectionBoard(TypedDict):
     instruments: int
 
 
-class AfbwsCatalogChannelV1SectionDataset(TypedDict):
-    dataset: str
-    enabled: bool
-
-
 class AfbwsCatalogChannelV1SectionRow(TypedDict):
     section: str
     title: str
-    datasets: list[AfbwsCatalogChannelV1SectionDataset]
     control_keys: list[AfbwsCommonV1InstrumentKey]
     boards: list[AfbwsCatalogChannelV1SectionBoard]
 
@@ -1848,13 +1842,12 @@ class AfbwsCatalogChannelV1SectionUpdate(TypedDict):
     """
 
     section: str
-    datasets: NotRequired[list[Dataset]]
     control_keys: NotRequired[list[AfbwsCommonV1InstrumentKey]]
 
 
 class AfbwsCatalogChannelV1Sections1(TypedDict):
     """
-    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Admin only.
     """
 
     channel: Literal["catalog"]
@@ -1870,7 +1863,7 @@ class AfbwsCatalogChannelV1Sections1(TypedDict):
 
 class AfbwsCatalogChannelV1Sections2(TypedDict):
     """
-    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Admin only.
     """
 
     channel: Literal["catalog"]
@@ -1886,7 +1879,7 @@ class AfbwsCatalogChannelV1Sections2(TypedDict):
 
 class AfbwsCatalogChannelV1Sections3(TypedDict):
     """
-    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Admin only.
     """
 
     channel: Literal["catalog"]
@@ -1902,7 +1895,7 @@ class AfbwsCatalogChannelV1Sections3(TypedDict):
 
 class AfbwsCatalogChannelV1Sections4(TypedDict):
     """
-    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Admin only.
     """
 
     channel: Literal["catalog"]
@@ -1918,7 +1911,7 @@ class AfbwsCatalogChannelV1Sections4(TypedDict):
 
 class AfbwsCatalogChannelV1Sections5(TypedDict):
     """
-    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+    Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Admin only.
     """
 
     channel: Literal["catalog"]
@@ -4136,7 +4129,7 @@ class ConfigSettingsV1(TypedDict):
 
 class ConfigSystem(TypedDict):
     """
-    Request without `settings` = read; with `settings` = write of the sent fields only (merged field by field; `candles.sources` — period by period, the list of a period is replaced whole). The response always carries all five blocks with every field. Refusal: `afbws.config.error.v1` with `item` = current settings. Non-manager: error `forbidden`. Changes apply without a restart, except `connection.ping_*`.
+    Request without `settings` = read; with `settings` = write of the sent fields only (merged field by field; `candles.sources` — period by period, the list of a period is replaced whole). The response always carries all five blocks with every field. Refusal: `afbws.config.error.v1` with `item` = current settings. Admin only: anyone else gets error `forbidden`. Changes apply without a restart, except `connection.ping_*`.
     """
 
     channel: Literal["config"]
@@ -4304,10 +4297,7 @@ class DaemonStatusPayload(TypedDict):
     changes: NotRequired[list[Change]]
 
 
-Dataset: TypeAlias = str
-
-
-class Dataset1(TypedDict):
+class Dataset(TypedDict):
     dataset_id: GpV2DatasetId
     instrument: DealInstrument
     as_of: str
@@ -4329,7 +4319,7 @@ class DatasetUpdatePayload(TypedDict):
     AFB-pushed feed of dataset series values so BF can evaluate `condition.v1.json`'s dataset operator itself — BF has no exchange/Algopack access of its own and never will (the Algopack token is IP-bound to AFB). `dataset_id` is the id of a real dataset series (`gp.v2.json#/$defs/dataset`, the same id the condition carries); AFB itself translates dataset_id -> series field -> value, BF looks the value up by (dataset_id, ticker) and knows nothing about fields. SNAPSHOT SEMANTICS: `datasets` is the FULL current set of records this AFB wants this BF to hold, never a diff — on receipt BF REPLACES its entire dataset cache for the connection with this array (replace-all, not merge); a record absent from a later dataset.update is gone, not merely unchanged. An empty `datasets` array is valid and means 'nothing needed' (clears the cache). AFB derives which (dataset_id, instrument) pairs are needed from the dataset conditions on deals currently published to this BF (every leg — entry/stop_loss/take_profit, both left and right sides of the comparison) and resolves exchange-side keying itself (e.g. a futures position dataset is keyed by the underlying asset, not the contract code) — BF must not attempt to re-derive or re-key this.
     """
 
-    datasets: list[Dataset1]
+    datasets: list[Dataset]
 
 
 class Day(TypedDict):
@@ -5697,8 +5687,6 @@ class ExchangeFee(TypedDict):
 
 class Expiration(TypedDict):
     warning_days: NotRequired[int]
-    enabled: NotRequired[bool]
-    notify: NotRequired[bool]
 
 
 FavoritePreset: TypeAlias = str
@@ -5743,7 +5731,6 @@ class Frame(TypedDict):
 
 
 class Freshness(TypedDict):
-    enabled: NotRequired[bool]
     interval_sec: NotRequired[float]
     candles_lag_min: NotRequired[float]
     positions_lag_min: NotRequired[float]

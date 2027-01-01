@@ -1,7 +1,7 @@
 /**
  * DO NOT EDIT BY HAND — generated from spec/schemas/ (all *.json files) by
  * ts/tools/generate-models.mjs (invoked via `afb-bf-protocol-generate`).
- * source-hash: abefa4b13a8a1f04bb39024c55872dfdaeb96f26c6da72ef01145102c4e6b64d
+ * source-hash: 3f47523f079231b433b43181273df1be305bc14f7d4d434c533701886c62df20
  */
 
 /**
@@ -1232,7 +1232,7 @@ export type AfbwsBondsChannelV1_RatesSet = {
  */
 export type AfbwsBondsChannelV1_ScreenerColumns2 = never[];
 /**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.catalog.channel.v1). The asset manager's own channel; replaces the manager half of afbws.instrument (`catalog`, `pool`, `inventory`, `commit`, `refresh`, `sources`), which is left untouched. Same convention as afbws.alarm/afbws.gp/afbws.config: ONE schema id per message (`afbws.catalog.<op>.v1`), the same schema is the request, its response and, for `refresh`, a server push; a message WITHOUT `request_id` is a server push; a failed request is answered with `afbws.catalog.error.v1`. Every non-manager request -> error `forbidden`. Request lists and `symbols` rows are capped at 100 items. Operations: `snapshot`, `symbols`, `support`, `commit`, `refresh`, `sections`, `boards`. See AFB/docs/ws/catalog.md.
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.catalog.channel.v1). The asset manager's own channel; replaces the manager half of afbws.instrument (`catalog`, `pool`, `inventory`, `commit`, `refresh`, `sources`), which is left untouched. Same convention as afbws.alarm/afbws.gp/afbws.config: ONE schema id per message (`afbws.catalog.<op>.v1`), the same schema is the request, its response and, for `refresh`, a server push; a message WITHOUT `request_id` is a server push; a failed request is answered with `afbws.catalog.error.v1`. Every non-manager request -> error `forbidden`; `sections` and `boards` are admin only. Request lists and `symbols` rows are capped at 100 items. Operations: `snapshot`, `symbols`, `support`, `commit`, `refresh`, `sections`, `boards`. See AFB/docs/ws/catalog.md.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsCatalogChannelV1_Root".
@@ -1410,7 +1410,7 @@ export type AfbwsCatalogChannelV1_Refresh1 = {
   [k: string]: unknown;
 };
 /**
- * Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.
+ * Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Admin only.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsCatalogChannelV1_Sections".
@@ -1442,7 +1442,7 @@ export type AfbwsCatalogChannelV1_Sections1 = {
   [k: string]: unknown;
 };
 /**
- * Negotiated via auth.support/auth_ok.support (capability id afbws.config.channel.v1). Replaces the legacy `settings`, `help` and `setup` channels (no fallback). Same convention as afbws.market/afbws.gp: ONE schema id per message (`afbws.config.<op>.v1`, no .request/.response/.push suffixes); the same schema is the request, its response and, where documented, a server push. A message WITHOUT `request_id` is a server push. A failed request is answered with `afbws.config.error.v1`; a refused mutation of settings/defaults carries the authoritative current state in `error.item` (the client must apply it and show `message`) — there is no `rejected` flag. Operations: `settings` (user settings), `defaults` (platform defaults; write is manager only), `help` (rendered markdown section), `roles` (manager only), `token` (manager only: MOEX / GetCourse API tokens, write-only), `system` (manager only: server settings of the whole installation). After `auth_ok` the server pushes `defaults` and `settings` without `request_id`. See AFB/docs/ws/config.md.
+ * Negotiated via auth.support/auth_ok.support (capability id afbws.config.channel.v1). Replaces the legacy `settings`, `help` and `setup` channels (no fallback). Same convention as afbws.market/afbws.gp: ONE schema id per message (`afbws.config.<op>.v1`, no .request/.response/.push suffixes); the same schema is the request, its response and, where documented, a server push. A message WITHOUT `request_id` is a server push. A failed request is answered with `afbws.config.error.v1`; a refused mutation of settings/defaults carries the authoritative current state in `error.item` (the client must apply it and show `message`) — there is no `rejected` flag. Operations: `settings` (user settings), `defaults` (platform defaults; write is manager only), `help` (rendered markdown section), `roles` (manager only), `token` (manager only: MOEX / GetCourse API tokens, write-only), `system` (admin only: server settings of the whole installation). After `auth_ok` the server pushes `defaults` and `settings` without `request_id`. See AFB/docs/ws/config.md.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "ConfigChannelV1Message".
@@ -7350,10 +7350,6 @@ export interface AfbwsCatalogChannelV1_SectionUpdate {
   /**
    * @maxItems 100
    */
-  datasets?: string[];
-  /**
-   * @maxItems 100
-   */
   control_keys?: AfbwsCommonV1_InstrumentKey[];
 }
 /**
@@ -7388,10 +7384,6 @@ export interface AfbwsCatalogChannelV1_SectionRow {
   section: string;
   title: string;
   /**
-   * Every dataset the section is able to collect, in the backend's order.
-   */
-  datasets: AfbwsCatalogChannelV1_SectionDataset[];
-  /**
    * Instruments of the data freshness control; the order matters.
    */
   control_keys: AfbwsCommonV1_InstrumentKey[];
@@ -7399,14 +7391,6 @@ export interface AfbwsCatalogChannelV1_SectionRow {
    * Ordered by rank; the first one is the default board.
    */
   boards: AfbwsCatalogChannelV1_SectionBoard[];
-}
-/**
- * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
- * via the `definition` "AfbwsCatalogChannelV1_SectionDataset".
- */
-export interface AfbwsCatalogChannelV1_SectionDataset {
-  dataset: string;
-  enabled: boolean;
 }
 /**
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
@@ -7429,7 +7413,7 @@ export interface AfbwsCatalogChannelV1_SectionBoard {
   instruments: number;
 }
 /**
- * Request: `section`. Response: `section` and `boards[]` in ISS order; boards already added are not excluded. ISS did not answer: error `source_unavailable`. Manager only.
+ * Request: `section`. Response: `section` and `boards[]` in ISS order; boards already added are not excluded. ISS did not answer: error `source_unavailable`. Admin only.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "AfbwsCatalogChannelV1_Boards".
@@ -7847,7 +7831,7 @@ export interface ConfigRoleTier {
   [k: string]: unknown;
 }
 /**
- * Request without `settings` = read; with `settings` = write of the sent fields only (merged field by field; `candles.sources` — period by period, the list of a period is replaced whole). The response always carries all five blocks with every field. Refusal: `afbws.config.error.v1` with `item` = current settings. Non-manager: error `forbidden`. Changes apply without a restart, except `connection.ping_*`.
+ * Request without `settings` = read; with `settings` = write of the sent fields only (merged field by field; `candles.sources` — period by period, the list of a period is replaced whole). The response always carries all five blocks with every field. Refusal: `afbws.config.error.v1` with `item` = current settings. Admin only: anyone else gets error `forbidden`. Changes apply without a restart, except `connection.ping_*`.
  *
  * This interface was referenced by `_GeneratedRoot`'s JSON-Schema
  * via the `definition` "ConfigSystem".
@@ -7865,17 +7849,9 @@ export interface ConfigSystem {
 export interface ConfigSystemSettings {
   expiration?: {
     /**
-     * За сколько дней до экспирации предупреждать; порог по умолчанию у пользователей без своего значения.
+     * За сколько дней до экспирации предупреждать, 0 — не предупреждать; порог по умолчанию у пользователей без своего значения.
      */
     warning_days?: number;
-    /**
-     * Выполнять уборку по экспирации деривативов.
-     */
-    enabled?: boolean;
-    /**
-     * Уведомлять пользователей о приближающейся экспирации.
-     */
-    notify?: boolean;
   };
   connection?: {
     /**
@@ -7921,10 +7897,6 @@ export interface ConfigSystemSettings {
     };
   };
   freshness?: {
-    /**
-     * Контролировать свежесть данных.
-     */
-    enabled?: boolean;
     /**
      * Период проверки свежести, секунд.
      */

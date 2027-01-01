@@ -3,7 +3,7 @@
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/catalog.channel.v1.json",
   "x-afbws-support-id": "afbws.catalog.channel.v1",
   "title": "catalog channel — schema-first, MANAGER ONLY (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.catalog.channel.v1). The asset manager's own channel; replaces the manager half of afbws.instrument (`catalog`, `pool`, `inventory`, `commit`, `refresh`, `sources`), which is left untouched. Same convention as afbws.alarm/afbws.gp/afbws.config: ONE schema id per message (`afbws.catalog.<op>.v1`), the same schema is the request, its response and, for `refresh`, a server push; a message WITHOUT `request_id` is a server push; a failed request is answered with `afbws.catalog.error.v1`. Every non-manager request -> error `forbidden`. Request lists and `symbols` rows are capped at 100 items. Operations: `snapshot`, `symbols`, `support`, `commit`, `refresh`, `sections`, `boards`. See AFB/docs/ws/catalog.md.",
+  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.catalog.channel.v1). The asset manager's own channel; replaces the manager half of afbws.instrument (`catalog`, `pool`, `inventory`, `commit`, `refresh`, `sources`), which is left untouched. Same convention as afbws.alarm/afbws.gp/afbws.config: ONE schema id per message (`afbws.catalog.<op>.v1`), the same schema is the request, its response and, for `refresh`, a server push; a message WITHOUT `request_id` is a server push; a failed request is answered with `afbws.catalog.error.v1`. Every non-manager request -> error `forbidden`; `sections` and `boards` are admin only. Request lists and `symbols` rows are capped at 100 items. Operations: `snapshot`, `symbols`, `support`, `commit`, `refresh`, `sections`, `boards`. See AFB/docs/ws/catalog.md.",
   "type": "object",
   "oneOf": [
     {
@@ -1184,15 +1184,6 @@
         }
       ]
     },
-    "sectionDataset": {
-      "type": "object",
-      "required": ["dataset", "enabled"],
-      "additionalProperties": false,
-      "properties": {
-        "dataset": { "type": "string", "minLength": 1 },
-        "enabled": { "type": "boolean" }
-      }
-    },
     "sectionBoard": {
       "type": "object",
       "required": ["board", "title", "currency", "distressed", "instruments"],
@@ -1207,16 +1198,11 @@
     },
     "sectionRow": {
       "type": "object",
-      "required": ["section", "title", "datasets", "control_keys", "boards"],
+      "required": ["section", "title", "control_keys", "boards"],
       "additionalProperties": false,
       "properties": {
         "section": { "type": "string", "minLength": 1 },
         "title": { "type": "string" },
-        "datasets": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/sectionDataset" },
-          "description": "Every dataset the section is able to collect, in the backend's order."
-        },
         "control_keys": {
           "type": "array",
           "items": { "$ref": "common.v1.json#/$defs/instrumentKey" },
@@ -1232,7 +1218,6 @@
       "description": "A list that is sent replaces the stored one; an omitted list is left unchanged.",
       "properties": {
         "section": { "type": "string", "minLength": 1 },
-        "datasets": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1 } },
         "control_keys": { "type": "array", "maxItems": 100, "items": { "$ref": "common.v1.json#/$defs/instrumentKey" } }
       }
     },
@@ -1259,7 +1244,7 @@
     "sections": {
       "type": "object",
       "title": "afbws.catalog.sections.v1 — market sections and boards (request / response)",
-      "description": "Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Manager only.",
+      "description": "Request with only `request_id`: read. With `base_revision` (the catalog revision): write, at least one of `update`, `add_boards`, `delete_boards`; applied in that order, all or nothing, only what is named in `delete_boards` is deleted. Response (read and write alike): `revision` and `sections[]`. Errors: `conflict` (stale revision, `details.catalog_revision`), `not_found` (no such section or board), `source_unavailable` (ISS did not answer, `details.source`), `validation_error` (a rule is broken, e.g. the board cannot be deleted; the reason is in `message`). Admin only.",
       "required": ["channel", "schema", "request_id"],
       "additionalProperties": false,
       "properties": {
@@ -1292,7 +1277,7 @@
     "boards": {
       "type": "object",
       "title": "afbws.catalog.boards.v1 — boards of a section traded according to ISS (request / response)",
-      "description": "Request: `section`. Response: `section` and `boards[]` in ISS order; boards already added are not excluded. ISS did not answer: error `source_unavailable`. Manager only.",
+      "description": "Request: `section`. Response: `section` and `boards[]` in ISS order; boards already added are not excluded. ISS did not answer: error `source_unavailable`. Admin only.",
       "required": ["channel", "schema", "request_id", "section"],
       "additionalProperties": false,
       "properties": {

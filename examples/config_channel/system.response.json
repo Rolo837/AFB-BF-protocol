@@ -4,9 +4,7 @@
   "request_id": "sy-2",
   "settings": {
     "expiration": {
-      "warning_days": 3,
-      "enabled": true,
-      "notify": true
+      "warning_days": 3
     },
     "connection": {
       "session_days": 7,
@@ -38,7 +36,6 @@
       }
     },
     "freshness": {
-      "enabled": true,
       "interval_sec": 60.0,
       "candles_lag_min": 10.0,
       "positions_lag_min": 15.0

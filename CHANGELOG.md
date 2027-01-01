@@ -11,10 +11,13 @@
 ### Added
 
 ### Changed
+- Операции `catalog.sections`, `catalog.boards` и `config.system` — только администратору (описания схем)
 
 ### Fixed
 
 ### Removed
+- afbws.catalog.sections.v1: наборы данных секций (`sectionDataset`, `datasets` в строке секции и в `update`)
+- afbws.config.system.v1: выключатели `expiration.enabled`, `expiration.notify` и `freshness.enabled`; предупреждения об экспирации выключает `warning_days = 0`
 
 ## v2.13.7 — 2026-12-29
 

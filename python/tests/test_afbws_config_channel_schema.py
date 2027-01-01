@@ -242,7 +242,10 @@ def test_system_read_patch_and_examples(registry):
     {"candles": {"sources": {"5min": ["moex", "moex"]}}},
     {"candles": {"sources": {"5min": ["alfa"]}}},
     {"candles": {"switch_timeout_sec": {"finam": 0}}},
-    {"freshness": {"enabled": "yes"}},
+    {"expiration": {"enabled": True}},
+    {"expiration": {"notify": True}},
+    {"freshness": {"enabled": True}},
+    {"freshness": {"interval_sec": 0}},
     {"notify": {"down_after_min": 0}},
 ])
 def test_system_rejects(registry, settings):

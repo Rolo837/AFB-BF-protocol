@@ -215,7 +215,7 @@ def test_examples_validate(registry):
 
 
 _SECTION = {
-    "section": "stock", "title": "Акции", "datasets": [{"dataset": "trades", "enabled": True}],
+    "section": "stock", "title": "Акции",
     "control_keys": ["MISX:TQBR:SBER"],
     "boards": [{"board": "TQBR", "title": "Акции", "currency": None, "distressed": False, "instruments": 1}],
 }
@@ -224,7 +224,7 @@ _SECTION = {
 def test_sections_read_write_response(registry):
     v = _validator("sections", registry)
     v.validate(_msg("sections", request_id="r1"))
-    v.validate(_msg("sections", request_id="r1", base_revision=0, update=[{"section": "stock", "datasets": []}]))
+    v.validate(_msg("sections", request_id="r1", base_revision=0, update=[{"section": "stock", "control_keys": []}]))
     v.validate(_msg("sections", request_id="r1", base_revision=1, add_boards=[{"section": "bonds", "board": "TQOY", "currency": "CNY", "distressed": False}]))
     v.validate(_msg("sections", request_id="r1", base_revision=1, delete_boards=[{"section": "stock", "board": "TQBR"}]))
     v.validate(_msg("sections", request_id="r1", revision=2, sections=[_SECTION]))
@@ -236,13 +236,15 @@ def test_sections_read_write_response(registry):
     {"delete_boards": [{"section": "stock", "board": "TQBR"}]},
     {"base_revision": 1, "delete_boards": []},
     {"base_revision": 1, "delete_boards": [{"section": "stock", "board": "B"}] * 101},
-    {"base_revision": 1, "update": [{"datasets": []}]},
+    {"base_revision": 1, "update": [{"control_keys": []}]},
+    {"base_revision": 1, "update": [{"section": "stock", "datasets": []}]},
     {"base_revision": 1, "update": [{"section": "stock", "title": "x"}]},
     {"base_revision": 1, "add_boards": [{"section": "stock"}]},
     {"base_revision": 1, "add_boards": [{"section": "stock", "board": "B", "title": "x"}]},
     {"revision": 1},
     {"revision": 1, "sections": [_SECTION], "base_revision": 1},
     {"revision": 1, "sections": [{**_SECTION, "blockers": []}]},
+    {"revision": 1, "sections": [{**_SECTION, "datasets": []}]},
 ])
 def test_sections_rejects(registry, patch):
     _bad(_validator("sections", registry), _msg("sections", request_id="r1", **patch))

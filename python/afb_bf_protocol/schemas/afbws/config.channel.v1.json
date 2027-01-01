@@ -3,7 +3,7 @@
   "$id": "https://github.com/Rolo837/AFB-BF-protocol/spec/schemas/afbws/config.channel.v1.json",
   "x-afbws-support-id": "afbws.config.channel.v1",
   "title": "config channel — schema-first (AFB backend<->AFB frontend only; not part of afb.execution.v1 wire)",
-  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.config.channel.v1). Replaces the legacy `settings`, `help` and `setup` channels (no fallback). Same convention as afbws.market/afbws.gp: ONE schema id per message (`afbws.config.<op>.v1`, no .request/.response/.push suffixes); the same schema is the request, its response and, where documented, a server push. A message WITHOUT `request_id` is a server push. A failed request is answered with `afbws.config.error.v1`; a refused mutation of settings/defaults carries the authoritative current state in `error.item` (the client must apply it and show `message`) — there is no `rejected` flag. Operations: `settings` (user settings), `defaults` (platform defaults; write is manager only), `help` (rendered markdown section), `roles` (manager only), `token` (manager only: MOEX / GetCourse API tokens, write-only), `system` (manager only: server settings of the whole installation). After `auth_ok` the server pushes `defaults` and `settings` without `request_id`. See AFB/docs/ws/config.md.",
+  "description": "Negotiated via auth.support/auth_ok.support (capability id afbws.config.channel.v1). Replaces the legacy `settings`, `help` and `setup` channels (no fallback). Same convention as afbws.market/afbws.gp: ONE schema id per message (`afbws.config.<op>.v1`, no .request/.response/.push suffixes); the same schema is the request, its response and, where documented, a server push. A message WITHOUT `request_id` is a server push. A failed request is answered with `afbws.config.error.v1`; a refused mutation of settings/defaults carries the authoritative current state in `error.item` (the client must apply it and show `message`) — there is no `rejected` flag. Operations: `settings` (user settings), `defaults` (platform defaults; write is manager only), `help` (rendered markdown section), `roles` (manager only), `token` (manager only: MOEX / GetCourse API tokens, write-only), `system` (admin only: server settings of the whole installation). After `auth_ok` the server pushes `defaults` and `settings` without `request_id`. See AFB/docs/ws/config.md.",
   "type": "object",
   "oneOf": [
     { "$ref": "#/$defs/settings" },
@@ -147,8 +147,8 @@
     },
     "system": {
       "type": "object",
-      "title": "afbws.config.system.v1 — server settings of the installation (request / response), manager only.",
-      "description": "Request without `settings` = read; with `settings` = write of the sent fields only (merged field by field; `candles.sources` — period by period, the list of a period is replaced whole). The response always carries all five blocks with every field. Refusal: `afbws.config.error.v1` with `item` = current settings. Non-manager: error `forbidden`. Changes apply without a restart, except `connection.ping_*`.",
+      "title": "afbws.config.system.v1 — server settings of the installation (request / response), admin only.",
+      "description": "Request without `settings` = read; with `settings` = write of the sent fields only (merged field by field; `candles.sources` — period by period, the list of a period is replaced whole). The response always carries all five blocks with every field. Refusal: `afbws.config.error.v1` with `item` = current settings. Admin only: anyone else gets error `forbidden`. Changes apply without a restart, except `connection.ping_*`.",
       "required": ["channel", "schema", "request_id"],
       "additionalProperties": false,
       "properties": {
@@ -166,9 +166,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "warning_days": { "type": "integer", "minimum": 0, "description": "За сколько дней до экспирации предупреждать; порог по умолчанию у пользователей без своего значения." },
-            "enabled": { "type": "boolean", "description": "Выполнять уборку по экспирации деривативов." },
-            "notify": { "type": "boolean", "description": "Уведомлять пользователей о приближающейся экспирации." }
+            "warning_days": { "type": "integer", "minimum": 0, "description": "За сколько дней до экспирации предупреждать, 0 — не предупреждать; порог по умолчанию у пользователей без своего значения." }
           }
         },
         "connection": {
@@ -206,7 +204,6 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "enabled": { "type": "boolean", "description": "Контролировать свежесть данных." },
             "interval_sec": { "type": "number", "exclusiveMinimum": 0, "description": "Период проверки свежести, секунд." },
             "candles_lag_min": { "type": "number", "exclusiveMinimum": 0, "description": "Отставание свечей, после которого данные считаются устаревшими, минут." },
             "positions_lag_min": { "type": "number", "exclusiveMinimum": 0, "description": "Отставание позиций, после которого данные считаются устаревшими, минут." }
